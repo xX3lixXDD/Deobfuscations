@@ -91,7 +91,9 @@ test('the Docker runtime image bundles Hercules and its Lua 5.4 syntax checker',
   assert.match(dockerfile, /COPY --chown=node:node Hercules\/ \/app\/tools\/Hercules\//);
   assert.match(dockerfile, /python3 lua5\.4/);
   assert.match(dockerfile, /LUA54C_EXECUTABLE=\/usr\/bin\/luac5\.4/);
-  assert.match(dockerfile, /import deobfhercules/);
+  assert.match(dockerfile, /deobfuscator\/primary/);
+  assert.match(dockerfile, /gen_hercules_sample\.py/);
+  assert.match(dockerfile, /HERCULES_V1:MODE=decompiled/);
   assert.match(dockerfile, /luac5\.4 -v/);
 });
 

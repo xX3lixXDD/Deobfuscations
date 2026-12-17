@@ -69,7 +69,7 @@ test('engine picker keeps every engine visible and enables only the supported ma
 
   const rows = container.components.filter(component => component.type === 1);
   const buttons = rows.flatMap(row => row.components);
-  assert.deepEqual(rows.map(row => row.components.length), [3, 3]);
+  assert.deepEqual(rows.map(row => row.components.length), [3, 4]);
   assert.deepEqual(buttons.map(button => button.custom_id.split(':').at(-1)), ENGINES.map(engine => engine.id));
   assert.deepEqual(buttons.map(button => button.disabled), ENGINES.map(engine => engine.id !== 'prometheus'));
   assert.ok(buttons.every(button => button.style === ButtonStyle.Secondary));
@@ -78,7 +78,7 @@ test('engine picker keeps every engine visible and enables only the supported ma
     const disabledContainer = assertComponentsV2(card);
     const disabledRows = disabledContainer.components.filter(component => component.type === 1);
     const disabledButtons = disabledRows.flatMap(row => row.components);
-    assert.deepEqual(disabledRows.map(row => row.components.length), [3, 3]);
+    assert.deepEqual(disabledRows.map(row => row.components.length), [3, 4]);
     assert.deepEqual(disabledButtons.map(button => button.custom_id.split(':').at(-1)), ENGINES.map(engine => engine.id));
     assert.ok(disabledButtons.every(button => button.disabled));
   };
@@ -107,7 +107,7 @@ test('engine picker keeps every engine visible and enables only the supported ma
   }, '0123456789abcdefabcd'));
 });
 
-test('all six ZigZag engines route their own single-family match even at low heuristic confidence', () => {
+test('all seven ZigZag engines route their own single-family match even at low heuristic confidence', () => {
   const cases = [
     { family: 'Prometheus', engineId: 'prometheus' },
     { family: 'MoonSec V3', engineId: 'moonsec' },
@@ -115,6 +115,7 @@ test('all six ZigZag engines route their own single-family match even at low heu
     { family: 'IronBrew-like', engineId: 'ironbrew2' },
     { family: 'MoonVeil', version: 'v1.4.5', engineId: 'moonveil' },
     { family: '25ms', engineId: '25ms' },
+    { family: 'Hercules', version: '2.0.1', engineId: 'hercules' },
   ];
   assert.deepEqual(cases.map(item => item.engineId).sort(), ENGINES.map(engine => engine.id).sort());
 

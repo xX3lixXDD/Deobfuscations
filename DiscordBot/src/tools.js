@@ -48,7 +48,7 @@ function paths() {
     luaObfuscatorDir: path.join(TOOLS_ROOT, 'LuaObfuscator-Deobfuscator'),
     weAreDevsDir: process.env.WEAREDEVS_DIR || path.join(TOOLS_ROOT, 'WeAreDevs-Deobfuscator'),
     ironveilCli: path.join(TOOLS_ROOT, 'IronVeil', 'deobfuscator', 'index.js'),
-    herculesAdapter: process.env.HERCULES_ADAPTER || path.join(TOOLS_ROOT, 'Hercules', 'deobfuscator', 'bot_adapter.py'),
+    herculesAdapter: path.join(TOOLS_ROOT, 'Hercules', 'deobfuscator', 'bot_adapter.py'),
     luastAdapter: process.env.LUAST_ADAPTER || path.join(TOOLS_ROOT, 'Luast', 'deobfuscator', 'bot_adapter.py'),
   };
 }
@@ -253,7 +253,6 @@ function childEnvironment(tmpDir, invocation) {
 
 function processOptions(tmpDir, invocation, options) {
   const env = childEnvironment(tmpDir, invocation);
-  if (options.skipHerculesDecompiler) env.HERCULES_SKIP_DECOMPILER = '1';
   if (options.progressProtocol === true && typeof options.onProgress === 'function') env.WEAREDEVS_PROGRESS = '1';
   return {
     cwd: invocation.cwd,
@@ -1069,20 +1068,11 @@ async function runToolRaw(toolKey, inputPath, outputPath, options = {}) {
   const processRunOptions = selectedToolKey === 'wearedevs'
     ? { ...options, progressProtocol: true }
     : options;
-  const herculesReportPath = `${outputPath}.partial.txt`;
   const luaReportPath = `${outputPath}.partial.txt`;
-  const herculesIsolatedPath = `${herculesReportPath}.isolated.txt`;
   if (selectedToolKey === 'luaobfuscator') {
     if ([luaReportPath,outputPath].some(p=>path.resolve(p) === path.resolve(inputPath))) throw Object.assign(new Error('LuaObfuscator output path conflicts with input.'), {code:'LUAOBF_FAILED'});
     await fs.promises.rm(luaReportPath, {force:true});
     await fs.promises.rm(outputPath, {force:true});
-  }
-  if (selectedToolKey === 'hercules') {
-    if ([herculesReportPath, herculesIsolatedPath].some(p => path.resolve(p) === path.resolve(inputPath))) {
-      throw Object.assign(new Error('Hercules report path conflicts with input.'), { code: 'HERCULES_FAILED' });
-    }
-    await fs.promises.rm(herculesReportPath, { force: true });
-    await fs.promises.rm(herculesIsolatedPath, { force: true });
   }
   let result;
   try {
@@ -1112,35 +1102,6 @@ async function runToolRaw(toolKey, inputPath, outputPath, options = {}) {
       throw Object.assign(new Error('Luast deobfuscator could not be started.'), { code: 'LUAST_UNAVAILABLE', cause: error });
     }
     if (selectedToolKey === 'hercules' && error.code === 'ENGINE_EXIT') {
-      const partialMarker = error.exitCode === 2 ? /^HERCULES_V1:ERROR=(CONSTANTS|CANDIDATE)$/.exec(String(error.stderr || '').trim()) : null;
-      if (partialMarker) {
-        // This is a diagnostic, never a source-mode success. Require a fresh,
-        // bounded regular file and our fixed header before exposing it as .txt.
-        try {
-          const stat = await fs.promises.lstat(herculesReportPath);
-          if (!stat.isFile() || !stat.size || stat.size > (options.maxOutputBytes || 8 * 1024 * 1024)) throw new Error('invalid report size');
-          const text = new TextDecoder('utf-8', { fatal: true }).decode(await fs.promises.readFile(herculesReportPath));
-          const match = partialMarker[1] === 'CANDIDATE'
-            ? /^-- PARTIAL, UNVERIFIED CODE CANDIDATE; NOT THE ORIGINAL PROGRAM\.\n-- Status: (PARTIAL_SUCCESS|UNSUPPORTED_OPCODE|RECONSTRUCTION_ERROR)\n/.exec(text)
-            : /^HERCULES CONSTANTS ONLY — NOT A DECOMPILED PROGRAM\nStatus: (PARTIAL_SUCCESS|UNSUPPORTED_OPCODE|RECONSTRUCTION_ERROR)\n/.exec(text);
-          if (!match) throw new Error('invalid report marker');
-          let isolated;
-          if (partialMarker[1] === 'CONSTANTS') {
-            try {
-              const info = await fs.promises.lstat(herculesIsolatedPath);
-              if (!info.isFile() || !info.size || info.size > Math.min(options.maxOutputBytes || 8 * 1024 * 1024, 2 * 1024 * 1024)) throw new Error('invalid isolated candidate size');
-              const candidate = new TextDecoder('utf-8', { fatal: true }).decode(await fs.promises.readFile(herculesIsolatedPath));
-              if (!candidate.startsWith('-- HERCULES ISOLATED CANDIDATES — NOT THE RECOVERED PROGRAM\n')
-                  || !candidate.includes('-- OMITTED: unresolved or unsupported prototypes')) throw new Error('invalid candidate');
-              isolated = { outputPath: herculesIsolatedPath, size: info.size };
-            } catch { await fs.promises.rm(herculesIsolatedPath, { force: true }).catch(() => {}); }
-          }
-          return { partialAnalysis: true, partialKind: partialMarker[1] === 'CANDIDATE' ? 'candidate' : 'constants', analysisStatus: match[1], outputPath: herculesReportPath, size: stat.size,
-            ...(isolated ? { herculesIsolatedCandidates: isolated } : {}) };
-        } catch {
-          await fs.promises.rm(herculesReportPath, { force: true }).catch(() => {});
-        }
-      }
       const marker = error.exitCode === 2 ? /^HERCULES_V1:ERROR=(ANALYSIS_REPORT|UNSUPPORTED_FORMAT|NO_PAYLOAD|MALFORMED_VM|MALFORMED_BYTECODE|TRUNCATED_PAYLOAD|INTERNAL_ERROR|INCOMPLETE)$/.exec(String(error.stderr || '').trim()) : null;
       const code = marker ? `HERCULES_${marker[1]}` : 'HERCULES_FAILED';
       throw Object.assign(new Error('Hercules analysis failed.'), { code, cause: error });
@@ -1306,11 +1267,69 @@ async function runToolRaw(toolKey, inputPath, outputPath, options = {}) {
   }
 }
 
+// Hercules uses the scope-aware semantic Renamer from the standalone ZigZag
+// `.rename` tool. Keep the decoder's raw file intact and hand downstream code a
+// separately validated renamed copy; inferred vN/tN labels and local-call links
+// are reading aids, never claims about original identifiers.
+async function renameHerculesOutput(candidatePath, result, options, startedAt) {
+  const renamedPath = `${candidatePath}.renamed.lua`;
+  const reportPath = `${renamedPath}.report.json`;
+  const skipped = status => ({
+    ...result,
+    renameStage: { status, renamedNames: 0, renamedOccurrences: 0, staticCallSites: 0 },
+  });
+  try {
+    const remaining = (options.timeoutMs || 90000) - (Date.now() - startedAt);
+    if (remaining <= 0 || !/\.lua$/i.test(candidatePath)) return skipped('skipped');
+    if (path.resolve(candidatePath) === path.resolve(renamedPath)) return skipped('skipped');
+    await fs.promises.rm(renamedPath, { force: true });
+    await fs.promises.rm(reportPath, { force: true });
+    const { renameFile } = require(path.join(TOOLS_ROOT, '25ms', 'Prometheus25', 'renamer.js'));
+    const renamed = await renameFile(candidatePath, renamedPath, reportPath);
+    const report = renamed.report;
+    const renamedNames = Number(report?.renameMapCount || 0);
+    const bindings = Array.isArray(report?.staticHookMap) ? report.staticHookMap : [];
+    const renamedOccurrences = bindings.reduce((sum, entry) => sum + (Number(entry?.occurrenceCount) || 0), 0);
+    const staticCallSites = Array.isArray(report?.staticCallHooks) ? report.staticCallHooks.length : 0;
+    if (!report?.changed || renamedNames <= 0) {
+      await fs.promises.rm(renamedPath, { force: true });
+      return {
+        ...result,
+        renameStage: { status: 'unchanged', renamedNames: 0, renamedOccurrences: 0, staticCallSites: 0 },
+      };
+    }
+    const stat = await fs.promises.lstat(renamedPath);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.size < 1
+      || stat.size > (options.maxOutputBytes || 8 * 1024 * 1024)) throw new Error('invalid renamed file');
+    const source = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await fs.promises.readFile(renamedPath));
+    const validation = await validateHerculesSource(source, renamedPath, options);
+    return {
+      ...result,
+      outputPath: renamedPath,
+      size: stat.size,
+      validator: validation.validator,
+      syntax: validation.syntax,
+      renameStage: { status: 'applied', renamedNames, renamedOccurrences, staticCallSites },
+    };
+  } catch {
+    await fs.promises.rm(renamedPath, { force: true }).catch(() => {});
+    return skipped('skipped');
+  } finally {
+    await fs.promises.rm(reportPath, { force: true }).catch(() => {});
+  }
+}
+
 // Apply the repository-local Renamer after source-producing engines converge
 // here. It only mutates Lua/Luau files after its own identifier/binding checks;
 // reports, bytecode, inspection-only output, and the dedicated formatter/rename
 // commands are left untouched.
 async function renameEngineOutput(toolKey, inputPath, outputPath, result, options, startedAt) {
+  if (toolKey === 'hercules') {
+    if (options.renameOutput === false || result?.partialAnalysis === true || result?.inspectionOnly === true) return result;
+    const candidatePath = path.resolve(result?.outputPath || outputPath);
+    if (candidatePath === path.resolve(inputPath) || !/\.(?:lua|luau)$/i.test(candidatePath)) return result;
+    return renameHerculesOutput(candidatePath, result, options, startedAt);
+  }
   if (options.renameOutput === false || ['hook', 'goofyenv', 'format', 'rename', '25ms', 'clyde', 'moonsecv2'].includes(toolKey)
     || result?.partialAnalysis === true || result?.inspectionOnly === true) return result;
   const candidatePath = path.resolve(result?.outputPath || outputPath);
@@ -1361,26 +1380,6 @@ async function runTool(toolKey, inputPath, outputPath, options = {}) {
     finally { await handle.close(); }
     if (require('./luac').isLuaBytecode(signature)) return result;
   } catch {}
-  // A partial Hercules candidate is not source. Keep it intact, and offer the
-  // existing conservative decompiler's reading aid as a second attachment.
-  // .decomplier runs its own plugin later and must not process it twice.
-  if (toolKey === 'hercules' && result.partialAnalysis && result.partialKind === 'candidate'
-      && result.outputPath && !options.skipHerculesDecompiler) {
-    const readable = result.outputPath + '.readable.txt';
-    if (![inputPath, outputPath, result.outputPath].some(p => path.resolve(p) === path.resolve(readable))) {
-      try {
-        const { decompile } = require('./decomplier');
-        const budget = Math.min(15000, Math.max(1, (options.timeoutMs || 90000) - (Date.now() - startedAt)));
-        const processed = await decompile(result.outputPath, readable, { tmpDir: options.tmpDir,
-          timeoutMs: budget, maxOutputBytes: options.maxOutputBytes });
-        if (processed.family.toLowerCase() !== 'hercules' || processed.mode !== 'candidate') throw new Error('unexpected plugin output');
-        result = { ...result, herculesReadableCandidate: { outputPath: readable, size: processed.size } };
-      } catch {
-        await fs.promises.rm(readable, { force: true }).catch(() => {});
-        // The raw partial candidate is still returned if optional polishing fails.
-      }
-    }
-  }
   const scanner = require('./universal-final-scan');
   const scanned = await scanner.finalScan(toolKey, outputPath, result, options);
   result = await scanner.recoverStringsCandidate(toolKey, inputPath, outputPath, scanned, options);

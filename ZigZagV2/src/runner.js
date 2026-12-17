@@ -281,6 +281,10 @@ async function runEngine(engineId, input, options = {}) {
         : toolResult?.partialKind === 'moonveil-machine' ? '.txt'
         : null
       : null;
+    const herculesRenameNote = selectedTool?.id !== 'hercules' ? null
+      : toolResult?.renameStage?.status === 'applied'
+        ? `The primary Hercules source passed through the scope-aware Renamer: ${toolResult.renameStage.renamedNames} inferred local name(s), ${toolResult.renameStage.renamedOccurrences} declaration/reference occurrence(s). These are reading aids, not recovered original names.`
+        : 'The primary Hercules decoder returned static source; the scope-aware Renamer found no safe identifier changes. Syntax validity does not prove behavioral equivalence.';
     return {
       engine: selectedTool,
       inputName,
@@ -298,6 +302,7 @@ async function runEngine(engineId, input, options = {}) {
         dumper?.note || moonveilResultNote(toolResult) || (inspectionOnly
           ? moonveilInspectionNote(inspectionAnalysis)
           : toolResult?.partialAnalysis ? 'The engine marked this result as a partial analysis.' : null),
+        herculesRenameNote,
         selectedTool.id === '25ms'
           ? `Raw Prometheus25 engine output; ${toolResult.prometheus25.vmFunctionsLifted} VM function(s) lifted, ${toolResult.prometheus25.missingEntries} missing entry block(s), syntax ${toolResult.prometheus25.syntax.valid ? 'valid' : 'invalid'}. No renaming or output rewriting was applied; source recovery is not established.`
           : null,
@@ -313,7 +318,7 @@ async function runEngine(engineId, input, options = {}) {
             })()
             : 'The scope-aware Renamer left the source unchanged; it found no safe rename or could not parse this syntax. No code was executed.')
           : null,
-        toolResult?.renameStage?.status === 'applied'
+        toolResult?.renameStage?.status === 'applied' && selectedTool.id !== 'hercules'
           ? `A local static Renamer pass changed ${toolResult.renameStage.renamedNames} obfuscated binding name(s) across ${toolResult.renameStage.renamedOccurrences} declaration/reference occurrence(s). These are inferred reading names, not recovered original identifiers.`
           : null,
       ].filter(Boolean).join('\n\n') || null,

@@ -34,6 +34,31 @@ function has25msShape(source) {
   return HEADER_25MS.test(source);
 }
 
+// The shared detector's Prometheus AST signature is intentionally broad and
+// can overlap real Hercules VM output (notably generated short locals and
+// semicolon-heavy code). In ZigZag, prefer Hercules only when the detector has
+// both the Hercules VM shape and an assigned wrapper marker; preserve conflicts
+// with any other family and preserve bare/forgeable Hercules banner conflicts.
+function resolveHerculesPrometheusConflict(report) {
+  const candidates = Array.isArray(report?.candidates) ? report.candidates : [];
+  if (report?.status !== 'conflict') return report;
+  const hercules = candidates.find(candidate => familyOf(candidate) === 'hercules');
+  const prometheus = candidates.find(candidate => familyOf(candidate) === 'prometheus');
+  if (!hercules || !prometheus) return report;
+  const herculesEvidence = new Set(Array.isArray(hercules?.evidence) ? hercules.evidence : []);
+  const prometheusEvidence = Array.isArray(prometheus?.evidence) ? prometheus.evidence : [];
+  const hasSpecificHerculesShape = herculesEvidence.has('herculesShape') && herculesEvidence.has('wrapperMarker');
+  const isOnlyGenericPrometheusShape = prometheusEvidence.length > 0
+    && prometheusEvidence.every(evidence => evidence === 'prometheusShape');
+  if (!hasSpecificHerculesShape || !isOnlyGenericPrometheusShape) return report;
+  const resolved = candidates.filter(candidate => candidate !== prometheus);
+  return {
+    ...report,
+    status: resolved.length === 1 ? 'identified' : 'conflict',
+    candidates: resolved,
+  };
+}
+
 async function detectChaoticGood(source, runtimeConfig, options = {}) {
   if (typeof source !== 'string' || Buffer.byteLength(source, 'utf8') > MAX_CHAOTIC_GOOD_BYTES) return false;
   if (!source.includes('bit32') && !source.includes('LuaObfuscator.com') && !source.includes('LOL!')) return false;
@@ -111,7 +136,7 @@ async function detectForZigZag(source, options = {}) {
     }
   }
 
-  return report;
+  return resolveHerculesPrometheusConflict(report);
 }
 
-module.exports = { detectForZigZag, has25msShape, detectChaoticGood };
+module.exports = { detectForZigZag, has25msShape, detectChaoticGood, resolveHerculesPrometheusConflict };
