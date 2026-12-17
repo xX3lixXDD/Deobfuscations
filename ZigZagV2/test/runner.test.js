@@ -48,6 +48,8 @@ test('Hercules selection attaches syntax-checked output for the public 1.6.2 Med
   assert.equal(result.metadata.syntax, 'lua51');
   assert.equal(result.metadata.renameStage.status, 'applied');
   assert.match(result.buffer.toString('utf8'), /Static reconstruction; behavior and source equivalence are unverified/);
+  assert.match(result.buffer.toString('utf8'), /MouseButton1Click/);
+  assert.doesNotMatch(result.buffer.toString('utf8'), /Recovered constants \(strings and numbers found in the bytecode\)/);
   assert.match(result.extraNote, /scope-aware Renamer/);
 });
 

@@ -266,17 +266,24 @@ def _emit(chunk: Chunk, raw_bytes: bytes, prefer: str, payload_kind: str) -> Deo
             return DeobfResult(success=True, mode="disassembly", output=out, chunk=chunk, stats=stats)
         try:
             out = vm_decompiler_v2.decompile_v2(chunk)
-            const_summary = _build_constant_summary(chunk)
+            decompiler_name = "v2 decompiler"
+            # The clean v2 pass intentionally stops at some complex VM control
+            # flow. When it yields only a tiny guard stub while the v1 pass can
+            # recover a substantial body, prefer that larger static candidate.
+            # The caller still syntax-checks it and clearly labels it unverified.
+            try:
+                expanded = decompile(chunk)
+                if len(expanded) >= max(1024, len(out) * 3) and len(expanded.splitlines()) >= 20:
+                    out = expanded
+                    decompiler_name = "v1 expanded static candidate"
+            except Exception:
+                pass
             header = (
-                "-- Decompiled by deobfhercules (Hercules VM path, v2 decompiler)\n"
+                f"-- Decompiled by deobfhercules (Hercules VM path, {decompiler_name})\n"
                 f"-- Top-level: {len(chunk.Instructions)} instructions, "
                 f"{len(chunk.Constants)} constants, {len(chunk.Protos)} sub-protos\n"
-                f"-- Raw bytecode: {len(raw_bytes)} bytes\n"
+                f"-- Raw bytecode: {len(raw_bytes)} bytes\n\n"
             )
-            if const_summary:
-                header += "--\n-- Recovered constants (strings and numbers found in the bytecode):\n"
-                header += const_summary
-            header += "\n"
             return DeobfResult(success=True, mode="decompiled", output=header + out, chunk=chunk, stats=stats)
         except Exception as e:
             import traceback
@@ -284,7 +291,6 @@ def _emit(chunk: Chunk, raw_bytes: bytes, prefer: str, payload_kind: str) -> Deo
             # Fall back to v1 decompiler, then disassembly
             try:
                 out = decompile(chunk)
-                const_summary = _build_constant_summary(chunk)
                 header = (
                     "-- Decompiled by deobfhercules (Hercules VM path, v1 fallback)\n"
                     f"-- Top-level: {len(chunk.Instructions)} instructions, "

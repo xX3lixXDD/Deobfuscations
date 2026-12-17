@@ -55,6 +55,10 @@ test('public Hercules 1.6.2 Medium sample yields a syntax-valid source through t
   assert.equal(result.syntax, 'lua51');
   assert.equal(result.validator, 'luaparse-lua5.1');
   assert.match(text, /Static reconstruction; behavior and source equivalence are unverified/);
+  assert.match(text, /MouseButton1Click/, 'the expanded candidate includes recovered UI/event code');
+  assert.match(text, /loadstring\(game:HttpGet/);
+  assert.match(text, /LoadedFunction\(\)[\s\S]*Result:Destroy\(\)/, 'captured GUI upvalue remains distinct from the loaded callback');
+  assert.doesNotMatch(text, /Recovered constants \(strings and numbers found in the bytecode\)/);
   assert.doesNotMatch(text, /\)\s*=/, 'a function-call expression must never be emitted as an assignment target');
   assert.ok(result.renameStage?.status === 'applied' || result.renameStage?.status === 'unchanged');
 });
