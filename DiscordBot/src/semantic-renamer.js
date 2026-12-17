@@ -122,12 +122,18 @@ function collectAllIdentifierNames(ast) {
 function renameRegistersSemantically(source, options = {}) {
   const includeDecompilerNames = options.includeDecompilerNames === true;
   const f77 = options.f77 === true;
+  const prometheus25 = options.prometheus25 === true;
   const luauDecompilerName = name => options.luauDecompilerNames === true && /^local_\d+$/.test(name);
   const f77Local = name => f77 && /^(?:L\d+(?:_\d+)?|L_\d+(?:_\d+)?|(?:Variable|Register)\d+)$/.test(name);
+  // The 25ms VM printer uses short alphabetic registers (u1, t2, v17) and pN
+  // parameters. Restrict these extra patterns to this explicitly selected
+  // mode; ordinary identifiers in other Lua sources remain untouched.
+  const prometheus25Local = name => prometheus25 && /^[ut]\d+$/.test(name);
+  const prometheus25Parameter = name => prometheus25 && /^p\d+$/.test(name);
   const ironbrewLocal = name => options.ironbrewNames === true && /^L(?:_\d+|\d+)(?:_\d+)?$/.test(name);
   const isGeneratedLocal = (name) => TEMP_NAME.test(name) || luauDecompilerName(name) || f77Local(name) || ironbrewLocal(name)
-    || (includeDecompilerNames && DECOMPILER_LOCAL_NAME.test(name));
-  const isGeneratedParameter = (name) => PARAMETER_TEMP_NAME.test(name) || luauDecompilerName(name)
+    || prometheus25Local(name) || (includeDecompilerNames && DECOMPILER_LOCAL_NAME.test(name));
+  const isGeneratedParameter = (name) => PARAMETER_TEMP_NAME.test(name) || luauDecompilerName(name) || prometheus25Parameter(name)
     || (f77 && (/^(?:A\d+_\d+|Argument\d*)$/.test(name) || f77Local(name)))
     || (options.ironbrewNames === true && (/^A\d+_\d+$/.test(name) || ironbrewLocal(name)))
     || (includeDecompilerNames && DECOMPILER_PARAMETER_NAME.test(name));
@@ -762,7 +768,8 @@ function renameRegistersSemantically(source, options = {}) {
     const inferred = inferSemanticName(binding);
     let fallback = null;
     if (!inferred) {
-      do { fallback = `${f77 ? 'Register' : 'Variable'}${variableIndex++}`; } while (f77 && usedNames.has(fallback));
+      const fallbackPrefix = prometheus25 ? 'Temporary' : f77 ? 'Register' : 'Variable';
+      do { fallback = `${fallbackPrefix}${variableIndex++}`; } while ((f77 || prometheus25) && usedNames.has(fallback));
     }
     const chosen = uniqueName(inferred || fallback);
     for (const reference of binding.references) {

@@ -35,8 +35,11 @@ node 25ms/Prometheus25/renamer.js input.lua renamed-copy.lua report.json
 ```
 
 This is not called by the Prometheus adapter. It uses the repository's
-scope-aware semantic-renaming stage, with conservative register/parameter
-patterns and evidence-based hints. It targets bound identifier references;
+scope-aware semantic-renaming stage, with a 25ms-specific mode for compact
+`uN`/`tN`/`vN` registers and `pN` parameters. It uses evidence-based role names
+when supported by the binding's writes and references, and collision-free
+`TemporaryN` names when evidence is ambiguous; local function declarations
+and their resolved call sites are renamed together. It targets bound identifier references;
 not globals, property/table keys, strings, comments, expressions, or control
 flow. Names are best-effort labels inferred from observable usage, never claims
 about the original source names. The renamer creates a *new* output file using

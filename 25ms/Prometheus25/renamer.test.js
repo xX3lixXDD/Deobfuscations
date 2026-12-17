@@ -29,6 +29,42 @@ test('semantic pass names only confidently bound generated locals and parameters
   assert.doesNotMatch(result, /return L0_1, L2_1\(4\)/);
 });
 
+test('25ms compact registers get inferred names or collision-free temporaries, including local calls', () => {
+  const source = `local u1 = false
+local t1 = {}
+local function v2() return u1 end
+local function v4(p1)
+  if p1 == 1 then t1[1] = v2() end
+  return t1
+end
+return v4(1)
+`;
+  const renamed = renameRegistersSemantically(source, { f77: true, prometheus25: true });
+  assert.match(renamed, /local Flag = false/);
+  assert.match(renamed, /local Data = \{\}/);
+  assert.match(renamed, /local function FunctionValue\(\)/);
+  assert.match(renamed, /local function FunctionValue2\(Argument\)/);
+  assert.match(renamed, /Data\[1\] = FunctionValue\(\)/);
+  assert.match(renamed, /return FunctionValue2\(1\)/);
+  assert.doesNotMatch(renamed, /\b(?:u1|t1|v2|v4|p1)\b/);
+
+  const ambiguous = `local t1 = nil
+if math.random() then t1 = {} else t1 = game end
+local function v2(p1)
+  if p1 then return t1 end
+  return v2(true)
+end
+return v2(false)
+`;
+  const safeFallback = renameRegistersSemantically(ambiguous, { f77: true, prometheus25: true });
+  assert.match(safeFallback, /local Temporary1 = nil/);
+  assert.match(safeFallback, /Temporary1 = game/);
+  assert.match(safeFallback, /local function FunctionValue\(Argument\)/);
+  assert.match(safeFallback, /return FunctionValue\(true\)/);
+  assert.match(safeFallback, /math\.random\(\)/, 'globals and API calls remain intact');
+  assert.doesNotMatch(safeFallback, /\b(?:t1|v2|p1)\b/);
+});
+
 test('invalid/unparseable source is not rewritten by the repository renamer', () => {
   const invalid = 'local L0_1 = (\nreturn L0_1';
   assert.equal(renameRegistersSemantically(invalid, { f77: true }), invalid);

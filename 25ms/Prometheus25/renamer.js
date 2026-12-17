@@ -29,7 +29,7 @@ async function renameFile(inputPath, outputPath, reportPath) {
   // rules and flow-sensitive hints. It edits identifier tokens bound to the
   // same lexical symbol only; it does not change keys, strings, comments,
   // globals, expressions, or control flow.
-  const renamed = renameRegistersSemantically(source, { f77: true });
+  const renamed = renameRegistersSemantically(source, { f77: true, prometheus25: true });
   const outputBuffer = Buffer.from(renamed, 'utf8');
   const report = {
     tool: 'Prometheus25 optional semantic renamer',
