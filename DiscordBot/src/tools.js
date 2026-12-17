@@ -1211,6 +1211,18 @@ async function runToolRaw(toolKey, inputPath, outputPath, options = {}) {
       return { ...result, size: stat.size, validator: validation.validator, syntax: validation.syntax,
         luauValidation, formattingWarning: false };
     } catch (error) {
+      // The primary static Hercules decompiler can recover useful code while
+      // still emitting unresolved VM artifacts. Keep that file as an
+      // inspection-only candidate when the adapter explicitly identifies its
+      // Renamer output, so Discord can attach it instead of reporting no file.
+      // Synthetic or third-party invalid outputs without this marker still
+      // fail closed and are removed as before.
+      const adapterCandidate = /HERCULES_V1:RENAMER=automatic;names=\d+/.test(String(result.stdout || ''));
+      if (error.code === 'HERCULES_INVALID_OUTPUT' && adapterCandidate) {
+        return { ...result, outputPath, size: stat.size, partialAnalysis: true,
+          partialKind: 'candidate', analysisStatus: 'syntax-invalid-candidate',
+          formattingWarning: true };
+      }
       await fs.promises.rm(outputPath, { force: true }).catch(() => {});
       throw error;
     }

@@ -19,6 +19,7 @@ from . import source_formatter
 from . import vm_decompiler_v2
 from dataclasses import dataclass
 from typing import Optional, List
+import re
 
 
 @dataclass
@@ -292,8 +293,14 @@ def _emit(chunk: Chunk, raw_bytes: bytes, prefer: str, payload_kind: str) -> Deo
             q1, q2 = _quality(out_v1), _quality(out_v2)
             # v2 wins by default. Only abandon it when it is materially worse
             # than v1 or contains a large unresolved-register burst.
-            v2_severe = out_v2.count("R15 =") >= 8 or out_v2.count("<upvalue:") >= 12
-            if v2_severe and q1 > q2 * 1.10:
+            invalid_lhs = sum(1 for line in out_v2.splitlines() if re.search(
+                r"(?:^|\s)(?:\d+|[^=\n]+\([^\n]*\))\s*=", line))
+            v2_severe = (
+                out_v2.count("R15 =") >= 8
+                or out_v2.count("<upvalue:") >= 12
+                or invalid_lhs >= 1
+            )
+            if v2_severe and (invalid_lhs >= 1 or q1 > q2 * 1.10):
                 out, selected = out_v1, "v1 fallback"
             else:
                 out, selected = out_v2, "v2 primary"
