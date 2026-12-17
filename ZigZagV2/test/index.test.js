@@ -642,6 +642,23 @@ test('MoonVeil runtime refusals name the static analysis failure when there is o
   assert.doesNotMatch(timedOut, /requirements\.txt/);
 });
 
+test('Hercules failures explain why no output was attached instead of using the generic error', () => {
+  const cases = [
+    ['HERCULES_FAILED', /validated output file/],
+    ['HERCULES_INVALID_OUTPUT', /syntax validation/],
+    ['HERCULES_UNAVAILABLE', /not available in this bot deployment/],
+    ['HERCULES_UNSUPPORTED_FORMAT', /did not recognize a supported VM/],
+    ['HERCULES_INCOMPLETE', /could not safely reconstruct/],
+  ];
+  for (const [code, expected] of cases) {
+    const error = Object.assign(new Error('private parser details'), { code });
+    const message = publicError(error);
+    assert.match(message, expected);
+    assert.doesNotMatch(message, /request could not be completed/i);
+    assert.doesNotMatch(message, /private parser details/);
+  }
+});
+
 test('startup MoonVeil status says whether the static path can answer, with no settings touched', async () => {
   // Flag off: the line must say uploads will refuse — no python is probed.
   const off = await moonVeilStaticStatus({});
