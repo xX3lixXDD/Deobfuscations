@@ -614,6 +614,19 @@ test('`.dump` presents a manual two-button picker and runs only the chosen stati
   assert.equal(bot.pendingSelections.size, 0, 'selection is one-use');
 });
 
+test('Hercules failures identify the bundled decoder refusal instead of a generic missing attachment', () => {
+  const unsupported = publicError(Object.assign(new Error('HERCULES_UNSUPPORTED_FORMAT'), { code: 'HERCULES_UNSUPPORTED_FORMAT' }));
+  assert.match(unsupported, /supported Hercules VM or BytecodeEncoder format/);
+  assert.match(unsupported, /No output file was attached/);
+
+  const truncated = publicError(Object.assign(new Error('HERCULES_TRUNCATED_PAYLOAD'), { code: 'HERCULES_TRUNCATED_PAYLOAD' }));
+  assert.match(truncated, /incomplete or truncated/);
+
+  const unavailable = publicError(Object.assign(new Error('HERCULES_UNAVAILABLE'), { code: 'HERCULES_UNAVAILABLE' }));
+  assert.match(unavailable, /could not be started/);
+  assert.doesNotMatch(unsupported, /No output file was attached\. No output file was attached/);
+});
+
 test('MoonVeil runtime refusals name the static analysis failure when there is one', () => {
   // No static attempt (the flag was off): the generic guidance still applies.
   const plain = publicError(Object.assign(new Error('MNV_RUNTIME_DISABLED'), { code: 'MNV_RUNTIME_DISABLED' }));
