@@ -1,6 +1,6 @@
 # Hercules — primary static decoder
 
-The production Hercules adapter now uses the implementation in [`deobfuscator/primary/`](deobfuscator/primary/). It was installed from the user-provided `Hercules-Deobf.zip.txt` archive. The older VM-reconstruction path is **not imported by the production adapter** and is not the primary engine.
+The production Hercules adapter now uses the implementation in [`deobfuscator/primary/`](deobfuscator/primary/), based on [`kuramaid/hercules-deobfuscator`](https://github.com/kuramaid/hercules-deobfuscator) at the pinned revision recorded in [`deobfuscator/primary/UPSTREAM.md`](deobfuscator/primary/UPSTREAM.md). The local syntax and useful-source fixes are retained because the upstream revision, run verbatim against the reported 1.6.2 sample, emits constants plus an invalid assignment. The older in-tree VM-reconstruction path is **not imported by the production adapter**.
 
 ## Bot integration
 
