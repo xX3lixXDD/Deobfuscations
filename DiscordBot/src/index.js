@@ -116,7 +116,7 @@ const LEG_COMMAND = /^\.leg(?:\s+(\S+))?$/i;
 
 // Commands that accept code/attachment input (all deobfuscation tools)
 const TOOL_COMMANDS = new Set([
-  '.luac', '.lbc', '.psu', '.ib2', '.hec', '.irv', '.gof', '.gof14', '.gofenv', '.exf', '.phs', '.azt', '.mnv', '.mnv2', '.eat', '.lus', '.rename', '.format', '.reconstruct', '.msc', '.ms3', '.ms2', '.clyd', '.lob', '.wrd',
+  '.luac', '.lbc', '.psu', '.ib2', '.hec', '.irv', '.gof', '.gof14', '.gofenv', '.exf', '.phs', '.azt', '.mnv', '.mnv2', '.eat', '.lus', '.rename', '.names', '.format', '.reconstruct', '.msc', '.ms3', '.ms2', '.clyd', '.lob', '.wrd',
   '.hook', '.dump', '.snv', '.exfenv', '.rbx', '.77', '.77deobf', '.deobf', '.detect', '.decomplier', '.xh', '.lph', '.flc',
   // .25ms and .wyn were both added to commands.js without being registered here,
   // so the router treated them as ordinary chat and never dispatched them.
@@ -354,6 +354,7 @@ function safeOutputName(inputName, outputExtension, suffix = '.deobfuscated') {
 }
 
 function outputExtensionFor(tool, inputName) {
+  if (tool?.key === 'namelogger') return '.json';
   if (tool?.key === 'goofyenv') return '.luau';
   if (tool?.key === 'eat') return '.lua';
   if (tool?.key === 'luau-bytecode' || tool?.key === 'mnv') return '.luau';
@@ -1754,7 +1755,7 @@ async function handleMessage(message) {
 
   // ---- Deobfuscation commands ----
   if (parsed.kind !== 'get' && !isToolCommand(parsed.command)) return;
-  if (config.disableEnvLogger && ['dump','goofyenv'].includes(parsed.tool?.key)) {
+  if (config.disableEnvLogger && ['dump','goofyenv','namelogger'].includes(parsed.tool?.key)) {
     await sendError(message, 'Environment logger is disabled by the server operator.', lang); return;
   }
 
@@ -2285,13 +2286,18 @@ async function handleMessage(message) {
     if (toolKey === 'phs1xo' && !phsPayload) throw Object.assign(new Error('Invalid PHS1XO result'), {code:'PHS1XO_FAILED'});
     const goofyEnvObservation = toolKey === 'goofyenv' && toolResult?.logger === 'goofy-env';
     if (toolKey === 'goofyenv' && !goofyEnvObservation) throw Object.assign(new Error('Invalid environment observation.'), {code:'GOOFY_ENV_FAILED'});
-    const partialAnalysis = goofyEnvObservation || flcRecovery || aztCandidate || phsPayload || (toolKey === 'hercules' && toolResult?.partialAnalysis === true) || luastStaticData || goofyFinalPartial || decomplierGoofyPartial || exfPartial || lobAnalysis || moonveilMachine;
+    const nameLoggerObservation = toolKey === 'namelogger' && toolResult?.logger === 'runtime-names'
+      && toolResult?.partialAnalysis === true && toolResult?.partialKind === 'name-logger-observation';
+    if (toolKey === 'namelogger' && !nameLoggerObservation) throw Object.assign(new Error('Invalid Names Logger observation.'), {code:'NAME_LOGGER_FAILED'});
+    const partialAnalysis = goofyEnvObservation || nameLoggerObservation || flcRecovery || aztCandidate || phsPayload || (toolKey === 'hercules' && toolResult?.partialAnalysis === true) || luastStaticData || goofyFinalPartial || decomplierGoofyPartial || exfPartial || lobAnalysis || moonveilMachine;
     const goofyCandidate = toolKey === 'goofy' && !parsed.rawGoofy && toolResult?.goofyReadableCandidate?.outputPath;
     const exfSource = exfPartial && toolResult?.exfSourceCandidate?.status === 'partial_model_reconstructed'
       ? toolResult?.exfSourceCandidate?.outputPath : undefined;
     let resultPath = exfSource || goofyCandidate || (partialAnalysis && !decomplierGoofyPartial ? (toolResult.outputPath || `${outputPath}.partial.txt`) : outputPath);
     let resultName = goofyEnvObservation
       ? safeOutputName(input.name, '.luau', '.goofy.environment')
+      : nameLoggerObservation
+      ? safeOutputName(input.name, '.json', '.runtime.names')
       : exfSource
       ? safeOutputName(input.name, '.lua', '.exfuscator.source')
       : exfPartial
@@ -2389,8 +2395,8 @@ async function handleMessage(message) {
       success: !partialAnalysis && toolResult?.inspectionOnly !== true,
       partialAnalysis,
       inspectionOnly: toolResult?.inspectionOnly === true,
-      partialKind: goofyEnvObservation ? 'goofy-env-observation' : goofyFinalPartial || decomplierGoofyPartial ? 'goofy-final-candidate' : partialAnalysis ? toolResult.partialKind : undefined,
-      analysisStatus: goofyEnvObservation ? toolResult.observationStatus : partialAnalysis ? toolResult.analysisStatus : undefined,
+      partialKind: goofyEnvObservation ? 'goofy-env-observation' : nameLoggerObservation ? 'name-logger-observation' : goofyFinalPartial || decomplierGoofyPartial ? 'goofy-final-candidate' : partialAnalysis ? toolResult.partialKind : undefined,
+      analysisStatus: goofyEnvObservation || nameLoggerObservation ? toolResult.observationStatus : partialAnalysis ? toolResult.analysisStatus : undefined,
       engine: toolKey,
       originalFilename: input.name,
       outputFilename: resultName,
@@ -2496,6 +2502,11 @@ async function handleMessage(message) {
         : toolResult?.assumedSerializer
         ? 'Experimental VM lift: bytecode serialization and bootstrap are assumed, not verified. Output retains low-level control flow and may be incorrect or omit side effects or errors. Do not execute untrusted output.'
         : 'Unverified LuaObfuscator candidate; simplification may omit decoder side effects or errors and assume standard libraries. Syntax checks do not prove equivalent behavior. Do not execute untrusted output.';
+      result.reviewWarning = true;
+    }
+    if (toolKey === 'namelogger') {
+      result.note = t('status_names_observation', lang)
+        + `\n\nObserved ${Number.isSafeInteger(toolResult?.runtimeEntries) ? toolResult.runtimeEntries : 0} function entries (${Number.isSafeInteger(toolResult?.nameCount) ? toolResult.nameCount : 0} unique labels), ${Number.isSafeInteger(toolResult?.callCount) ? toolResult.callCount : 0} call shapes, and ${Number.isSafeInteger(toolResult?.dynamicCaptureCount) ? toolResult.dynamicCaptureCount : 0} dynamic source capture(s). Run status: ${['completed','runtime_error','timeout','loop_budget','syntax_error','output_limit'].includes(toolResult?.observationStatus) ? toolResult.observationStatus : 'unknown'}.`;
       result.reviewWarning = true;
     }
     if (toolKey === 'goofyenv') {

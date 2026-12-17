@@ -50,6 +50,11 @@ const translations = {
     help_cmd_support: "`.support` — List supported deobfuscators and detection-only families.",
     help_cmd_format: "`.format <attachment|URL>` — Format Lua/Luau without renaming.",
     help_cmd_rename: "`.rename <attachment|URL>` — Conservative Lua 5.1/Lua 5.2 goto or Luau renaming and formatting. Luau has no goto.",
+    help_cmd_names: "`.names <attachment|URL>` — Runs Luau in the mandatory isolated Logger Sandbox and returns observed function entries, runtime calls, and captured loadstring source as partial JSON evidence. Not original-name recovery; remote URLs are not fetched.",
+    status_names_observation: 'Runtime Names Logger observation only; names are inferred and only executed paths appear. The input ran in the isolated Logger Sandbox with a simulated Roblox environment. Captured dynamic source is not proof of full decryption or recovered source.',
+    err_name_logger_failed: 'Runtime Names Logger failed without a usable observation.',
+    err_name_logger_unavailable: 'Runtime Names Logger requires the isolated Logger Sandbox; no input was run without it.',
+
     help_cmd_reconstruct: "`.reconstruct <attachment|URL>` — Experimental local reconstruction.",
     support_title: "Supported protections",
     support_deobf_title: "Deobfuscation: selected variants only",

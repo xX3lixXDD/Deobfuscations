@@ -1046,6 +1046,7 @@ async function runToolRaw(toolKey, inputPath, outputPath, options = {}) {
   if (toolKey === 'dump') return runDump(inputPath, outputPath, options);
   if (toolKey === 'exfenv') return require(path.join(TOOLS_ROOT, 'ExFuscatorEnv', 'index.js')).runExfuscatorEnv(inputPath, outputPath, options);
   if (toolKey === 'goofyenv') return require('./goofy-env').runGoofyEnv(inputPath, outputPath, options, locations);
+  if (toolKey === 'namelogger') return require('./name-logger').runNameLogger(inputPath, outputPath, options, locations);
   if (toolKey === 'goofy') return require('./goofy').runGoofy(inputPath, outputPath, options);
   if (toolKey === 'exfuscator') {
     const result = options.exfEnv === true

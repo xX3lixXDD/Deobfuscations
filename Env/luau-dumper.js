@@ -1,6 +1,8 @@
 'use strict';
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { fork } = require('node:child_process');
+const { instrumentNameCalls } = require('./luau-name-logger');
 const fs = require('node:fs');
 const { luaLongString } = require('./callback-sources');
 const {loadProfile} = require('./profiles');
@@ -120,6 +122,12 @@ async function dumpLuau(source, options = {}) {
     ? {source, instrumented: false, loops: 0, skipped: 0, reason: 'disabled'}
     : loadLoopGuard().instrumentLoops(source);
   if (instrumented.instrumented) source = instrumented.source;
+  const nameHookName = options.nameLogger === true
+    ? `__arena_name_logger_${crypto.randomBytes(12).toString('hex')}` : null;
+  const nameInstrumentation = nameHookName
+    ? instrumentNameCalls(source, {hookName:nameHookName, sourceKind:'input'})
+    : {source, instrumented:0, functions:0, skipped:0, reason:'disabled'};
+  if (nameInstrumentation.instrumented) source = nameInstrumentation.source;
   const runtimePath = findLuau();
   const timeout = Math.max(1, Math.min(Number(options.timeoutMs) || 45000, 120000));
   const deadline = Date.now() + timeout;
@@ -144,7 +152,7 @@ async function dumpLuau(source, options = {}) {
   }
   const loopBudget = Number.isSafeInteger(options.loopBudget) && options.loopBudget >= 1 && options.loopBudget <= 10000000
     ? options.loopBudget : 2000000;
-  const runOptions = {profile, simulationIdentity, trace: options.trace === true, psuTrace: options.psuTrace === true, compat: options.compat === true, guardExports: true, instrumentation, loopBudget};
+  const runOptions = {profile, simulationIdentity, trace: options.trace === true, psuTrace: options.psuTrace === true, compat: options.compat === true, guardExports: true, instrumentation, loopBudget, nameLogger:nameHookName !== null, nameHookName};
   // One run per candidate identity, stopping at the first that captured source. The file
   // is retried only when it mentions a client check at all, so an ordinary file pays
   // nothing for this. The run kept is the one with evidence, and every attempt is
@@ -207,6 +215,15 @@ async function dumpLuau(source, options = {}) {
   diagnostics.executorMode = plan.mode;
   if (plan.mode === 'auto') diagnostics.executorAttempts = attempts;
   diagnostics.loopGuard = instrumentation;
+  diagnostics.nameLogger = {
+    enabled: nameHookName !== null,
+    hookInstrumented: nameInstrumentation.instrumented,
+    functionsSeen: nameInstrumentation.functions,
+    functionsSkipped: nameInstrumentation.skipped,
+    reason: nameInstrumentation.reason,
+    runtimeEntries: Number(diagnostics.nameLoggerEntries) || 0,
+    limited: diagnostics.nameLoggerLimited === true,
+  };
   let explored = 0;
   const scenarios = [];
   if (options.exploreEvents && output) {

@@ -5,6 +5,7 @@ const { parentPort, workerData } = require('node:worker_threads');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
 const { callbackTable } = require('./callback-sources');
+const { instrumentNameCalls } = require('./luau-name-logger');
 
 function reportStage(stage) {
   try { parentPort.postMessage({ progress: true, stage }); } catch { /* parent may be closing */ }
@@ -48,6 +49,10 @@ function reportStage(stage) {
     state.env.set('__arena_trace', workerData.trace === true, true);
     state.env.set('__arena_psu_trace', workerData.psuTrace === true, true);
     state.env.set('__arena_compat', workerData.compat === true, true);
+    state.env.set('__arena_name_logger', workerData.nameLogger === true, true);
+    if (workerData.nameLogger === true && typeof workerData.nameHookName === 'string') {
+      state.env.set('__arena_name_hook_name', workerData.nameHookName, true);
+    }
     if (workerData.instrumentation && workerData.instrumentation.instrumented) {
       const budget = Number.isSafeInteger(workerData.loopBudget) && workerData.loopBudget >= 1 && workerData.loopBudget <= 10000000 ? workerData.loopBudget : 2000000;
       state.env.set('__arena_loop_budget', budget, true);
@@ -58,6 +63,10 @@ function reportStage(stage) {
     }
     state.env.set('__arena_compile', src => {
       if (typeof src !== 'string' || Buffer.byteLength(src) > 1024 * 1024) return [null, 'Dynamic source exceeds the limit or is not a string'];
+      if (workerData.nameLogger === true && typeof workerData.nameHookName === 'string') {
+        const observed = instrumentNameCalls(src, {hookName:workerData.nameHookName, sourceKind:'dynamic'});
+        if (observed.instrumented) src = observed.source;
+      }
       try { return [state.loadstring(src, '=arena-dynamic', true), null]; }
       catch (error) { return [null, String(error.message || error).slice(0, 1000)]; }
     }, true);

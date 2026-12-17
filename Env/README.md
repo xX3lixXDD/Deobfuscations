@@ -86,6 +86,32 @@ The archive report links the source to a mutable external runtime; it is not pro
 that all names or signatures match the APK or current Delta releases. No key
 validation, device identity, real input, online service, or bypass is implemented.
 
+### Runtime Luau Names Logger (`.names`)
+
+The Discord `.names` command executes Luau only through the PSU Logger's mandatory
+bubblewrap boundary. The interpreter remains the existing `luau-web` runtime with
+a simulated Roblox surface, no network, a fresh temporary filesystem, bounded
+input/output and a hard timeout. If bubblewrap is absent or cannot start, the
+command fails closed; it does not retry on the bot host. `SAFE_MODE=1` disables
+`.names` before the input is read.
+
+The logger uses the Luau AST to insert a small entry callback at function bodies
+in the input and in source passed to the logger's `loadstring`. It records the
+inferred identifier (or a line-based temporary label), whether the code came
+from the input or a dynamic load, observed calls to the modeled environment,
+and source captured by `loadstring`. These are runtime observations on paths that
+actually ran, not recovered original names or complete source. Unsupported ASTs,
+hook-name collisions, unexecuted branches, VM-internal dispatch, or dynamic code
+that bypasses `loadstring` can be missed. Dynamic source is only available when
+the submitted code decodes and loads it during the simulated run; URLs are never
+fetched. Credentials are scrubbed from the report, and an exact configured host
+secret blocks delivery.
+
+The instrumenter is bounded and conservative: a parse failure leaves source
+unchanged, up to 5,000 function bodies per source chunk are instrumented, and the
+runtime event/output caps still apply. It runs the submitted code in the same
+sandbox; it does not alter `.rename`, or turn a behavior trace into source.
+
 ### Luau process isolation
 
 The Luau worker and WASM limits alone are **not** an OS sandbox. Linux operators

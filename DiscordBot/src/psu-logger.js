@@ -26,7 +26,7 @@ async function runPsuLogger(input,output,options={},locations={}) {
   let luau;
   try {luau=path.dirname(require.resolve('luau-web/package.json'));} catch {throw fail('DUMPER_UNAVAILABLE');}
   const bwrap=process.env.PSU_LOGGER_BWRAP||'/usr/bin/bwrap';
-  const runtime=['luau-dumper.js','luau-child.js','luau-worker.js','luau-runtime.luau','callback-sources.js','profiles.js','profiles.json','executor-profile.js','error-diagnosis.js'];
+  const runtime=['luau-dumper.js','luau-child.js','luau-worker.js','luau-runtime.luau','callback-sources.js','profiles.js','profiles.json','executor-profile.js','error-diagnosis.js','luau-name-logger.js'];
   const args=['--unshare-all','--unshare-user','--disable-userns','--die-with-parent','--new-session','--cap-drop','ALL',
     '--clearenv','--setenv','PATH','/usr/local/bin','--setenv','HOME','/tmp','--setenv','LANG','C.UTF-8',
     '--ro-bind','/usr/lib','/usr/lib','--ro-bind','/lib64','/lib64','--symlink','usr/lib','/lib',
@@ -50,6 +50,7 @@ async function runPsuLogger(input,output,options={},locations={}) {
   args.push('--chdir','/app','--','/usr/local/bin/node','--max-old-space-size=192','--wasm-max-mem-pages=4096','/app/runner.js');
   if(options.exploreEvents===true)args.push('--explore');
   if(options.instrumentLoops===true)args.push('--goofy-loop-budget');
+  if(options.nameLogger===true)args.push('--name-logger');
   let processResult;
   try {
     await fs.access(bwrap);
