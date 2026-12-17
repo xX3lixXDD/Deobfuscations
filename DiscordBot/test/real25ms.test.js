@@ -18,6 +18,7 @@ const { recoverSourceFile } = require('../src/twentyfive-ms.js');
 
 const REAL_DIR = path.resolve(__dirname, '../../25ms/samples/real25ms');
 const MATRIX_DIR = path.resolve(__dirname, '../../25ms/samples/matrix25ms');
+const USER_DIR = path.resolve(__dirname, '../../artifacts/user-25ms');
 const RECOVERED_HEADER = '-- 25ms recovered source:';
 const NORMALIZED_HEADER = '-- 25ms normalized source:';
 
@@ -64,6 +65,26 @@ function assertDelivered(result, outputPath, label) {
     `${label}: unexpected method ${result.method}`
   );
 }
+
+test('the four user-provided samples recover through the intended chain', async () => {
+  const cases = [
+    ['message-3.lua', 'string-table-recovery'],
+    ['message (11).lua', 'string-table-recovery'],
+    ['testing2-1.lua.lua', 'static-source-recovery'],
+    ['testing2.lua.lua', 'static-source-recovery'],
+  ];
+  for (const [file, method] of cases) {
+    const input = path.join(USER_DIR, file);
+    await withTempInputOutput(input, async (output) => {
+      const result = await recoverSourceFile(input, output, {
+        env: { SAFE_MODE: '1' },
+        timeoutMs: 60000,
+      });
+      assertDelivered(result, output, file);
+      assert.equal(result.method, method, `${file}: expected the validated ${method} path`);
+    });
+  }
+});
 
 test('wild 25ms samples recover to an output file', async () => {
   const files = fs.readdirSync(REAL_DIR).filter(name => name.endsWith('.lua')).sort();

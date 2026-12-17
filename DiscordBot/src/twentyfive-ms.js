@@ -225,11 +225,14 @@ async function runPythonDeob(inputPath, destinationDir, options = {}) {
   }
 }
 
-// The bundled decoder can expose string literals from the Strong AntiTamper
-// prelude without removing the prelude itself. Keep that variant on the engine
-// path, whose dedicated gate strips it and verifies the output behavior.
+// The bundled decoder exposes this phrase both in ordinary protected samples
+// and in Strong's VM dispatch table. Only the Strong fingerprint stores the
+// error function and tripwire as separate constants before an indirect call;
+// matching the phrase alone incorrectly diverted ordinary samples to the
+// weaker engine path. Keep that specific variant on the engine path so its
+// AntiTamper prelude can be stripped and checked.
 function hasStrongAntiTamper(source) {
-  return source.includes('I meow a lot!');
+  return /\b\w+\s*=\s*["']error["']\s*;?\s*\n\s*\w+\s*=\s*["']I meow a lot!["']\s*;?[\s\S]{0,160}\b\w+\s*=\s*\w+\s*\(\s*\w+\s*\)/.test(source);
 }
 
 function codedRefusal(refusal) {
