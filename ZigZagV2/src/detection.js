@@ -17,10 +17,6 @@ const FAMILY_TO_ENGINE = new Map([
   ['moonveil 2.x', 'moonveil'],
   ['chaoticgood', 'chaoticgood'],
   ['chaoticgood luaobfuscator', 'chaoticgood'],
-  ['hercules', 'hercules'],
-  ['hercules vm', 'hercules'],
-  ['hercules bytecodeencoder', 'hercules'],
-  ['hercules vm/bytecodeencoder', 'hercules'],
   ['25ms', '25ms'],
 ]);
 

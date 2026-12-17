@@ -196,8 +196,8 @@ test('`.deobf` shows the picker and a valid click runs exactly the selected engi
   assert.equal(resultCard.components.filter(component => component.type === 1).length, 0, 'completed card has no picker buttons');
   const pickerRows = picker.components.filter(component => component.type === 1);
   const pickerButtons = pickerRows.flatMap(row => row.components);
-  assert.deepEqual(pickerRows.map(row => row.components.length), [3, 4], 'all seven engine buttons remain visible');
-  assert.deepEqual(pickerButtons.map(button => button.disabled), [false, true, true, true, true, true, true]);
+  assert.deepEqual(pickerRows.map(row => row.components.length), [3, 3], 'all six engine buttons remain visible');
+  assert.deepEqual(pickerButtons.map(button => button.disabled), [false, true, true, true, true, true]);
   assert.equal(bot.pendingSelections.size, 0, 'selection is one-use');
 });
 
@@ -228,8 +228,8 @@ test('`.deobf` keeps all engine buttons visible but disables unsupported inputs'
     assert.match(text, new RegExp(item.expected));
     const rows = container.components.filter(component => component.type === 1);
     const buttons = rows.flatMap(row => row.components);
-    assert.deepEqual(rows.map(row => row.components.length), [3, 4]);
-    assert.equal(buttons.length, 7);
+    assert.deepEqual(rows.map(row => row.components.length), [3, 3]);
+    assert.equal(buttons.length, 6);
     assert.ok(buttons.every(button => button.disabled), 'unsupported input keeps every engine visible but disabled');
     assert.equal(container.accent_color, 0x808080);
     assert.equal(bot.pendingSelections.size, 0);
@@ -308,7 +308,7 @@ test('`.deobf` offers an IronBrew-like match to IronBrew 2 and keeps v1/v3 disab
   const ironbrewButton = buttons.find(button => button.label === 'IronBrew 2');
   assert.ok(ironbrewButton);
   assert.equal(ironbrewButton.disabled, false);
-  assert.deepEqual(buttons.map(button => button.disabled), [true, true, true, false, true, true, true]);
+  assert.deepEqual(buttons.map(button => button.disabled), [true, true, true, false, true, true]);
 
   const interaction = fakeInteraction(ironbrewButton.custom_id);
   await bot.handleInteraction(interaction);
@@ -612,19 +612,6 @@ test('`.dump` presents a manual two-button picker and runs only the chosen stati
   assert.match(v2Text(interaction.payload), /wYnFuscate Constant Pool Dump Ready/);
   assert.match(v2Text(interaction.payload), /constant-pool reconstruction for matching layouts/i);
   assert.equal(bot.pendingSelections.size, 0, 'selection is one-use');
-});
-
-test('Hercules failures identify the bundled decoder refusal instead of a generic missing attachment', () => {
-  const unsupported = publicError(Object.assign(new Error('HERCULES_UNSUPPORTED_FORMAT'), { code: 'HERCULES_UNSUPPORTED_FORMAT' }));
-  assert.match(unsupported, /supported Hercules VM or BytecodeEncoder format/);
-  assert.match(unsupported, /No output file was attached/);
-
-  const truncated = publicError(Object.assign(new Error('HERCULES_TRUNCATED_PAYLOAD'), { code: 'HERCULES_TRUNCATED_PAYLOAD' }));
-  assert.match(truncated, /incomplete or truncated/);
-
-  const unavailable = publicError(Object.assign(new Error('HERCULES_UNAVAILABLE'), { code: 'HERCULES_UNAVAILABLE' }));
-  assert.match(unavailable, /could not be started/);
-  assert.doesNotMatch(unsupported, /No output file was attached\. No output file was attached/);
 });
 
 test('MoonVeil runtime refusals name the static analysis failure when there is one', () => {
