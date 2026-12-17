@@ -264,11 +264,12 @@ async function recoverSourceFile(input, destination, options = {}) {
     onRefusal: (reason) => { refusal = reason; },
   });
   const destinationDir = path.dirname(destination);
+  const decodePython = options.pythonDeob || runPythonDeob;
   if (!base) {
-    if (refusal === 'banner-missing' || refusal === 'no-macros') {
+    if (['banner-missing', 'no-macros', 'unsupported-macro', 'rewriter-failed'].includes(refusal)) {
       // The Python string-table decoder first: it decrypts strings the VM
       // engine cannot, and its structure check is its own family filter.
-      const decoded = await runPythonDeob(input, destinationDir, options);
+      const decoded = await decodePython(input, destinationDir, options);
       const pyGated = decoded && !hasStrongAntiTamper(decoded) && gateRecovered(decoded, STRING_TABLE_HEADER);
       if (pyGated) {
         await fs.writeFile(destination, pyGated.final, { encoding: 'latin1', mode: 0o600 });
@@ -300,7 +301,7 @@ async function recoverSourceFile(input, destination, options = {}) {
   if (base.method !== 'macro-reconstruction') return base;
   // Normalized input: give the Python decoder the macro-free program too —
   // it decrypts what the engine would leave as cipher calls.
-  const decoded = await runPythonDeob(destination, destinationDir, options);
+  const decoded = await decodePython(destination, destinationDir, options);
   const pyGated = decoded && !hasStrongAntiTamper(decoded) && gateRecovered(decoded, STRING_TABLE_HEADER);
   if (pyGated) {
     await fs.writeFile(destination, pyGated.final, { encoding: 'latin1', mode: 0o600 });

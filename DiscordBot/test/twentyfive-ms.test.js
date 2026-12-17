@@ -30,6 +30,23 @@ test('reconstructs a banner-prefixed 25ms program', async () => {
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('unsupported macro shapes fall through to the validated string-table decoder', async () => {
+  const dir = workdir();
+  try {
+    const input = path.join(dir, 'unsupported.lua');
+    const output = path.join(dir, 'out.lua');
+    fs.writeFileSync(input, banner + 'local thunk=function() return true end\nreturn _25msAND(false, thunk)\n');
+    let called = false;
+    const result = await recoverSourceFile(input, output, {
+      env: { SAFE_MODE: '1' },
+      pythonDeob: async () => { called = true; return 'return 42\n'; },
+    });
+    assert.equal(called, true, 'the decoder gets a chance after the macro rewriter refuses');
+    assert.equal(result.method, 'string-table-recovery');
+    assert.match(fs.readFileSync(output, 'utf8'), /return 42/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('normalizer accepts 25ms banner metadata before the Discord invite', () => {
   const source = '--[[ obfuscated @ discord.gg/25ms ]]\n' + helper + 'return _25msEQ(1,2)\n';
   const result = normalize(source);
