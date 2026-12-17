@@ -86,7 +86,9 @@ function fakeInteraction(customId, userId = 'user-1', messageId = 'picker-messag
     deferred: false,
     payload: null,
     edits: [],
+    updated: false,
     isButton: () => true,
+    async update(payload) { this.updated = true; this.payload = payload; this.edits.push(payload); return payload; },
     async deferUpdate() { this.deferred = true; },
     async editReply(payload) { this.payload = payload; this.edits.push(payload); return payload; },
     async reply(payload) { this.replied = true; this.payload = payload; return payload; },
@@ -117,15 +119,18 @@ test('help and engine-list replies match the ZigZag V2 Components V2 layout', as
   assert.doesNotMatch(v2Text(engines.status.payload), /WeAreDevs/i);
 });
 
-test('ZigZag V2 help buttons respond with ephemeral Components V2 panels', async t => {
+test('ZigZag V2 help buttons update the existing Components V2 message', async t => {
   const bot = createBot({ client: new FakeClient(), config: testConfig() });
   t.after(() => bot.stop());
   for (const action of ['start', 'deobfuscation', 'dump', 'tools']) {
     const interaction = fakeInteraction(`zigzag-help:${action}`);
     await bot.handleInteraction(interaction);
-    const container = assertV2Payload(interaction.payload, { ephemeral: true });
+    const container = assertV2Payload(interaction.payload);
+    assert.equal(interaction.updated, true, 'component click edits its source message');
+    assert.equal(interaction.replied, false, 'no second reply is sent');
     assert.match(v2Text(interaction.payload), new RegExp(`## ${action === 'deobfuscation' ? 'Deobfuscation' : action[0].toUpperCase() + action.slice(1)}`));
     assert.ok(container.components.some(component => component.type === 10));
+    assert.ok(container.components.some(component => component.type === 1), 'section navigation stays available');
   }
 });
 
@@ -191,8 +196,8 @@ test('`.deobf` shows the picker and a valid click runs exactly the selected engi
   assert.equal(resultCard.components.filter(component => component.type === 1).length, 0, 'completed card has no picker buttons');
   const pickerRows = picker.components.filter(component => component.type === 1);
   const pickerButtons = pickerRows.flatMap(row => row.components);
-  assert.deepEqual(pickerRows.map(row => row.components.length), [3, 3], 'all six engine buttons remain visible');
-  assert.deepEqual(pickerButtons.map(button => button.disabled), [false, true, true, true, true, true]);
+  assert.deepEqual(pickerRows.map(row => row.components.length), [3, 4], 'all seven engine buttons remain visible');
+  assert.deepEqual(pickerButtons.map(button => button.disabled), [false, true, true, true, true, true, true]);
   assert.equal(bot.pendingSelections.size, 0, 'selection is one-use');
 });
 
@@ -223,8 +228,8 @@ test('`.deobf` keeps all engine buttons visible but disables unsupported inputs'
     assert.match(text, new RegExp(item.expected));
     const rows = container.components.filter(component => component.type === 1);
     const buttons = rows.flatMap(row => row.components);
-    assert.deepEqual(rows.map(row => row.components.length), [3, 3]);
-    assert.equal(buttons.length, 6);
+    assert.deepEqual(rows.map(row => row.components.length), [3, 4]);
+    assert.equal(buttons.length, 7);
     assert.ok(buttons.every(button => button.disabled), 'unsupported input keeps every engine visible but disabled');
     assert.equal(container.accent_color, 0x808080);
     assert.equal(bot.pendingSelections.size, 0);
@@ -303,7 +308,7 @@ test('`.deobf` offers an IronBrew-like match to IronBrew 2 and keeps v1/v3 disab
   const ironbrewButton = buttons.find(button => button.label === 'IronBrew 2');
   assert.ok(ironbrewButton);
   assert.equal(ironbrewButton.disabled, false);
-  assert.deepEqual(buttons.map(button => button.disabled), [true, true, true, false, true, true]);
+  assert.deepEqual(buttons.map(button => button.disabled), [true, true, true, false, true, true, true]);
 
   const interaction = fakeInteraction(ironbrewButton.custom_id);
   await bot.handleInteraction(interaction);
@@ -582,8 +587,7 @@ test('`.dump` presents a manual two-button picker and runs only the chosen stati
   const pickerText = v2Text(message.status.payload);
   assert.match(pickerText, /^## Choose constants dumper$/m);
   assert.match(pickerText, /No dumper was selected automatically\. Choose only if you know the obfuscator\./);
-  assert.match(pickerText, /Sponsored by Veltrix/);
-  assert.match(pickerText, /discord\.gg\/r6siege/);
+  assert.doesNotMatch(pickerText, /Sponsored by Veltrix|discord\.gg\/r6siege|game cheats/i);
   const buttons = picker.components.filter(component => component.type === 1).flatMap(row => row.components);
   assert.deepEqual(buttons.map(button => button.label), ['Luraph', 'wYnFuscate']);
   assert.equal(buttons.length, 2);

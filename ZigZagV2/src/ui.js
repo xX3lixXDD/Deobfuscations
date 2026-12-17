@@ -76,8 +76,6 @@ const TWENTYFIVE_MS_STEPS = Object.freeze([
   Object.freeze({ id: 'preparing-download', label: 'Preparing download' }),
 ]);
 
-const DUMPER_SPONSOR_FOOTER = '[Sponsored by Veltrix](https://discord.gg/r6siege) · Cheapest & most reliable game cheats & accounts!';
-
 const PROMETHEUS_STEPS = Object.freeze([
   Object.freeze({ id: 'prometheus-parsing', label: 'Parsing Prometheus source' }),
   Object.freeze({ id: 'prometheus-wrappers', label: 'Removing wrappers' }),
@@ -208,7 +206,6 @@ function buildDumperPickerCard(token) {
     tone: null,
     lead: 'No dumper was selected automatically. Choose only if you know the obfuscator.',
     rows: buildDumperRows(token),
-    footer: DUMPER_SPONSOR_FOOTER,
   });
 }
 
@@ -492,11 +489,11 @@ function helpButtons() {
 
 function buildHelpCard(prefix = '.') {
   const lines = [
-    `**${prefix}deobf** - Deobfuscate a Lua/Luau sample with an existing engine.`,
-    `**${prefix}dump** - Choose Luraph or wYnFuscate manually; the sample is never executed.`,
-    `**${prefix}detect** - Identify the likely obfuscator with static heuristics.`,
-    `**${prefix}rename** - Conservatively rename Lua/Luau identifiers.`,
-    `**${prefix}get <url>** - Fetch a Lua/Luau source file from an HTTPS URL.`,
+    `**${prefix}deobf** - Detect and choose a supported Lua/Luau deobfuscator.`,
+    `**${prefix}dump** - Choose a constants dumper; static analysis is the default.`,
+    `**${prefix}detect** - Identify likely obfuscator families without running the sample.`,
+    `**${prefix}rename** - Create a separate, conservative renamed copy.`,
+    `**${prefix}get <url>** - Fetch one public HTTPS source file unchanged.`,
   ];
   return v2Payload({
     title: 'ZigZag V2',
@@ -511,24 +508,46 @@ function buildHelpActionCard(action, prefix = '.') {
   const panels = {
     start: {
       title: 'Start',
-      lines: ['Attach a .lua/.luau/.txt file, paste code, provide a URL, or reply to a sample.', `Then run **${prefix}deobf** to begin.`],
+      lines: [
+        'Attach one .lua/.luau/.txt file, paste source, provide one HTTPS URL, or reply to a message containing a sample.',
+        `Run **${prefix}deobf** to detect the family and open its engine picker.`,
+        `Use **${prefix}help** to reopen this guide; the buttons switch sections in this same message.`,
+      ],
     },
     deobfuscation: {
       title: 'Deobfuscation',
-      lines: [`Run **${prefix}deobf** with an attachment, pasted source, a reply, or one HTTPS URL.`, 'Only the matching supported engine is enabled; the other visible choices are disabled.'],
+      lines: [
+        `Run **${prefix}deobf**. ZigZag enables only the matching supported engine; uncertain or unsupported families stay disabled.`,
+        ...ENGINES.map(engine => `**${engine.label}** - ${engine.note}`),
+      ],
     },
     dump: {
       title: 'Dump',
-      lines: [`Run **${prefix}dump** with an attachment, pasted source, a reply, or one HTTPS URL.`, 'Choose Luraph or wYnFuscate manually; no dumper is selected automatically and the sample is not executed.'],
+      lines: [
+        `Run **${prefix}dump** and choose a dumper manually; detection does not start one for you.`,
+        '**Luraph** - Static wrapper-constant inventory by default. Runtime capture is available only when the operator explicitly enables it and safe mode is off.',
+        '**wYnFuscate** - Static constant-pool reconstruction for supported layouts; it does not execute the sample.',
+        'A constants dump is data or a partial observation, not recovered source.',
+      ],
     },
     tools: {
       title: 'Tools',
-      lines: ENGINES.map(engine => `**${engine.label}** - ${engine.note}`),
+      lines: [
+        `**${prefix}detect** - Static family detection and confidence report; does not run a deobfuscator.`,
+        `**${prefix}rename** - Scope-aware semantic Renamer; writes a distinct copy and keeps uncertain bindings conservative.`,
+        `**${prefix}get <url>** - Fetches one public HTTPS file unchanged; referenced URLs are not followed.`,
+        `**${prefix}engines** - Lists the available deobfuscation engines.`,
+      ],
     },
   };
   const panel = panels[action];
   if (!panel) return null;
-  return v2Payload({ title: panel.title, tone: null, blocks: [boundedBlocks(panel.lines).join('\n')] }, { ephemeral: true });
+  return v2Payload({
+    title: panel.title,
+    tone: null,
+    blocks: [boundedBlocks(panel.lines).join('\n')],
+    rows: [helpButtons()],
+  });
 }
 
 function buildEnginesCard() {
@@ -540,7 +559,6 @@ module.exports = {
   ANALYSIS_STEPS,
   CARD_ACCENTS,
   DUMPER_STEPS,
-  DUMPER_SPONSOR_FOOTER,
   LOADING_EMOJI,
   MOONVEIL_STEPS,
   PROMETHEUS_STEPS,

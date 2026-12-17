@@ -25,6 +25,10 @@ const ENGINES = Object.freeze([
     id: '25ms', label: '25ms', toolKey: '25ms',
     extension: '.lua', note: 'Uses the Prometheus25 static adapter and returns raw engine output unchanged. No runtime trace or automatic Renamer; full recovery is not established.',
   }),
+  Object.freeze({
+    id: 'hercules', label: 'Hercules', toolKey: 'hercules',
+    extension: '.lua', note: 'Runs the Hercules VM/BytecodeEncoder engine; successful source is syntax-checked and receives the scope-aware Renamer. Partial reports stay labelled as analysis.',
+  }),
 ]);
 
 const ENGINE_BY_ID = new Map(ENGINES.map(engine => [engine.id, engine]));

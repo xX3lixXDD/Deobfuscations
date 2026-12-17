@@ -281,10 +281,17 @@ async function runEngine(engineId, input, options = {}) {
         : toolResult?.partialKind === 'moonveil-machine' ? '.txt'
         : null
       : null;
+    const herculesPartial = selectedTool?.id === 'hercules' && toolResult?.partialAnalysis === true;
+    const herculesRenameNote = selectedTool?.id !== 'hercules' ? null
+      : herculesPartial
+        ? 'Hercules returned a labelled partial analysis; the source Renamer was not applied to diagnostic output.'
+        : toolResult?.renameStage?.status === 'applied'
+          ? `The Hercules source passed through the scope-aware Renamer: ${toolResult.renameStage.renamedNames} inferred binding name(s), ${toolResult.renameStage.renamedOccurrences} identifier occurrence(s). These are reading aids, not recovered original names.`
+          : 'Hercules completed; the scope-aware Renamer found no safe identifier changes. No execution was used.';
     return {
       engine: selectedTool,
       inputName,
-      outputName: outputFilename(inputName, inspectionReportOnly
+      outputName: outputFilename(inputName, inspectionReportOnly || herculesPartial
         ? { ...selectedTool, extension: '.txt' }
         : toolResult?.capture === true
           ? { ...selectedTool, extension: '.lua' }
@@ -298,6 +305,7 @@ async function runEngine(engineId, input, options = {}) {
         dumper?.note || moonveilResultNote(toolResult) || (inspectionOnly
           ? moonveilInspectionNote(inspectionAnalysis)
           : toolResult?.partialAnalysis ? 'The engine marked this result as a partial analysis.' : null),
+        herculesRenameNote,
         selectedTool.id === '25ms'
           ? `Raw Prometheus25 engine output; ${toolResult.prometheus25.vmFunctionsLifted} VM function(s) lifted, ${toolResult.prometheus25.missingEntries} missing entry block(s), syntax ${toolResult.prometheus25.syntax.valid ? 'valid' : 'invalid'}. No renaming or output rewriting was applied; source recovery is not established.`
           : null,
@@ -313,13 +321,14 @@ async function runEngine(engineId, input, options = {}) {
             })()
             : 'The scope-aware Renamer left the source unchanged; it found no safe rename or could not parse this syntax. No code was executed.')
           : null,
-        toolResult?.renameStage?.status === 'applied'
+        toolResult?.renameStage?.status === 'applied' && selectedTool.id !== 'hercules'
           ? `A local static Renamer pass changed ${toolResult.renameStage.renamedNames} obfuscated binding name(s) across ${toolResult.renameStage.renamedOccurrences} declaration/reference occurrence(s). These are inferred reading names, not recovered original identifiers.`
           : null,
       ].filter(Boolean).join('\n\n') || null,
       metadata: {
         syntax: toolResult?.syntax || null,
         partialAnalysis: toolResult?.partialAnalysis === true,
+        partialKind: toolResult?.partialKind || null,
         inspectionOnly,
         staticOnly,
         renameStage: toolResult?.renameStage || null,

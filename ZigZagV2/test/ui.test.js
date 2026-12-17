@@ -10,7 +10,6 @@ const {
   ANALYSIS_STEPS,
   CARD_ACCENTS,
   DUMPER_STEPS,
-  DUMPER_SPONSOR_FOOTER,
   WYNFUSCATE_DUMPER_STEPS,
   LOADING_EMOJI,
   MOONVEIL_STEPS,
@@ -26,6 +25,7 @@ const {
   buildEngineProcessingCard,
   buildErrorCard,
   buildFetchedCard,
+  buildHelpActionCard,
   buildHelpCard,
   buildPickerCard,
   buildSuccessCard,
@@ -69,7 +69,7 @@ test('engine picker keeps every engine visible and enables only the supported ma
 
   const rows = container.components.filter(component => component.type === 1);
   const buttons = rows.flatMap(row => row.components);
-  assert.deepEqual(rows.map(row => row.components.length), [3, 3]);
+  assert.deepEqual(rows.map(row => row.components.length), [3, 4]);
   assert.deepEqual(buttons.map(button => button.custom_id.split(':').at(-1)), ENGINES.map(engine => engine.id));
   assert.deepEqual(buttons.map(button => button.disabled), ENGINES.map(engine => engine.id !== 'prometheus'));
   assert.ok(buttons.every(button => button.style === ButtonStyle.Secondary));
@@ -78,7 +78,7 @@ test('engine picker keeps every engine visible and enables only the supported ma
     const disabledContainer = assertComponentsV2(card);
     const disabledRows = disabledContainer.components.filter(component => component.type === 1);
     const disabledButtons = disabledRows.flatMap(row => row.components);
-    assert.deepEqual(disabledRows.map(row => row.components.length), [3, 3]);
+    assert.deepEqual(disabledRows.map(row => row.components.length), [3, 4]);
     assert.deepEqual(disabledButtons.map(button => button.custom_id.split(':').at(-1)), ENGINES.map(engine => engine.id));
     assert.ok(disabledButtons.every(button => button.disabled));
   };
@@ -107,7 +107,7 @@ test('engine picker keeps every engine visible and enables only the supported ma
   }, '0123456789abcdefabcd'));
 });
 
-test('all six ZigZag engines route their own single-family match even at low heuristic confidence', () => {
+test('all seven ZigZag engines route their own single-family match even at low heuristic confidence', () => {
   const cases = [
     { family: 'Prometheus', engineId: 'prometheus' },
     { family: 'MoonSec V3', engineId: 'moonsec' },
@@ -115,6 +115,7 @@ test('all six ZigZag engines route their own single-family match even at low heu
     { family: 'IronBrew-like', engineId: 'ironbrew2' },
     { family: 'MoonVeil', version: 'v1.4.5', engineId: 'moonveil' },
     { family: '25ms', engineId: '25ms' },
+    { family: 'Hercules', version: '2.0.1', engineId: 'hercules' },
   ];
   assert.deepEqual(cases.map(item => item.engineId).sort(), ENGINES.map(engine => engine.id).sort());
 
@@ -173,13 +174,13 @@ test('IronBrew-like and generic IronBrew matches offer IB2, but explicit v1/v3 s
   assert.equal(luraphCard.components.filter(component => component.type === 1).length, 0);
 });
 
-test('constants dumper picker is manual, has exactly two gray buttons, and includes the sponsor footer', () => {
+test('constants dumper picker is manual, has exactly two gray buttons, and contains no promotional footer', () => {
   const container = assertComponentsV2(buildDumperPickerCard('0123456789abcdefabcd'));
   const text = displayText(container);
   assert.match(text, /^## Choose constants dumper$/m);
   assert.match(text, /No dumper was selected automatically\. Choose only if you know the obfuscator\./);
-  assert.ok(text.includes(DUMPER_SPONSOR_FOOTER));
   assert.ok(text.includes('ZigZag V2 · by `mrd.dev`'));
+  assert.doesNotMatch(text, /Sponsored by|discord\.gg\/r6siege|game cheats/i);
 
   const rows = container.components.filter(component => component.type === 1);
   const buttons = rows.flatMap(row => row.components);

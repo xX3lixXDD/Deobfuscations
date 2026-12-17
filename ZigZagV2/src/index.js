@@ -472,8 +472,14 @@ function createBot(options = {}) {
     const helpAction = /^zigzag-help:(start|deobfuscation|dump|tools)$/.exec(String(interaction.customId || ''));
     if (helpAction) {
       const payload = buildHelpActionCard(helpAction[1], botConfig.prefix);
-      if (interaction.replied || interaction.deferred) await interaction.followUp(payload).catch(() => {});
-      else await interaction.reply(payload).catch(() => {});
+      if (!payload) return;
+      if (interaction.replied || interaction.deferred) {
+        await interaction.editReply(payload).catch(() => {});
+      } else if (typeof interaction.update === 'function') {
+        await interaction.update(payload).catch(() => {});
+      } else {
+        await interaction.reply(payload).catch(() => {});
+      }
       return;
     }
     const selected = parseSelectionId(interaction.customId);
