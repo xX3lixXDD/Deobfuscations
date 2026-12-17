@@ -759,7 +759,7 @@ class IntegrationTests(unittest.TestCase):
         embedded = parse54(decode_bytecode_encoder(encoded, offset)).source
         self.assertTrue(r.output.endswith(embedded))
 
-    def test_complex_bundled_vm_fails_closed_and_adapter_does_not_write_source(self):
+    def test_complex_bundled_vm_is_reconstructed_by_primary_adapter(self):
         base = Path(__file__).resolve().parents[1]
         sample = base / 'Samples' / 'sample_calculator_maximum.lua'
         result = deobfuscate(sample.read_text())
@@ -770,17 +770,18 @@ class IntegrationTests(unittest.TestCase):
             output = Path(d) / 'out.lua'
             process = subprocess.run([sys.executable, str(base / 'deobfuscator' / 'bot_adapter.py'), str(sample), str(output)],
                                      capture_output=True, text=True, timeout=10)
-            self.assertEqual(process.returncode, 2)
-            self.assertIn('HERCULES_V1:ERROR=INCOMPLETE', process.stderr)
-            self.assertFalse(output.exists())
+            self.assertEqual(process.returncode, 0, process.stderr)
+            self.assertIn('HERCULES_V1:MODE=decompiled', process.stdout)
+            self.assertIn('HERCULES_V1:RENAMER=automatic;', process.stdout)
+            self.assertTrue(output.exists())
+            self.assertIn('Hercules VM path,', output.read_text())
             report = Path(d) / 'analysis.txt'
             report.write_text('stale report')
             process = subprocess.run([sys.executable, str(base / 'deobfuscator' / 'bot_adapter.py'), str(sample), str(output),
                                       '--partial-report', str(report)], capture_output=True, text=True, timeout=10)
-            self.assertEqual(process.returncode, 2)
-            self.assertIn('HERCULES_V1:ERROR=PARTIAL', process.stderr)
-            self.assertFalse(output.exists())
-            self.assertTrue(report.read_text().startswith('STATIC ANALYSIS ONLY — NOT A DECOMPILED PROGRAM\nStatus: PARTIAL_SUCCESS\n'))
+            self.assertEqual(process.returncode, 0, process.stderr)
+            self.assertIn('HERCULES_V1:MODE=decompiled', process.stdout)
+            self.assertFalse(report.exists())
 
     def test_vm_never_claims_success_on_extraction_alone(self):
         sample = os.environ.get('HERCULES_0122_SAMPLE')

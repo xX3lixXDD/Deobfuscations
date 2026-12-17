@@ -14,7 +14,7 @@ const COMMAND_LABELS = Object.freeze({
   '.ms3': 'MoonSec V3', '.msc': 'MoonSec V3', '.ms2': 'MoonSec V2',
   '.clyd': 'Clyde', '.rbx': 'rbx.lol', '.wrd': 'WeAreDevs', '.lob': 'LuaObfuscator',
   '.snv': 'SnowVeil', '.mnv': 'MoonVeil', '.mnv2': 'MoonVeil 2',
-  '.rename': 'Rename', '.format': 'Format', '.reconstruct': 'Reconstruct',
+  '.rename': 'Rename', '.names': 'Runtime Names Logger', '.format': 'Format', '.reconstruct': 'Reconstruct',
   '.obs': 'Obscura', '.obsc': 'Obscura', '.decor': 'Decor',
 });
 

@@ -4,18 +4,47 @@
 // Experimental reconstruction of the operator calls emitted by the uploaded
 // archive's unparser. This does not devirtualize the program. No Lua is run.
 const fs = require('node:fs');
-const luaparse = require('../DiscordBot/node_modules/luaparse');
+const path = require('node:path');
+function loadLuaParse() {
+  const searchRoots = [
+    process.env.ZIGZAG_DISCORD_BOT_SRC,
+    process.env.ZIGZAG_DISCORD_BOT_NODE_MODULES,
+    path.resolve(__dirname, '../DiscordBot'),
+    path.resolve(__dirname, '..'),
+  ].filter(Boolean);
+  for (const root of searchRoots) {
+    try { return require(require.resolve('luaparse', { paths: [root] })); } catch { /* try next deployment layout */ }
+  }
+  throw new Error('luaparse dependency is unavailable');
+}
+const luaparse = loadLuaParse();
 
 const binary = { _25msLE: '<', _25msGR: '>', _25msLEEQ: '<=', _25msGREQ: '>=', _25msUNEQ: '~=', _25msEQ: '==' };
-const identity = new Set(['_25msWHILE', '_25msREPEAT', '_25msIF']);
-const unary = { _25msNOT: 'not ', _25msLEN: '#' };
+// ELSEIF and INDEX are identity macros too: the emitter writes
+// `elseif _25msELSEIF(c) then` and `_25msINDEX(t)[k]`, so rewriting the call
+// to its single argument yields the original indexing/condition. Both names
+// appear in the tracer's own macro table, so real files carry them.
+const identity = new Set(['_25msWHILE', '_25msREPEAT', '_25msIF', '_25msELSEIF', '_25msINDEX']);
+const unary = { _25msNOT: 'not', _25msLEN: '#' };
 const lazy = { _25msOR: 'or', _25msAND: 'and' };
 const names = new Set([...Object.keys(binary), ...identity, ...Object.keys(unary), ...Object.keys(lazy)]);
 
+// The emitter's --pretty mode writes `break;` and other statements a strict
+// Lua 5.1 grammar rejects; Lua 5.3 accepts them. Try 5.1 first (the strict
+// dialect the rewriter targets), fall back to 5.3, and never accept input
+// that neither parses.
+function parseLua(source, options) {
+  let lastError = null;
+  for (const luaVersion of ['5.1', '5.3']) {
+    try { return luaparse.parse(source, { ...options, luaVersion }); } catch (error) { lastError = error; }
+  }
+  throw lastError;
+}
+
 function normalize(source) {
   if (Buffer.byteLength(source, 'utf8') > 2 * 1024 * 1024) throw new Error('Input exceeds 2 MiB');
-  if (!/^\s*--\[\[\s*discord\.gg\/25ms\s*--\]\]/.test(source)) throw new Error('Missing expected 25ms CLI banner');
-  const tree = luaparse.parse(source, { ranges: true, luaVersion: '5.1' });
+  if (!/^\s*--\[\[[^\]]{0,256}discord\.gg\/25ms[^\]]{0,256}(?:--)?\]\]/i.test(source)) throw new Error('Missing expected 25ms CLI banner');
+  const tree = parseLua(source, { ranges: true });
   const calls = [];
   // The emitter's own CLI writes a helper definition ahead of the program, so a
   // single `local _25msXX = function(a, b) ... end` is part of the format, not a
@@ -69,17 +98,27 @@ function normalize(source) {
     const name = node.base.name, args = node.arguments;
     if (identity.has(name) && args.length === 1) return `((${arg(args[0])}))`;
     if (Object.hasOwn(unary, name) && args.length === 1) return `(${unary[name]}(${arg(args[0])}))`;
-    if (Object.hasOwn(binary, name) && args.length === 2) return `((${arg(args[0])}) ${binary[name]} (${arg(args[1])}))`;
+    // No spaces around the operator: the Prometheus reparser rejects `) < (`
+    // style spacing, and the compact form keeps feeding its pipeline possible.
+    if (Object.hasOwn(binary, name) && args.length === 2) return `((${arg(args[0])})${binary[name]}(${arg(args[1])}))`;
     if (Object.hasOwn(lazy, name) && args.length === 2) {
       const fn = args[1];
-      if (fn.type === 'FunctionDeclaration' && !fn.identifier && fn.parameters.length === 0 && fn.body.length === 1 && fn.body[0].type === 'ReturnStatement' && fn.body[0].arguments.length === 1) {
-        return `((${arg(args[0])}) ${lazy[name]} (${arg(fn.body[0].arguments[0])}))`;
+      if (fn.type === 'FunctionDeclaration' && !fn.identifier && fn.parameters.length === 0) {
+        if (fn.body.length === 1 && fn.body[0].type === 'ReturnStatement' && fn.body[0].arguments.length === 1) {
+          return `((${arg(args[0])})${lazy[name]}(${arg(fn.body[0].arguments[0])}))`;
+        }
+        // Any other anonymous zero-argument thunk keeps its laziness by being
+        // called inline: ((a)op((function() ... end)())). Real emitters after
+        // a minify pass write thunks this shape; refusing them rejected files
+        // the format actually produced. A named function or an identifier is
+        // still refused — its evaluation cannot be inlined safely.
+        return `((${arg(args[0])})${lazy[name]}((${arg(fn)})()))`;
       }
     }
     throw new Error(`Unsupported macro form: ${name}`);
   }
   const output = render(0, source.length);
-  luaparse.parse(output, { luaVersion: '5.1' });
+  parseLua(output, {});
   return { output, count: callMap.size };
 }
 

@@ -3555,6 +3555,21 @@ class Program:
             inwork.discard(k)
             s = states[k]
             node = nodes.get(k)
+            if s.key(link) != k:
+                # Mutable tables in VM temporaries may have been changed by a
+                # different path after this state was queued. Never step that
+                # altered state under its old identity or reuse a stale node.
+                node = Node([], outcome=None)
+                node.error = "VM state changed after it was queued"
+                step_errors.add(k)
+                lf.walk_incomplete = True
+                nodes[k] = node
+                if k in order_index:
+                    order[order_index[k]] = (k, node)
+                else:
+                    order_index[k] = len(order)
+                    order.append((k, node))
+                continue
             if node is None:
                 incoming = {reg: value for reg, value in facts[k].items() if value[0] == "c"}
                 if vm.info.get("external_vm"):
@@ -3616,12 +3631,29 @@ class Program:
                         node.error = str(ex)
                     finally:
                         lf.instruction_facts = {}
+                    if getattr(st, "new_carry", False):
+                        # A respecialized handler can discover a carried VM
+                        # local just like its first execution. Existing state
+                        # keys omit it, so the entire walk must be restarted.
+                        st.new_carry = False
+                        return s0, order, True
                     if getattr(node, "error", None):
                         step_errors.add(k)
                     else:
                         step_errors.discard(k)
                     nodes[k] = node
                     order[order_index[k]] = (k, node)
+            if s.key(link) != k:
+                # Stepping may itself mutate a table reachable from the input
+                # state. Replaying other branches with that mutated input, or
+                # associating this result with the old key, is not reliable.
+                node = Node([], outcome=None)
+                node.error = "VM state changed while stepping"
+                step_errors.add(k)
+                lf.walk_incomplete = True
+                nodes[k] = node
+                order[order_index[k]] = (k, node)
+                continue
             if steps > limit * 20:
                 lf.walk_incomplete = True
                 interrupted_key = k

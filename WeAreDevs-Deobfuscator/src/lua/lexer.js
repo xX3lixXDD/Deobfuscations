@@ -120,6 +120,53 @@ class Lexer {
     }
   }
 
+  // Luau backtick strings (`like {this}`) are plain delimiters in this
+  // emitter's output — the table payloads carry no interpolation. A `\`
+  // interpolation segment is copied verbatim so the text survives even when
+  // present; everything else goes through the ordinary escape reader.
+  readBacktickString() {
+    this.pos += 1;
+    let out = '';
+    for (;;) {
+      if (this.pos >= this.len) this.error('unterminated string');
+      const c = this.src[this.pos];
+      if (c === '`') {
+        this.pos += 1;
+        return out;
+      }
+      if (C.isNewline(c)) this.error('unterminated string');
+      if (c === '\\') {
+        if (this.peek(1) === '(') {
+          const start = this.pos;
+          this.pos += 2;
+          let depth = 1;
+          while (this.pos < this.len && depth > 0) {
+            const inner = this.src[this.pos];
+            if (inner === '(') {
+              depth += 1;
+              this.pos += 1;
+            } else if (inner === ')') {
+              depth -= 1;
+              this.pos += 1;
+            } else if (C.isNewline(inner)) {
+              this.newline();
+            } else {
+              this.pos += 1;
+            }
+          }
+          if (depth > 0) this.error('unterminated interpolation');
+          out += this.src.slice(start, this.pos);
+          continue;
+        }
+        this.pos += 1;
+        out += this.readEscape();
+        continue;
+      }
+      out += c;
+      this.pos += 1;
+    }
+  }
+
   readEscape() {
     const e = this.peek();
     if (e === '') this.error('unterminated escape sequence');
@@ -234,8 +281,9 @@ class Lexer {
       return { kind: TokenKind.Number, value: num.value, text: num.text, line, column, offset };
     }
 
-    if (c === '"' || c === "'") {
-      return { kind: TokenKind.String, value: this.readShortString(c), line, column, offset };
+    if (c === '"' || c === "'" || c === '`') {
+      const value = c === '`' ? this.readBacktickString() : this.readShortString(c);
+      return { kind: TokenKind.String, value, line, column, offset };
     }
 
     if (c === '[') {

@@ -123,6 +123,14 @@ finished result takes priority. This does not change the normal non-bounded
 lift. A checkpoint is not guaranteed: an individual discovery, replay or lift
 can overrun the overall timeout before the checkpoint is ready.
 
+The VM walker refuses to process a queued state if its identity has changed
+since it was queued and refuses to propagate a state that changed while being
+stepped. It marks those paths incomplete instead of reusing a stale state.
+These are conservative guards, not isolation of mutable VM tables across all
+paths or a fix for every `unexplored successor`. Traversal-budget and
+unexplored-successor errors remain explicit: do not remove them or treat them
+as recovered behavior.
+
 Two pinned public wrappers were exercised through the bot archive adapter in
 an independently network-isolated, resource-limited sandbox with a 16-second
 worker timeout. Both returned syntax-checked partial checkpoints after timeout
@@ -238,3 +246,63 @@ block; the second timed out and returned a syntax-checked checkpoint with 20
 functions and 13 unlifted blocks. Earlier non-live checkpoints recorded 25
 functions and 18 unlifted blocks on the second input, so the counts are not
 directly comparable and neither result demonstrates full recovery.
+
+### Experimental Luraph v14.7 constants-style export
+
+`dump_147_constants.py` exports unique string, number, and boolean literals
+visible in a Luraph devirtualizer result. Its Lua file follows the
+wYnFuscate-style sequential table shape: `local VTlua_Constant = { ... }`
+followed by `return VTlua_Constant`. It uses no numeric keys or per-entry type
+comments; only two short header comments describe the output and its limits.
+Synthetic `devirt:` diagnostics and `nil` are omitted. This is a view of the
+lifted candidate, not the original pool order or indices; unvisited/lazy values
+and values from unsupported or unlifted instructions may be absent. A
+syntax-valid table is not proof of a complete or behaviorally equivalent
+recovery.
+
+Two offline modes are available:
+
+```sh
+python3 Luraph/dump_147_constants.py --lifted result.devirt.luau -o constants.lua
+python3 Luraph/dump_147_constants.py \
+  --vm-source input.v147-normalized.lua --protos input.protos.json \
+  --chunk input.chunk_123_456.luau -o constants.lua
+```
+
+The capture mode statically lifts the supplied normalized VM plus its matching
+`CHAIN.dumpProtos` snapshot; repeat `--chunk` for each captured VM chunk. It
+never runs the protected script. `luau-ast` is required (the bundled archive
+runtime is used by default; `LUAU_AST_BIN` can override its path). If using the
+archive harness to create the snapshot/result first, remember that the harness
+executes uploaded Lua without an OS sandbox in the current archive path. Only
+run untrusted wrappers inside an independently configured OS sandbox; a fake
+Roblox environment, timeout, or parser is not a security boundary.
+
+The export was exercised on two independent v14.7 captures with different VM
+layouts (`071ece4a4f154e4a` and `28510f8fae914853`). Both produced parseable Lua
+tables; both lifts remained partial. This establishes only those two captured
+layouts and the export path. `partial_encoded_blob`, `partial_embedded_vm`,
+unsupported envelopes, v14.3/v14.8, v15, snapshots without matching normalized
+VM source, and arbitrary new v14.7 VM layouts are not claimed as supported by
+this constants exporter. When given only a lifted result, its completeness
+status is unknown and is reported that way in the CLI summary, not embedded
+in the Lua table.
+
+### v14.8 static reconnaissance (not support)
+
+Twelve public v14.8 wrappers were parsed as data. Three (`39d4c56b436a3489`,
+`bb669ced64cec853`, and `cd666dfb20c03439`) match the archive's v14.7-style
+two-stream envelope: offline decoding reproduced their staged `-vm.lua` and
+`-data.bin` files byte-for-byte, and each VM source parses as Luau. The other
+nine have a different direct `return({ ... })` layout with one LPH long-string
+candidate; the v14.7 two-stream/raw-LZMA decoder does not decode that candidate.
+This difference is not evidence that the payload is invalid or that the
+remaining nine are unsupported by Luraph generally.
+
+The shared v15 static analyzer recognizes one VM model in the decoded
+`39d4...` VM and none in `bb669...` or `cd666...`; these recognizer results do
+not validate a lift. No matching `CHAIN.dumpProtos` snapshots are present
+in the v14.8 sample directory (its `.ast.json` files are syntax ASTs, not proto
+snapshots), so no v14.8 proto lift or constants dump has been verified. The
+constants exporter therefore still claims only the two tested v14.7 captures
+above—not v14.8.

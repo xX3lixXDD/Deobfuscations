@@ -21,6 +21,7 @@ test('keeps supported commands in the Discord message handler allowlist', () => 
   assert.equal(isToolCommand('.deobf'), true);
   assert.equal(isToolCommand('.psulog'), false);
   assert.equal(isToolCommand('.hec'), true);
+  assert.equal(isToolCommand('.names'), true);
   assert.equal(isToolCommand('.irv'), true);
   assert.equal(isToolCommand('.unknown'), false);
 });
@@ -37,6 +38,12 @@ test('auto-detects Hercules BytecodeEncoder payloads before generic engine heuri
   const path = require('node:path');
   const sample = fs.readFileSync(path.join(__dirname, '..', '..', 'Hercules', 'Samples', 'sample_BE.lua'));
   assert.equal(detectEngine(sample), 'hercules');
+});
+
+test('.names emits JSON evidence regardless of the input extension', () => {
+  const { tool } = parseCommand('.names');
+  assert.equal(outputExtensionFor(tool, 'script.lua'), '.json');
+  assert.equal(outputExtensionFor(tool, 'script.luau'), '.json');
 });
 
 test('.dump always emits .luau because it generates Luau, not a copy of the input', () => {

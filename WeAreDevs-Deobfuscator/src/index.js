@@ -5,6 +5,11 @@ const { unparse } = require('./lua/unparse');
 const { Context, STEPS, run } = require('./pipeline');
 const { identify } = require('./detect/prometheus');
 
+function reportStage(options, stage) {
+  if (typeof options.onStage !== 'function') return;
+  try { options.onStage(stage); } catch (_) {}
+}
+
 class NotPrometheusError extends Error {
   constructor(report) {
     super(`unsupported Prometheus payload: ${report.reasons.join('; ')}`);
@@ -17,6 +22,7 @@ function deobfuscate(source, options = {}) {
   const name = options.name || 'chunk';
   let chunk = null;
   let unparsable = null;
+  reportStage(options, 'parsing');
   try {
     chunk = parse(source, { name });
   } catch (error) {
@@ -29,8 +35,10 @@ function deobfuscate(source, options = {}) {
   }
   if (unparsable) throw unparsable;
   const context = run(chunk, options);
+  reportStage(options, 'compile-decompile');
+  const code = context.source();
   return {
-    code: context.source(),
+    code,
     chunk,
     notes: context.notes,
     warnings: context.warnings,

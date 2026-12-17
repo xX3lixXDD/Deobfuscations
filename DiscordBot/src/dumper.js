@@ -27,6 +27,12 @@ const path = require('node:path');
 const { fork } = require('node:child_process');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
+const DUMPER_PROGRESS_STAGES = new Set([
+  'Starting sandbox',
+  'Hooking environment',
+  'Executing script',
+  'Capturing dumped output',
+]);
 // Kolenv ships as a standalone tool under Env/ (like Clyde/ and MoonSec/), not
 // as a bot-internal asset, so it can also be run by hand:
 //   lua Env/Kolenv.lua input.lua output.luau
@@ -282,8 +288,6 @@ async function dumpEnvironmentInProcess(source, options = {}) {
         ? loopGuardModule.instrumentLoops(source)
         : { source, instrumented: false, loops: 0, skipped: 0, reason: 'unavailable' };
     if (loopInstrumentation.instrumented) source = loopInstrumentation.source;
-    stage('Hooking environment');
-    stage('Executing script');
     const check = await runScript(engine, buildHarness(source), options);
     if (typeof check === 'string' && check.startsWith('COMPILE_ERROR:')) {
       if (options.runtime === 'legacy') {
@@ -323,6 +327,10 @@ async function dumpEnvironmentInProcess(source, options = {}) {
       } catch (error) {
         if (scriptPath === (options.compatScript || COMPAT_SCRIPT)) continue; // shim is optional
         throw Object.assign(new Error('Environment dumper script is missing.'), { code: 'DUMPER_UNAVAILABLE', cause: error });
+      }
+      if (scriptPath === dumperPath) {
+        stage('Hooking environment');
+        stage('Executing script');
       }
       await runScript(engine, prepareDumperSource(chunk), options);
     }
@@ -578,10 +586,7 @@ async function dumpPrimary(source, options = {}) {
   const env = { PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' };
   for (const key of ['TOOLS_ROOT', 'DUMPER_SCRIPT', 'DUMPER_COMPAT', 'DUMPER_CHAIN']) if (process.env[key]) env[key] = process.env[key];
   const stage = (name) => { try { options.onStage?.(name); } catch {} };
-  stage('Starting sandbox');
-  stage('Hooking environment');
   const startedAt = Date.now();
-  stage('Executing script');
   const legacy = await new Promise((resolve, reject) => {
     const child = fork(path.join(__dirname, 'dumper-child.js'), [], {
       execArgv: ['--max-old-space-size=192', '--wasm-max-mem-pages=4096'], env,
@@ -599,8 +604,11 @@ async function dumpPrimary(source, options = {}) {
       if (error) reject(error); else resolve(value);
     }
     child.on('message', msg => {
+      if (msg?.progress === true) {
+        if (DUMPER_PROGRESS_STAGES.has(msg.stage)) stage(msg.stage);
+        return;
+      }
       if (!msg || msg.ok !== true) return done(Object.assign(new Error(msg?.message || 'Dumper worker failed.'), {code: msg?.code || 'DUMPER_LUAU_FAILED'}));
-      stage('Capturing dumped output');
       done(null, msg.result);
     });
     child.on('error', error => done(Object.assign(new Error('Dumper worker could not start.'), {code: 'DUMPER_LUAU_FAILED', cause: error})));

@@ -251,7 +251,7 @@ test('failed button display removes pending selection and reports an error', asy
   };
   await handleMessage(message);
   assert.ok(failedButton);
-  assert.match(JSON.stringify(edits), /Engine Error|failed/i);
+  assert.match(JSON.stringify(edits), /Input Error|could not display|failed/i);
   const click = interaction('choice-display-failed', status, failedButton);
   await handleObfuscatorSelection(click);
   assert.ok((click.replies[0].flags & (1 << 6)) && (click.replies[0].flags & (1 << 15)));

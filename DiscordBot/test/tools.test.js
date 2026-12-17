@@ -67,10 +67,12 @@ test('validates and formats LuaObfuscator output locally without executing the r
   fs.mkdirSync(luaObfuscatorDir);
   fs.writeFileSync(inputPath, '-- protected input');
 
+  const progressStages = [];
   const result = await runTool('luaobfuscator', inputPath, outputPath, {
     paths: { luaObfuscatorDir },
     tmpDir: tempRoot,
     maxOutputBytes: 1024,
+    onProgress: stage => progressStages.push(stage),
     runProcess: async (command, args) => {
       assert.equal(command, process.execPath);
       assert.deepEqual(args, [path.join(luaObfuscatorDir, 'bot-adapter.js'), inputPath, outputPath]);
@@ -84,6 +86,7 @@ test('validates and formats LuaObfuscator output locally without executing the r
   assert.equal(result.provider, 'local');
   assert.equal(result.used, false);
   assert.equal(result.validator, 'luaparse-lua51');
+  assert.deepEqual(progressStages, ['chaoticgood-reconstruction', 'chaoticgood-validation']);
 });
 
 test('rejects an empty-looking LuaObfuscator reconstruction and removes the output file', async (t) => {
@@ -301,6 +304,7 @@ test('converts MoonSec Lua bytecode into readable Lua source', async (t) => {
     moonsecProject: path.join(tempRoot, 'MoonsecDeobfuscator.csproj'), unluacJar,
   };
   const calls = [];
+  const progressStages = [];
   const runProcess = async (command, args) => {
     calls.push({ command, args });
     if (args[0] === '-dev') {
@@ -316,12 +320,14 @@ test('converts MoonSec Lua bytecode into readable Lua source', async (t) => {
     paths: locations, runProcess, tmpDir: tempRoot, maxOutputBytes: 1024, betterDecompilerUrl: '',
     geminiApiKey: '', fetch: async () => { throw new Error('Gemini must not run without an API key.'); },
     luaDecompilerExecutable: '', darkluaExecutable: '',
+    onProgress: stage => progressStages.push(stage),
   });
 
   assert.equal(fs.readFileSync(outputPath, 'utf8'), 'local readable = true\nreturn readable\n');
   assert.equal(calls.length, 2);
   assert.equal(calls[0].command, moonsecExecutable);
   assert.equal(calls[1].command, 'java');
+  assert.deepEqual(progressStages, ['moonsec-lifting', 'moonsec-decompiling', 'moonsec-simplifying']);
   assert.equal(result.size, Buffer.byteLength('local readable = true\nreturn readable\n'));
   assert.equal(result.renameProvider, 'local');
   assert.equal(result.renamed, false);

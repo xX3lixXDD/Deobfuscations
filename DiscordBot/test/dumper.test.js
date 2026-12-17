@@ -25,6 +25,22 @@ test('dumps the Roblox calls a script makes without any Roblox runtime', async (
   assert.ok(result.stats.lines > 0, 'the logger should report recorded lines');
 });
 
+const hasLuauWeb = (() => {
+  try { require.resolve('luau-web'); return true; }
+  catch { return false; }
+})();
+
+test('the isolated Luau backend streams its actual sandbox, execution, and capture phases', { skip: !hasLuauWeb }, async () => {
+  const stages = [];
+  const result = await dumpEnvironment('print("hello")', {
+    runtime: 'luau', timeoutMs: 30000, onStage: stage => stages.push(stage),
+  });
+  assert.match(result.source, /print\("hello"\)/);
+  assert.deepEqual(stages, [
+    'Starting sandbox', 'Hooking environment', 'Executing script', 'Capturing dumped output',
+  ]);
+});
+
 test('a script that only runs inside Roblox is reported, not silently faked', async () => {
   await assert.rejects(
     dumpEnvironment('if not game then error("not roblox") end', { timeoutMs: 30000 }).then((r) => {
@@ -57,11 +73,16 @@ test('runDump writes the dumped source to the output path', async (t) => {
   const outputPath = path.join(tempRoot, 'output.luau');
   fs.writeFileSync(inputPath, TARGET);
 
-  const result = await runDump(inputPath, outputPath, { timeoutMs: 30000 });
+  const stages = [];
+  const result = await runDump(inputPath, outputPath, { timeoutMs: 30000, onProgress: stage => stages.push(stage) });
   const written = fs.readFileSync(outputPath, 'utf8');
   assert.match(written, /GetService/);
   assert.equal(result.provider, 'local');
   assert.ok(result.size > 0);
+  assert.deepEqual(stages, [
+    'dump-starting-sandbox', 'dump-hooking-environment', 'dump-executing-script',
+    'dump-capturing-output', 'dump-verifying-output', 'dump-cleaning-output',
+  ]);
 });
 
 test('runDump reports DUMPER_EMPTY instead of attaching an empty file', async (t) => {

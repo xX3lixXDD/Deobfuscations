@@ -1,0 +1,29 @@
+{
+  "tool": "Prometheus25 static adapter",
+  "input": "message-3.txt",
+  "inputSha256": "e02f64689a81dbc6b4f00ce1642eeceed0830e80fc1ec44d243894aeee9b02da",
+  "engine": "WeAreDevs-Deobfuscator static Prometheus pipeline",
+  "macroPass": "absent",
+  "macroCalls": 0,
+  "outputSha256": "34e0ddaa8970a7c29ff1fb4e4eb737fc87fff9d5fc1865f2be77a985ed221757",
+  "vmFunctionsLifted": 24,
+  "vmBlocksLifted": 159,
+  "missingEntries": 0,
+  "warnings": 1,
+  "syntax": {
+    "valid": false,
+    "version": null,
+    "failures": [
+      {
+        "version": "5.1",
+        "line": 315
+      },
+      {
+        "version": "5.3",
+        "line": 319
+      }
+    ]
+  },
+  "recoveryClaim": "not-established",
+  "outputPolicy": "exact engine output; no post-format, renaming, label repair, or source rewriting after the Prometheus pipeline"
+}

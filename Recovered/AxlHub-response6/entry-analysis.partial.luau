@@ -1,0 +1,58 @@
+-- Manual reading of the initial VM dispatch path, not recovered original source.
+-- Input SHA-256: e97bcfe6357b887639e97e44c6aada118686a3ba052b7384ac500c140f857f22
+-- This file is inert: it describes the operations but does not run the sample.
+--
+-- VM entry is state 3777034. H is the supplied environment; K allocates a
+-- captured slot in n. The register names below are VM names, not source names.
+--
+-- State 3777034 (range 3776956..3777183):
+--   slot N = true
+--   slot d = H.string.gmatch
+--   slot C = a three-argument VM closure entering state 12373274
+--   slot J = false
+--   B = a four-argument VM closure entering state 9337875, capturing slot J
+--       (the following pcall invokes B with no explicit arguments)
+--   s = pcall(B)
+--   if s then go to 16365159; otherwise go to 9853875
+--
+-- Closure state 9337875 (range 9337389..9339196):
+--   set captured slot J to true
+--   load the next state from H["Q8HJiEL3PuHeE"] and prepare no return values
+--   The behavior after that load depends on the environment; it is not assumed.
+--
+-- State 16365159 (range 16365152..16365385):
+--   c = slot J; continue at 9853875
+-- If the protected call fails, c is the false pcall status instead.
+--
+-- State 9853875 (range 9853542..9855069):
+--   j = c
+--   slot s = H.math.random
+--   o = H.table.concat
+--   if H.table is truthy, continue at 5544224; else continue at 10103873
+--
+-- State 5544224 (range 5542130..5544838):
+--   S = H.table.unpack; continue at 10103873
+-- State 10103873 (range 10103868..10105171):
+--   c = S
+--   if S is truthy, continue at 9328897; else continue at 5882656
+-- State 5882656 (range 5882584..5882684):
+--   c = H.unpack; continue at 9328897
+--
+-- State 9328897 (range 9328474..9329785) performs an error-message probe:
+--   store c in slot S; call the captured math.random with 3, 65
+--   pcall a closure entering state 14872163
+--   convert its second return value to a string, apply string.gmatch with
+--   the pattern ":(%d*):", and convert the captures with tonumber
+--   continue at 12509258
+-- The numeric and string return values vary with runtime and failure behavior.
+-- State 14872163 starts with arithmetic on a string and a number, inside pcall.
+-- This is compatible with an error-message/environment check, not proof of its
+-- full purpose or a successful anti-tamper bypass.
+--
+-- The closure at state 12373274 calls H.error("You Are Lost!") and then loads
+-- an environment-dependent next state if error returns. It is created here;
+-- creation alone is not evidence that it was called on this path.
+--
+-- Subsequent states and 13,886 raw dispatcher leaves are indexed in
+-- vm-basic-blocks.partial.luau. Those leaves remain VM operations and are not a
+-- complete decompilation or behaviorally verified reconstruction.

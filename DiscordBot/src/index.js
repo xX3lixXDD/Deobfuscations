@@ -116,7 +116,7 @@ const LEG_COMMAND = /^\.leg(?:\s+(\S+))?$/i;
 
 // Commands that accept code/attachment input (all deobfuscation tools)
 const TOOL_COMMANDS = new Set([
-  '.luac', '.lbc', '.psu', '.ib2', '.hec', '.irv', '.gof', '.gof14', '.gofenv', '.exf', '.phs', '.azt', '.mnv', '.mnv2', '.eat', '.lus', '.rename', '.format', '.reconstruct', '.msc', '.ms3', '.ms2', '.clyd', '.lob', '.wrd',
+  '.luac', '.lbc', '.psu', '.ib2', '.hec', '.irv', '.gof', '.gof14', '.gofenv', '.exf', '.phs', '.azt', '.mnv', '.mnv2', '.eat', '.lus', '.rename', '.names', '.format', '.reconstruct', '.msc', '.ms3', '.ms2', '.clyd', '.lob', '.wrd',
   '.hook', '.dump', '.snv', '.exfenv', '.rbx', '.77', '.77deobf', '.deobf', '.detect', '.decomplier', '.xh', '.lph', '.flc',
   // .25ms and .wyn were both added to commands.js without being registered here,
   // so the router treated them as ordinary chat and never dispatched them.
@@ -136,7 +136,7 @@ const DEOBF_DETECTION = [
 ];
 
 const FAMILY_TO_TOOL = new Map([
-  ['IronBrew 2', 'ironbrew2'], ['IronBrew', 'ironbrew2'], ['IronBrew-like', 'ironbrew2'], ['AZT', 'azt'], ['PHS1XO', 'phs1xo'], ['MoonVeil v1.4.5', 'mnv'], ['MoonVeil', 'mnv'], ['MoonVeil 2.x', 'mnv2'], ['MoonVeil 2.x (beta)', 'mnv2'], ['Luraph v14.3', 'luraph'], ['Luraph v14.7', 'luraph'], ['PSU', 'psu'], ['Hercules', 'hercules'], ['Prometheus', 'wearedevs'], ['Prometheus / WeAreDevs', 'wearedevs'],
+  ['IronBrew 2', 'ironbrew2'], ['IronBrew', 'ironbrew2'], ['IronBrew-like', 'ironbrew2'], ['AZT', 'azt'], ['PHS1XO', 'phs1xo'], ['MoonVeil v1.4.5', 'mnv'], ['MoonVeil', 'mnv'], ['MoonVeil 2.x', 'mnv2'], ['MoonVeil 2.x (beta)', 'mnv2'], ['Luraph v14.3', 'luraph'], ['Luraph v14.7', 'luraph'], ['PSU', 'psu'], ['Hercules', 'hercules'], ['Prometheus', 'wearedevs'], ['Prometheus / WeAreDevs', 'wearedevs'], ['25ms', '25ms'],
   ['Luast', 'luast'], ['Goofy', 'goofy'], ['Clyde', 'clyde'], ['MoonSec V2', 'moonsecv2'], ['MoonSec V3', 'moonsec'],
   ['LuaObfuscator', 'luaobfuscator'], ['ExFuscator', 'exfuscator'], ['IronVeil', 'ironveil'], ['77fuscator', 'f77'], ['rbx.lol', 'rbxlol'], ['Obscura', 'obscura'],
   ['Polsec', 'flc'], ['Fulcrum', 'flc'],
@@ -354,6 +354,7 @@ function safeOutputName(inputName, outputExtension, suffix = '.deobfuscated') {
 }
 
 function outputExtensionFor(tool, inputName) {
+  if (tool?.key === 'namelogger') return '.json';
   if (tool?.key === 'goofyenv') return '.luau';
   if (tool?.key === 'eat') return '.lua';
   if (tool?.key === 'luau-bytecode' || tool?.key === 'mnv') return '.luau';
@@ -439,13 +440,15 @@ function userError(error, lang) {
   if (code === 'DUMPER_SENSITIVE_OUTPUT') return 'Output withheld by the configured-secret safety check. No file was attached.';
   if (code === 'SNV_CLEAN_FAILED') return t('err_snv_clean_failed', resolvedLang);
   if (code === 'ETIMEDOUT') return t('err_timeout', resolvedLang);
+  if (code === 'NOT_25MS') return 'The Prometheus25 adapter requires the 25ms discord.gg/25ms banner. No output file was created.';
+  if (code === 'ENGINE_EMPTY') return 'The Prometheus25 engine returned no raw output. No file was attached.';
   // The input could not be fetched. These used to fall through to the generic
   // "internal error … Ref: … code: ENOTFOUND", which reported the bot's own
   // network as a bug in the deobfuscator. A name that will not resolve and a
   // connection that was refused are outcomes, and they clear on their own.
   const transportCodes = {
     GET_DNS: 'err_input_unreachable', GET_NETWORK: 'err_input_unreachable',
-    GET_FAILED: 'err_input_unreachable', GET_TIMEOUT: 'err_input_unreachable',
+    GET_FAILED: 'err_input_unreachable', GET_TIMEOUT: 'err_input_download_timeout',
     ENOTFOUND: 'err_input_unreachable', EAI_AGAIN: 'err_input_unreachable',
     ECONNREFUSED: 'err_input_unreachable', ECONNRESET: 'err_input_unreachable',
     EPIPE: 'err_input_unreachable', EHOSTUNREACH: 'err_input_unreachable', ENETUNREACH: 'err_input_unreachable',
@@ -1752,7 +1755,7 @@ async function handleMessage(message) {
 
   // ---- Deobfuscation commands ----
   if (parsed.kind !== 'get' && !isToolCommand(parsed.command)) return;
-  if (config.disableEnvLogger && ['dump','goofyenv'].includes(parsed.tool?.key)) {
+  if (config.disableEnvLogger && ['dump','goofyenv','namelogger'].includes(parsed.tool?.key)) {
     await sendError(message, 'Environment logger is disabled by the server operator.', lang); return;
   }
 
@@ -2283,13 +2286,18 @@ async function handleMessage(message) {
     if (toolKey === 'phs1xo' && !phsPayload) throw Object.assign(new Error('Invalid PHS1XO result'), {code:'PHS1XO_FAILED'});
     const goofyEnvObservation = toolKey === 'goofyenv' && toolResult?.logger === 'goofy-env';
     if (toolKey === 'goofyenv' && !goofyEnvObservation) throw Object.assign(new Error('Invalid environment observation.'), {code:'GOOFY_ENV_FAILED'});
-    const partialAnalysis = goofyEnvObservation || flcRecovery || aztCandidate || phsPayload || (toolKey === 'hercules' && toolResult?.partialAnalysis === true) || luastStaticData || goofyFinalPartial || decomplierGoofyPartial || exfPartial || lobAnalysis || moonveilMachine;
+    const nameLoggerObservation = toolKey === 'namelogger' && toolResult?.logger === 'runtime-names'
+      && toolResult?.partialAnalysis === true && toolResult?.partialKind === 'name-logger-observation';
+    if (toolKey === 'namelogger' && !nameLoggerObservation) throw Object.assign(new Error('Invalid Names Logger observation.'), {code:'NAME_LOGGER_FAILED'});
+    const partialAnalysis = goofyEnvObservation || nameLoggerObservation || flcRecovery || aztCandidate || phsPayload || (toolKey === 'hercules' && toolResult?.partialAnalysis === true) || luastStaticData || goofyFinalPartial || decomplierGoofyPartial || exfPartial || lobAnalysis || moonveilMachine;
     const goofyCandidate = toolKey === 'goofy' && !parsed.rawGoofy && toolResult?.goofyReadableCandidate?.outputPath;
     const exfSource = exfPartial && toolResult?.exfSourceCandidate?.status === 'partial_model_reconstructed'
       ? toolResult?.exfSourceCandidate?.outputPath : undefined;
     let resultPath = exfSource || goofyCandidate || (partialAnalysis && !decomplierGoofyPartial ? (toolResult.outputPath || `${outputPath}.partial.txt`) : outputPath);
     let resultName = goofyEnvObservation
       ? safeOutputName(input.name, '.luau', '.goofy.environment')
+      : nameLoggerObservation
+      ? safeOutputName(input.name, '.json', '.runtime.names')
       : exfSource
       ? safeOutputName(input.name, '.lua', '.exfuscator.source')
       : exfPartial
@@ -2387,8 +2395,8 @@ async function handleMessage(message) {
       success: !partialAnalysis && toolResult?.inspectionOnly !== true,
       partialAnalysis,
       inspectionOnly: toolResult?.inspectionOnly === true,
-      partialKind: goofyEnvObservation ? 'goofy-env-observation' : goofyFinalPartial || decomplierGoofyPartial ? 'goofy-final-candidate' : partialAnalysis ? toolResult.partialKind : undefined,
-      analysisStatus: goofyEnvObservation ? toolResult.observationStatus : partialAnalysis ? toolResult.analysisStatus : undefined,
+      partialKind: goofyEnvObservation ? 'goofy-env-observation' : nameLoggerObservation ? 'name-logger-observation' : goofyFinalPartial || decomplierGoofyPartial ? 'goofy-final-candidate' : partialAnalysis ? toolResult.partialKind : undefined,
+      analysisStatus: goofyEnvObservation || nameLoggerObservation ? toolResult.observationStatus : partialAnalysis ? toolResult.analysisStatus : undefined,
       engine: toolKey,
       originalFilename: input.name,
       outputFilename: resultName,
@@ -2397,13 +2405,13 @@ async function handleMessage(message) {
       durationMs,
       size: stat.size,
       syntax: ['lua51', 'lua52', 'lua53', 'lua54', 'luau'].includes(toolResult?.syntax) ? toolResult.syntax : undefined,
+      renameStage: toolResult?.renameStage?.status === 'applied' ? toolResult.renameStage : undefined,
     };
 
     if (toolResult?.formattingWarning) {
       result.formattingWarning = true;
       result.note = t('status_format_warning', lang);
     }
-
     if (moonveilMachine) {
       // The note is the refusal: what stopped the source, and what the file that
       // did arrive actually is.
@@ -2496,6 +2504,11 @@ async function handleMessage(message) {
         : 'Unverified LuaObfuscator candidate; simplification may omit decoder side effects or errors and assume standard libraries. Syntax checks do not prove equivalent behavior. Do not execute untrusted output.';
       result.reviewWarning = true;
     }
+    if (toolKey === 'namelogger') {
+      result.note = t('status_names_observation', lang)
+        + `\n\nObserved ${Number.isSafeInteger(toolResult?.runtimeEntries) ? toolResult.runtimeEntries : 0} function entries (${Number.isSafeInteger(toolResult?.nameCount) ? toolResult.nameCount : 0} unique labels), ${Number.isSafeInteger(toolResult?.callCount) ? toolResult.callCount : 0} call shapes, and ${Number.isSafeInteger(toolResult?.dynamicCaptureCount) ? toolResult.dynamicCaptureCount : 0} dynamic source capture(s). Run status: ${['completed','runtime_error','timeout','loop_budget','syntax_error','output_limit'].includes(toolResult?.observationStatus) ? toolResult.observationStatus : 'unknown'}.`;
+      result.reviewWarning = true;
+    }
     if (toolKey === 'goofyenv') {
       result.note = `Partial simulated environment observations only; not deobfuscated source. Run status: ${['completed','runtime_error','timeout','loop_budget','syntax_error','output_limit'].includes(toolResult?.observationStatus) ? toolResult.observationStatus : 'unknown'}. Check the report for errors and limits.`;
       if (toolResult?.limitation === 'font_metrics') result.note += ' Roblox font metrics were requested but are unavailable; no text size was guessed.';
@@ -2505,11 +2518,9 @@ async function handleMessage(message) {
     if (toolKey === 'goofy') { result.note = t(goofyFinalPartial ? 'status_goofy_final_partial_note' : goofyCandidate ? 'status_goofy_candidate' : 'status_goofy_note', lang); result.reviewWarning = true; }
     if (toolKey === 'luast') result.note = t(luastStaticData ? 'status_luast_constants_note' : 'status_luast_note', lang);
     if (toolKey === '25ms') {
-      // The result is a repaired VM, not recovered source. Say so on the file
-      // itself so it cannot be mistaken for a deobfuscation result.
-      result.note = '25ms operator macros were reconstructed statically; the program is still a VM. '
-        + 'This is syntax repair, not devirtualization or original source, and behavior is not verified. '
-        + 'Do not execute untrusted output.';
+      const report = toolResult?.prometheus25 || {};
+      const syntax = report.syntax?.valid === true ? 'Lua syntax passed validation' : 'Lua syntax did not pass validation';
+      result.note = `Raw output from the static Prometheus25 pipeline; ${Number(report.vmFunctionsLifted || 0)} VM function(s) lifted, ${Number(report.missingEntries || 0)} missing entry block(s), and ${syntax}. This is the exact engine output: no Renamer, label repair, or post-processing was applied. Source recovery and behavioral equivalence are not established. Do not execute untrusted output.`;
       result.reviewWarning = true;
     }
     if (toolKey === 'wynfuscate') {
@@ -2779,6 +2790,11 @@ async function handleMessage(message) {
       result.engine = 'MoonVeil';
       result.note = `${toolResult.routed ? `${t('note_mnv_routed_v1', lang)} ` : ''}${t('status_mnv_runtime', lang)}`;
     }
+    if (toolResult?.renameStage?.status === 'applied') {
+      const names = Number.isSafeInteger(toolResult.renameStage.renamedNames) ? toolResult.renameStage.renamedNames : 0;
+      const occurrences = Number.isSafeInteger(toolResult.renameStage.renamedOccurrences) ? toolResult.renameStage.renamedOccurrences : 0;
+      result.note = [result.note, t('status_rename_applied', lang, { names, occurrences })].filter(Boolean).join('\n\n');
+    }
     const { prepareSourceAttachment } = require('./output-branding');
     const outgoing = await Promise.all([{path: resultPath, name: resultName}, ...extraFiles].map((item, i) =>
       i === 0 && (autoLuac || partialAnalysis || toolResult?.inspectionOnly === true) ? item : prepareSourceAttachment(item, toolKey, tempDir, i, config.maxOutputBytes)));
@@ -2844,8 +2860,9 @@ async function handleMessage(message) {
     // cause is traceable without ever logging submitted content.
     const replyText = !diagnostic && text === t('err_internal_error', lang)
       ? internalFailureNotice(error, lang, stage) : text;
-    if (status) await sendError(status, replyText, lang, 'engine');
-    else await sendError(message, replyText, lang, 'engine');
+    const errorKind = stage === 'download' ? 'input' : 'engine';
+    if (status) await sendError(status, replyText, lang, errorKind);
+    else await sendError(message, replyText, lang, errorKind);
   } finally {
     if (tempDir) await fs.promises.rm(tempDir, { recursive: true, force: true }).catch(() => {});
     activeUsers.delete(message.author.id);

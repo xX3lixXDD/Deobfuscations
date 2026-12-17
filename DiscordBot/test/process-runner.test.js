@@ -19,6 +19,22 @@ test('writes optional stdin to a child without enabling shell mode', async () =>
   assert.equal(result.stdout, 'LOCAL X = "SAFE"');
 });
 
+test('streams allow-listed progress protocol lines and removes them from captured output', async () => {
+  const code = [
+    `process.stdout.write(${JSON.stringify('before\nZZ_PROGRESS_V1:prometheus-')})`,
+    `setTimeout(() => process.stdout.write(${JSON.stringify('parsing\nZZ_PROGRESS_V1:wynfuscate-key-search\nZZ_PROGRESS_V1:not-allowed\nafter')}), 5)`,
+  ].join(';');
+  const stages = [];
+  const result = await runProcess(process.execPath, ['-e', code], {
+    timeoutMs: 2000,
+    maxOutputBytes: 2048,
+    progressProtocol: true,
+    onProgress: stage => stages.push(stage),
+  });
+  assert.deepEqual(stages, ['prometheus-parsing', 'wynfuscate-key-search']);
+  assert.equal(result.stdout, 'before\nZZ_PROGRESS_V1:not-allowed\nafter');
+});
+
 test('reports a non-zero exit code', async () => {
   await assert.rejects(
     runProcess(process.execPath, ['-e', 'process.stderr.write("bad"); process.exit(7)'], { timeoutMs: 2000, maxOutputBytes: 1024 }),

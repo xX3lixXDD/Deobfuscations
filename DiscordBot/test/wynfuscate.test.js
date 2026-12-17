@@ -557,20 +557,21 @@ test('the router accepts .wyn and maps it to the engine key', () => {
   assert.match(mapBlock, /\['wynfuscate', '\.wyn'\]/);
 });
 
-test('every engine key in commands.js is reachable from tools.js dispatch', () => {
+test('every engine key in commands.js is reachable from its dispatch route', () => {
   const fs2 = require('node:fs');
   const path2 = require('node:path');
   const src = fs2.readFileSync(path2.join(__dirname, '..', 'src', 'commands.js'), 'utf8');
   const tools = fs2.readFileSync(path2.join(__dirname, '..', 'src', 'tools.js'), 'utf8');
+  const router = fs2.readFileSync(path2.join(__dirname, '..', 'src', 'index.js'), 'utf8');
 
   const keys = [...new Set([...src.matchAll(/key:\s*'([a-z0-9-]+)'/g)].map(m => m[1]))];
-  // Several engines are dispatched through a script map or a plugin table rather
-  // than a `toolKey ===` branch, so the check is "mentioned in tools.js at all",
-  // which is the property that actually matters.
-  // meta-commands are handled before dispatch and have no engine of their own
+  // Several engines use explicit tool dispatch; .loader is a separate workflow
+  // in index.js, while meta-commands are handled before engine dispatch.
   const meta = new Set(['deobf', 'detect', 'decomplier', 'get']);
-  const missing = keys.filter(key => !meta.has(key) && !new RegExp(`'${key}'`).test(tools));
-  assert.deepStrictEqual(missing, [], `engine keys never referenced by tools.js: ${missing.join(', ')}`);
+  const special = new Map([['loader', /parsed\.command\s*===\s*['\"]\.loader['\"]/]]);
+  const missing = keys.filter(key => !meta.has(key) && !new RegExp(`'${key}'`).test(tools)
+    && !(special.has(key) && special.get(key).test(router)));
+  assert.deepStrictEqual(missing, [], `engine keys never referenced by their dispatch route: ${missing.join(', ')}`);
 });
 
 

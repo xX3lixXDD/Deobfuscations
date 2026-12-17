@@ -137,6 +137,8 @@ test('identifies observed family banners and wrappers without confusing unrelate
     assert.equal(result.candidates[0].family, expected);
     assert.equal(result.candidates[0].confidence, 'low');
   }
+  assert.equal(analyze('-- This script was generated using the MoonVeil Obfuscator v1.3.3\nreturn 1').candidates[0].version, 'v1.3.3');
+  assert.equal(analyze('-- This script was protected using the MoonVeil Obfuscator v1.0.1\nreturn 1').candidates[0].version, 'v1.0.1');
   assert.deepEqual(family('local x = "This script was generated using MoonVeil"; return x'), []);
   assert.deepEqual(family('-- Obfuscated by Hercules\n-- This script was generated using MoonVeil\nreturn 1').sort(), ['Hercules', 'MoonVeil']);
   assert.equal(analyze('-- Obfuscated by Hercules\n-- This script was generated using MoonVeil\nreturn 1').status, 'conflict');
@@ -266,6 +268,8 @@ return loadstring(init)(version)`;
   assert.equal(report.status, 'identified');
   assert.equal(report.candidates[0].family, 'Luarmor-like loader');
   assert.equal(report.candidates[0].confidence, 'low');
+  assert.equal(report.candidates[0].displayFamily, 'PlainLoader-no-payload');
+  assert.equal(report.candidates[0].confidencePercent, 94);
   assert.deepEqual(report.candidates[0].evidence, ['luarmorLoader']);
   const examples = [
     '-- game:HttpGet("https://cdn.luarmor.net/bootstrap.lua") loadstring(x)\nreturn 1',
@@ -318,9 +322,22 @@ test('every wYnFuscate banner spelling is recognised', () => {
   }
 });
 
+test('plain source is reported separately from unsupported or minified Lua', () => {
+  const plain = analyze('-- hand-written source\nlocal greeting = "hello"\nreturn greeting');
+  assert.equal(plain.status, 'unknown');
+  assert.equal(plain.sourceType, 'plain');
+
+  const minified = `${Array.from({ length: 120 }, (_, index) => `local x${index}=1`).join(';')};return x119`;
+  const unsupported = analyze(minified);
+  assert.equal(unsupported.status, 'unknown');
+  assert.equal(unsupported.sourceType, 'unknown');
+  assert.equal(analyze('-- only a comment').sourceType, 'unknown');
+});
+
 test('an unrelated banner still reports unknown', () => {
   const result = analyze('-- some other tool\nlocal a = 1\nreturn a');
   assert.strictEqual(result.status, 'unknown');
+  assert.equal(result.sourceType, 'plain');
 });
 
 test('Obscura is identified by its banner and by its VM shape', () => {

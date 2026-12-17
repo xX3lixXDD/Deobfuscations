@@ -84,3 +84,55 @@ test('only resolution and connection failures are retried', () => {
   // A refusal the host itself wrote is not repeated.
   assert.equal(isRetriableTransport(Object.assign(new Error('HTTP 403'), { code: 'GET_REFUSED' })), false);
 });
+
+test('download falls back from a stalled public IPv6 address to validated IPv4 within one deadline', async () => {
+  const dns = require('node:dns').promises;
+  const https = require('node:https');
+  const {EventEmitter} = require('node:events');
+  const originalLookup=dns.lookup, originalRequest=https.request;
+  const attempts=[];
+  dns.lookup=async()=>[{address:'2606:4700:4700::1111',family:6},{address:'1.1.1.1',family:4}];
+  https.request=(url,options,callback)=>{
+    const req=new EventEmitter();
+    req.setTimeout=()=>{};
+    req.destroy=(error)=>req.emit('error',error);
+    req.end=()=>options.lookup('example.org',{all:true},(error,records)=>{
+      assert.ifError(error); attempts.push(records[0].address);
+      if (records[0].family===4) process.nextTick(()=>{
+        const res=new EventEmitter();res.statusCode=200;res.headers={'content-type':'text/plain'};
+        callback(res);res.emit('data',Buffer.from('print(1)'));res.emit('end');
+      });
+    });
+    return req;
+  };
+  try {
+    const {downloadFromUrl}=require('../src/download');
+    const result=await downloadFromUrl('https://example.org/test.lua',1024,{timeoutMs:200});
+    assert.equal(result.buffer.toString(),'print(1)');
+    assert.deepEqual(attempts,['2606:4700:4700::1111','1.1.1.1']);
+  } finally {dns.lookup=originalLookup;https.request=originalRequest;}
+});
+
+test('download rejects a mixed public and private DNS answer before connecting', async () => {
+  const dns=require('node:dns').promises, https=require('node:https');
+  const lookup=dns.lookup, request=https.request;
+  dns.lookup=async()=>[{address:'1.1.1.1',family:4},{address:'127.0.0.1',family:4}];
+  https.request=()=>assert.fail('must not connect');
+  try {await assert.rejects(require('../src/download').downloadFromUrl('https://example.org/test.lua',1024),/non-public/);}
+  finally {dns.lookup=lookup;https.request=request;}
+});
+
+test('an HTTP error is not retried or misreported as a network failure', async () => {
+  const dns=require('node:dns').promises, https=require('node:https'), {EventEmitter}=require('node:events');
+  const lookup=dns.lookup, request=https.request; let attempts=0;
+  dns.lookup=async()=>[{address:'1.1.1.1',family:4},{address:'8.8.8.8',family:4}];
+  https.request=(url,options,callback)=>{
+    attempts++;const req=new EventEmitter();req.setTimeout=()=>{};req.destroy=e=>req.emit('error',e);
+    req.end=()=>process.nextTick(()=>{const res=new EventEmitter();res.statusCode=403;res.headers={};res.destroy=()=>{};callback(res);});
+    return req;
+  };
+  try {
+    await assert.rejects(require('../src/download').downloadFromUrl('https://example.org/test.lua',1024),/HTTP 403/);
+    assert.equal(attempts,1);
+  } finally {dns.lookup=lookup;https.request=request;}
+});

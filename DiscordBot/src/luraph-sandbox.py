@@ -15,7 +15,9 @@ spec.loader.exec_module(isolation)
 stage = 'arguments'
 try:
     flags = sys.argv[3:]
-    if len(sys.argv) < 3 or sys.argv[2] not in ('14.3', '14.3-trace', '14.7') or len(flags) != len(set(flags)) or any(flag not in ('--unconfined', '--bounded-lift') for flag in flags) or ('--bounded-lift' in flags and sys.argv[2] != '14.7'):
+    # --debug keeps the capture intermediates (result.protos.json) in the work
+    # directory for the ZigZag constants renderer; it adds no privileges.
+    if len(sys.argv) < 3 or sys.argv[2] not in ('14.3', '14.3-trace', '14.7') or len(flags) != len(set(flags)) or any(flag not in ('--unconfined', '--bounded-lift', '--debug') for flag in flags) or ('--bounded-lift' in flags and sys.argv[2] != '14.7'):
         raise RuntimeError('invalid arguments')
     work, version = os.path.realpath(sys.argv[1]), sys.argv[2]
     if not os.path.isabs(work) or not os.path.isdir(work):
@@ -53,9 +55,12 @@ try:
     if version == '14.3':
         os.execv('/usr/bin/python3.11', ['/usr/bin/python3.11', os.path.join(work, 'engine', 'bot_adapter.py'),
                                         os.path.join(work, 'input.lua'), os.path.join(work, 'result.luau')])
-    os.execv('/usr/bin/python3.11', ['/usr/bin/python3.11', os.path.join(work, 'engine', 'deob.py'),
-                                    os.path.join(work, 'input.lua'), '-o', os.path.join(work, 'result.luau'),
-                                    '--obfuscator', 'luraph_v147', '--no-pypy', '--timeout', '60', '--budget', '15'])
+    deob_args = [os.path.join(work, 'engine', 'deob.py'),
+                 os.path.join(work, 'input.lua'), '-o', os.path.join(work, 'result.luau'),
+                 '--obfuscator', 'luraph_v147', '--no-pypy', '--timeout', '60', '--budget', '15']
+    if '--debug' in flags:
+        deob_args.append('--debug')
+    os.execv('/usr/bin/python3.11', ['/usr/bin/python3.11', *deob_args])
 except Exception as error:
     code = error.errno if isinstance(error, OSError) and isinstance(error.errno, int) and 0 < error.errno < 256 else 0
     print('LURAPH_SANDBOX_UNAVAILABLE stage=%s errno=%d' % (stage, code), file=sys.stderr)

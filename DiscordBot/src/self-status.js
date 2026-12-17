@@ -55,6 +55,7 @@ const CATALOG = Object.freeze([
   { command: '.lbc', label: 'Luau bytecode', state: 'partial', requires: 'Decompliers' },
   { command: '.luac', label: 'Lua bytecode (unluac)', state: 'partial', requires: 'Decompliers' },
   { command: '.dump', label: 'Arena Env trace', state: 'partial', requires: path.join('Env', 'run.js') },
+  { command: '.names', label: 'Runtime Luau Names Logger', state: 'partial', requires: path.join('Env', 'luau-name-logger.js') },
   { command: '.snv', label: 'SnowVeil dumper', state: 'partial', requires: path.join('DiscordBot', 'src', 'snowveil-dumper.js') },
   { command: '.mnv', label: 'MoonVeil 1.4.x', state: 'partial', requires: 'MoonVeil', probe: moonveilProbe },
 
@@ -91,7 +92,7 @@ function moonveilProbe() {
 
 const SECTIONS = Object.freeze([
   { title: 'Deobfuscators', commands: ['.hec', '.irv', '.ib2', '.ms3', '.ms2', '.clyd', '.lus', '.wrd', '.gof', '.77', '.rbx', '.obs', '.lob', '.xh', '.psu', '.exf', '.eat', '.azt', '.phs', '.25ms', '.lph', '.wyn'] },
-  { title: 'Dumpers and runtime', commands: ['.gofenv', '.detect', '.lbc', '.luac', '.dump', '.snv', '.mnv'] },
+  { title: 'Dumpers and runtime', commands: ['.gofenv', '.detect', '.lbc', '.luac', '.dump', '.names', '.snv', '.mnv'] },
   { title: 'Helpers', commands: ['.rename', '.format', '.reconstruct'] },
 ]);
 

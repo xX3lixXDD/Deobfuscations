@@ -29,6 +29,11 @@ const { runMoonVeilRuntime, availability, sameBehaviour, luauBinary, enabled: ru
 const { versionOf } = require('../moonveil-v2/v2');
 const fail = code => Object.assign(new Error(code), { code });
 
+function reportProgress(options, stage) {
+  if (typeof options.onProgress !== 'function') return;
+  try { options.onProgress(stage); } catch { /* progress cannot affect the engine */ }
+}
+
 /**
  * Enough of the upload to name its family without reading all of it: 2.x is
  * recognised by its head (`return({`) together with how it closes, and a chunk
@@ -85,6 +90,7 @@ function externalBudget(options) {
  * interpreter, because executing a submission is an operator decision.
  */
 async function verifyCandidate(candidateText, inputPath, options, env) {
+  reportProgress(options, 'moonveil-candidate-verification');
   if (!runtimeEnabled(env)) return { status: 'skipped', reason: 'runtime-disabled' };
   const luau = luauBinary(env);
   if (!luau) return { status: 'skipped', reason: 'no-luau' };
@@ -109,8 +115,11 @@ async function verifyCandidate(candidateText, inputPath, options, env) {
 function adviser(inputPath, options, env) {
   const external = require('../moonveil-v2/external-analysis');
   let asked = null;
+  let failure = null;
   return {
     external,
+    /** Why the vendored tools produced nothing, when they were asked and failed. */
+    failure: () => failure,
     async ask() {
       if (asked) return asked;
       asked = external
@@ -120,7 +129,10 @@ function adviser(inputPath, options, env) {
           timeoutMs: externalBudget(options),
           tools: options.externalTools,
         })
-        .catch(() => null);
+        .catch(error => {
+          failure = error;
+          return null;
+        });
       return asked;
     },
   };
@@ -161,8 +173,9 @@ async function deliver(advised, outputPath, inputPath, source, external, error) 
 
 async function runVmp(mode, inputPath, outputPath, options = {}) {
   if (mode !== 'mnv' && mode !== 'mnv2') throw fail('VMP_FAILED');
+  reportProgress(options, 'moonveil-inspecting');
   const env = options.env || process.env;
-  const { external, ask } = adviser(inputPath, options, env);
+  const { external, ask, failure } = adviser(inputPath, options, env);
   const externalOn = external.enabled(env);
 
   // 1. The vendored tools first. A candidate they export is the answer; an
@@ -170,12 +183,14 @@ async function runVmp(mode, inputPath, outputPath, options = {}) {
   //    more than comments.
   let advised = null;
   if (externalOn && primaryTools(env)) {
+    reportProgress(options, 'moonveil-static-analysis');
     advised = await ask();
     if (advised?.candidate) {
       // The verdict travels with the delivery either way: a candidate that
       // prints something else is still the user's call, but it is not presented
       // as if it had been proved.
       advised = { ...advised, verification: await verifyCandidate(advised.candidate.text, inputPath, options, env) };
+      reportProgress(options, 'moonveil-delivery');
       return deliver(advised, outputPath, inputPath, 'primary', external, null);
     }
     if (external.hasNoExecutableCode(advised)) throw fail('MNV_INPUT_NO_CODE');
@@ -186,7 +201,9 @@ async function runVmp(mode, inputPath, outputPath, options = {}) {
   // sent to `.mnv` is read by the 2.x reader (interpreter), and a 1.x build sent
   // to `.mnv2` needs the CLI. Asking for the wrong half sends the reader to the
   // wrong fix.
+  reportProgress(options, 'moonveil-version-detection');
   const v2 = Boolean(versionOf(await familySample(inputPath)));
+  reportProgress(options, 'moonveil-runtime-check');
   const state = availability(env, { mode: v2 ? 'v2' : 'v1' });
   try {
     if (!state.available) {
@@ -194,14 +211,33 @@ async function runVmp(mode, inputPath, outputPath, options = {}) {
       refusal.detail = state.reason;
       throw refusal;
     }
+    reportProgress(options, 'moonveil-runtime');
     return await runMoonVeilRuntime(inputPath, outputPath, { ...options, mode: mode === 'mnv2' ? 'v2' : 'v1' });
   } catch (error) {
     // 3. The old reader had nothing to say. An analysis already in hand is the
     //    answer; otherwise the vendored tools get the one chance they have not
     //    had yet.
     if (!externalOn || !ANSWERABLE.has(error?.code)) throw error;
+    reportProgress(options, 'moonveil-fallback-analysis');
     advised = advised || (await ask());
-    if (!advised) throw error;
+    if (!advised) {
+      // The refusal that reaches the reader is the runtime's, but the reason the
+      // static path stayed silent is the one the operator needs — "set
+      // MOONVEIL_EXTERNAL_ANALYSIS=1" is a lie once the flag was already on and
+      // the vendored tools could not run. Name their real failure alongside.
+      const cause = failure();
+      if (cause) {
+        error.external = {
+          code: /^[A-Z0-9_]{1,48}$/.test(String(cause.code || '')) ? cause.code : 'EXT_FAILED',
+          message: String(cause.message || cause.code || '')
+            .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 300),
+        };
+      }
+      throw error;
+    }
     // Nothing executable in the upload: no tool can recover a program from
     // comments, and the stub a pipeline exports for that input is not the user's
     // code. Say what it is instead of handing over a file.
@@ -209,6 +245,7 @@ async function runVmp(mode, inputPath, outputPath, options = {}) {
     if (advised.candidate) {
       advised = { ...advised, verification: await verifyCandidate(advised.candidate.text, inputPath, options, env) };
     }
+    reportProgress(options, 'moonveil-delivery');
     return deliver(advised, outputPath, inputPath, 'fallback', external, error);
   }
 }

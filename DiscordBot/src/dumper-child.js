@@ -1,11 +1,25 @@
 'use strict';
 // Isolate the legacy Lua/WASM logger (and its runtime-load recovery) from the
 // bot process. The parent enforces the deadline and terminates this process.
+const PROGRESS_STAGES = new Set([
+  'Starting sandbox',
+  'Hooking environment',
+  'Executing script',
+  'Capturing dumped output',
+]);
+
 process.once('message', async data => {
   if (!data || typeof data.source !== 'string' || !data.options) return process.exit(2);
   try {
     const { dumpEnvironmentInProcess } = require('./dumper');
-    const result = await dumpEnvironmentInProcess(data.source, data.options);
+    const options = {
+      ...data.options,
+      onStage: stage => {
+        if (!PROGRESS_STAGES.has(stage) || !process.connected) return;
+        try { process.send({ progress: true, stage }); } catch { /* the parent may be shutting down */ }
+      },
+    };
+    const result = await dumpEnvironmentInProcess(data.source, options);
     const encoded = JSON.stringify({ok: true, result});
     if (Buffer.byteLength(encoded) > 10 * 1024 * 1024) {
       process.send({ok: false, code: 'OUTPUT_LIMIT', message: 'Dumper output exceeded its limit.'}, () => process.exit(0));

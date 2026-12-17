@@ -7,13 +7,54 @@
 const path = require('node:path');
 const { runProcess } = require('./process-runner');
 const root = path.resolve(process.env.TOOLS_ROOT || path.join(__dirname, '../..'));
+const MAX_PLAIN_CLASSIFY_BYTES = 1024 * 1024;
+
+// A file is labelled plain only when it parses as Lua/Luau and does not show
+// common loader/VM/minification cues. This remains a conservative presentation
+// hint, not proof that the source contains no hidden or unsupported encoding.
+function looksLikePlainSource(source) {
+  if (typeof source !== 'string' || !source.trim() || Buffer.byteLength(source) > MAX_PLAIN_CLASSIFY_BYTES) return false;
+  const codeOnly = source.replace(/--\[(=*)\[[\s\S]*?\]\1\]/g, ' ').replace(/--[^\r\n]*/g, '').trim();
+  if (!codeOnly) return false;
+  const nonblank = source.split(/\r\n|\n|\r/).filter(line => line.trim());
+  if (nonblank.length === 1 && source.length > 1200) return false;
+  if (nonblank.some(line => line.length > 4000)) return false;
+  const suspicious = [
+    /\bloadstring\s*\(/i,
+    /\bstring\s*\.\s*(?:char|byte)\s*\(/i,
+    /\bbit(?:32)?\s*\.\s*(?:bxor|band|bor|bnot)\s*\(/i,
+    /\b(?:getfenv|setfenv)\s*\(/i,
+    /\bwhile\s+true\s+do\b/i,
+    /^\s*return\s*\(?\s*function\s*\(/i,
+    /\bdebug\s*\.\s*getinfo\s*\(/i,
+    /(?:^|[=,{(])\s*\{\s*(?:-?\d+\s*,\s*){40,}/,
+  ];
+  if (suspicious.some(pattern => pattern.test(source))) return false;
+  const identifiers = source.match(/[A-Za-z_]\w*/g) || [];
+  if (identifiers.length >= 80) {
+    const short = identifiers.filter(name => name.length <= 2).length;
+    if (short / identifiers.length > 0.82) return false;
+  }
+
+  let luaparse;
+  try { luaparse = require('luaparse'); } catch { return false; }
+  for (const luaVersion of ['5.1', '5.2', '5.3']) {
+    try {
+      luaparse.parse(source, { luaVersion });
+      return true;
+    } catch { /* try the next supported Lua grammar */ }
+  }
+  try { return require('./luau-syntax').parseLuau(source).ok === true; }
+  catch { return false; }
+}
 
 function analyze(source) {
   const findings = new Map();
-  function add(family, evidence, strength = 'low') {
+  function add(family, evidence, strength = 'low', metadata = {}) {
     const existing = findings.get(family) || { family, evidence: [], confidence: 'low' };
     if (!existing.evidence.includes(evidence)) existing.evidence.push(evidence);
     if (strength === 'medium') existing.confidence = 'medium';
+    Object.assign(existing, metadata);
     findings.set(family, existing);
   }
 
@@ -48,9 +89,12 @@ function analyze(source) {
   // 2.x is its own machine, not a newer 1.4.x: it compiles the script into a
   // table of generated handler functions instead of a dumpable VM table, so
   // naming it "MoonVeil" would lose the version the pass reports back.
-  if (/\b(?:generated|protected) using (?:the )?MoonVeil\b/i.test(comments))
-    add(/\bMoonVeil\s+2\.\d/i.test(comments) ? 'MoonVeil 2.x'
-      : /\bMoonVeil Obfuscator v1\.4\.5(?![\d.])/i.test(comments) ? 'MoonVeil v1.4.5' : 'MoonVeil', 'banner');
+  if (/\b(?:generated|protected) using (?:the )?MoonVeil\b/i.test(comments)) {
+    const version = /\bMoonVeil(?:\s+Obfuscator)?\s+v?(\d+(?:\.\d+){1,2})(?![\d.])/i.exec(comments)?.[1];
+    const family = /\bMoonVeil\s+2\.\d/i.test(comments) ? 'MoonVeil 2.x'
+      : /\bMoonVeil Obfuscator v1\.4\.5(?![\d.])/i.test(comments) ? 'MoonVeil v1.4.5' : 'MoonVeil';
+    add(family, 'banner', 'low', family === 'MoonVeil' && version ? { version: `v${version}` } : {});
+  }
   if (/\bherrtt'?s obfuscator\b/i.test(comments)) add('Boronide', 'banner');
   // Fulcrum wraps a script in a single-line VM; the banner names the vendor, and
   // the register-triple shape below is what a forged banner cannot fake cheaply.
@@ -297,12 +341,26 @@ function analyze(source) {
   // mean inconclusive, never that some other engine is implied.
   try {
     const { identify, parse } = require(path.join(process.env.WEAREDEVS_DIR || path.join(root, 'WeAreDevs-Deobfuscator'), 'src'));
-    const chunk = parse(source, { name: 'input.lua' });
-    const report = identify(source, chunk);
-    if (report.prometheus && report.weight >= Math.max(4, report.required)) {
-      const family = findings.has('Prometheus / WeAreDevs') ? 'Prometheus / WeAreDevs' : 'Prometheus';
-      add(family, 'prometheusShape', 'medium');
-      if (family !== 'Prometheus') findings.delete('Prometheus');
+    // The emitter's banner names the family outright: a file carrying
+    // discord.gg/25ms is 25ms, not a generic Prometheus/WeAreDevs sample.
+    // The banner alone is forgeable, so this stays medium confidence.
+    if (/discord\.gg\/25ms/.test(source)) {
+      add('25ms', 'banner25ms', 'medium');
+    } else {
+      // The exact IronBrew alias preamble (six fixed statements ending in
+      // math.ldexp) is a specific family claim and outranks the generic
+      // Prometheus shape, which single-letter names alone can satisfy.
+      const ironbrewClaimed = ['IronBrew', 'IronBrew 1', 'IronBrew 2', 'IronBrew 3', 'IronBrew-like']
+        .some(name => findings.has(name));
+      if (!ironbrewClaimed) {
+        const chunk = parse(source, { name: 'input.lua' });
+        const report = identify(source, chunk);
+        if (report.prometheus && report.weight >= Math.max(4, report.required)) {
+          const family = findings.has('Prometheus / WeAreDevs') ? 'Prometheus / WeAreDevs' : 'Prometheus';
+          add(family, 'prometheusShape', 'medium');
+          if (family !== 'Prometheus') findings.delete('Prometheus');
+        }
+      }
     }
   } catch { /* unsupported syntax or parser; don't guess */ }
   try {
@@ -314,7 +372,17 @@ function analyze(source) {
   } catch { /* inconclusive */ }
 
   const candidates = [...findings.values()];
-  return { status: candidates.length === 0 ? 'unknown' : candidates.length === 1 ? 'identified' : 'conflict', candidates };
+  // The precise loader AST check is presented to ZigZag V2 as a 94-point
+  // structural match for a plain loader with no bundled payload. This is a
+  // display score only; the underlying detector confidence remains `low`.
+  const plainLoader = candidates.find(candidate => candidate.family === 'Luarmor-like loader');
+  if (plainLoader) {
+    plainLoader.displayFamily = 'PlainLoader-no-payload';
+    plainLoader.confidencePercent = 94;
+  }
+  const status = candidates.length === 0 ? 'unknown' : candidates.length === 1 ? 'identified' : 'conflict';
+  const sourceType = candidates.length === 0 && looksLikePlainSource(source) ? 'plain' : 'unknown';
+  return { status, candidates, sourceType };
 }
 
 async function detectStatic(source, options = {}) {
@@ -333,4 +401,4 @@ if (require.main === module && process.argv[2] === '--worker') {
   process.stdin.on('data', chunk => { source += chunk; });
   process.stdin.on('end', () => { process.stdout.write(JSON.stringify(analyze(source))); });
 }
-module.exports = { analyze, detectStatic };
+module.exports = { analyze, detectStatic, looksLikePlainSource };

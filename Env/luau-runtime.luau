@@ -27,6 +27,8 @@ local taskErrors = 0
 local taskYielded = false
 local missingFontMetrics = false
 local curveLimited = false
+local nameLoggerEntries = 0
+local nameLoggerLimited = false
 -- How many times the target passed source to a loader. A run whose count is zero and
 -- whose file asks about its client is the one worth retrying with another identity.
 local capturedSources = 0
@@ -1960,6 +1962,20 @@ for _, k in ipairs({"assert","error","ipairs","next","pairs","pcall","xpcall","s
 end
 env._VERSION = "Luau"
 env._G = env
+local nameHookName = base.__arena_name_hook_name
+if base.__arena_name_logger == true and type(nameHookName) == "string"
+   and string.match(nameHookName, "^__arena_name_logger_[a-f0-9]+$") then
+    env[nameHookName] = function(name, line, sourceKind)
+        if type(name) ~= "string" or #name > 120 or type(line) ~= "number" or line < 1 then return end
+        if nameLoggerEntries >= 10000 then nameLoggerLimited = true; return end
+        nameLoggerEntries += 1
+        local origin = sourceKind == "dynamic" and "dynamic" or "input"
+        local readable = string.gsub(name, "[\\r\\n]", " ")
+        record({kind="name_call", name=readable, path=origin, value=tostring(math.floor(line)),
+            note="executed function entry; inferred name, not proven original identifier",
+            text="-- Names Logger: executed " .. readable .. " at " .. origin .. ":" .. tostring(math.floor(line))})
+    end
+end
 local rawGetfenv = getfenv
 env.getfenv = function(value)
     local result
@@ -2792,9 +2808,17 @@ end
 -- Named exactly as the injected call in the instrumented target. It is also
 -- exposed in the environment so a target that captured it earlier still gets a
 -- clear budget error instead of a nil-call error.
+local reportProgress = __arena_report_progress
+if type(reportProgress) == "function" then
+    reportProgress("Hooking environment")
+end
 env.__step_budget = guard
 setfenv(target, env)
 targetRunning = true
+if type(reportProgress) == "function" then
+    reportProgress("Executing script")
+end
+__arena_report_progress = nil
 local results = table.pack(pcall(target))
 targetRunning = false
 if schedulerMode == "deterministic" then
@@ -2928,7 +2952,7 @@ if type(executorName) == "string" and executorName ~= "" then
 end
 local traceJson = "{\"schemaVersion\":1,\"runtime\":\"luau-web\",\"profile\":" .. jsonQuote(profileName)
     .. ",\"executor\":" .. executorField
-    .. ",\"scheduler\":" .. jsonQuote(schedulerMode) .. ",\"complete\":" .. ((truncated or snapshotLimited or callbackLimited or schedulerLimited or instanceLimited or missingFontMetrics or curveLimited or taskErrors > 0 or taskYielded or pendingTasks > 0 or runStatus ~= "completed") and "false" or "true")
+    .. ",\"scheduler\":" .. jsonQuote(schedulerMode) .. ",\"complete\":" .. ((truncated or snapshotLimited or callbackLimited or schedulerLimited or instanceLimited or missingFontMetrics or curveLimited or nameLoggerLimited or taskErrors > 0 or taskYielded or pendingTasks > 0 or runStatus ~= "completed") and "false" or "true")
     .. ",\"events\":[" .. table.concat(jsonEvents, ",") .. "]"
     .. ",\"counts\":{\"events\":" .. tostring(#events) .. ",\"callbacks\":" .. tostring(#callbacks)
     .. ",\"instances\":" .. tostring(trackedCount) .. ",\"loopGuardCalls\":" .. tostring(loopUsed) .. "}}"
@@ -2940,6 +2964,8 @@ local diagnostics = "{\"status\":" .. jsonQuote(runStatus) .. ",\"error\":" .. j
     .. ",\"missingFontMetrics\":" .. tostring(missingFontMetrics) .. ",\"curveLimited\":" .. tostring(curveLimited)
     .. ",\"loopCut\":" .. tostring(loopCut) .. ",\"loopBudget\":" .. tostring(loopBudget)
     .. ",\"loopUsed\":" .. tostring(loopUsed) .. ",\"captures\":" .. tostring(capturedSources)
+    .. ",\"nameLoggerEntries\":" .. tostring(nameLoggerEntries)
+    .. ",\"nameLoggerLimited\":" .. tostring(nameLoggerLimited)
     .. ",\"dynamicSourceCaptures\":" .. tostring(capturedDynamicSources)
     .. ",\"remoteLoadAttempts\":" .. tostring(remoteLoadAttempts)
     .. ",\"truncatedDynamicSources\":" .. tostring(truncatedDynamicSources)

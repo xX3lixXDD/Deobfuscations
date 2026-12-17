@@ -74,11 +74,19 @@ test('real WeAreDevs subprocess and formatter propagate a clean synthetic review
   const input = path.join(dir, 'input.lua'), output = path.join(dir, 'output.lua');
   // Small trusted source accepted by the heuristic, not proof of protected-VM coverage.
   fs.writeFileSync(input, 'local a=1 local b=2 return a+b');
+  const progress = [];
   const result = await runTool('wearedevs', input, output, {
-    paths: { weAreDevsDir: path.join(root, 'WeAreDevs-Deobfuscator') }, tmpDir: dir, timeoutMs: 30000,
+    paths: { weAreDevsDir: path.join(root, 'WeAreDevs-Deobfuscator') },
+    tmpDir: dir,
+    timeoutMs: 30000,
+    onProgress: stage => progress.push(stage),
   });
   assert.deepEqual(result.engineReview, []);
   assert.match(fs.readFileSync(output, 'utf8'), /return 3/);
+  for (const stage of ['prometheus-parsing', 'prometheus-wrappers', 'prometheus-constants',
+    'prometheus-strings', 'prometheus-vmify', 'prometheus-restructure', 'prometheus-compile-decompile']) {
+    assert.ok(progress.includes(stage), `actual WeAreDevs subprocess reports ${stage}`);
+  }
 });
 
 test('WeAreDevs adapter refuses to overwrite input or existing output', t => {

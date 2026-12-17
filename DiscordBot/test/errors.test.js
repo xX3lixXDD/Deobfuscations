@@ -191,7 +191,7 @@ test('transport failures are explained instead of reported as internal errors', 
   for (const code of ['ENOTFOUND', 'EAI_AGAIN', 'ECONNRESET', 'ECONNREFUSED', 'GET_DNS', 'GET_NETWORK', 'GET_TIMEOUT']) {
     const message = userError(Object.assign(new Error(`getaddrinfo ${code} cdn.discordapp.com`), { code }));
     assert.doesNotMatch(message, /internal error|خطأ داخلي|interne greške/i, code);
-    assert.match(message, /network failure/i, code);
+    assert.match(message, code === 'GET_TIMEOUT' ? /download timed out/i : /network failure/i, code);
     assert.doesNotMatch(message, /getaddrinfo|cdn\.discordapp\.com/, `${code} leaked the transport detail`);
   }
 });
@@ -257,4 +257,11 @@ test('MoonSec V3 lift errors identify the stage without claiming the file is inv
   assert.match(message, /MoonSec V3.*bytecode/);
   assert.match(message, /may be unsupported or the engine may have failed/);
   assert.doesNotMatch(message, /private|\/tmp/);
+});
+
+test('download timeout explains input failed before engine execution', () => {
+  const message=userError(Object.assign(new Error('private network detail'),{code:'GET_TIMEOUT'}),'en');
+  assert.match(message,/download timed out before analysis started/i);
+  assert.match(message,/attach the file/i);
+  assert.doesNotMatch(message,/private network detail/);
 });

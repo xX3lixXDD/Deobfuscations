@@ -1,0 +1,6591 @@
+{
+  "format": "luraph-v14.7-static-candidate-constant-pool-v1",
+  "scope": "Sample-specific static pool decode only; not a complete dump of lazy/runtime constants or recovered application source.",
+  "sample": "protected.lua",
+  "sample_sha256": "83a4c37622cb7bce7bee4d75d053e6d8f29a703501c4ca8434b45156c44a7734",
+  "vm_sha256": "20f1f13e09ef54cbceb5e49c5f6076be79cd5d27dd0a27aa78a231fa30b4567f",
+  "data_sha256": "41cc697fed3a411977fa74b5f77940848229398898979be92062b92e37bde7eb",
+  "envelope_mode": "partial_vm",
+  "constant_count": 1238,
+  "constant_pool_end_offset": 7145,
+  "candidate_prototype_count": 173,
+  "prototype_data_offset": 7148,
+  "program_parse_summary": {
+    "decoded_prototype_count": 173,
+    "decoded_instruction_count": 15496,
+    "candidate_root_index_1_based": 149,
+    "unparsed_suffix_offset": 97466,
+    "unparsed_suffix_bytes": 5329
+  },
+  "constants": [
+    {
+      "index_1_based": 1,
+      "type": "integer",
+      "value": 10
+    },
+    {
+      "index_1_based": 2,
+      "type": "integer",
+      "value": 79
+    },
+    {
+      "index_1_based": 3,
+      "type": "integer",
+      "value": 44
+    },
+    {
+      "index_1_based": 4,
+      "type": "integer",
+      "value": 22
+    },
+    {
+      "index_1_based": 5,
+      "type": "integer",
+      "value": 87
+    },
+    {
+      "index_1_based": 6,
+      "type": "integer",
+      "value": 40
+    },
+    {
+      "index_1_based": 7,
+      "type": "integer",
+      "value": 1
+    },
+    {
+      "index_1_based": 8,
+      "type": "integer",
+      "value": 112
+    },
+    {
+      "index_1_based": 9,
+      "type": "integer",
+      "value": 16
+    },
+    {
+      "index_1_based": 10,
+      "type": "integer",
+      "value": 99
+    },
+    {
+      "index_1_based": 11,
+      "type": "integer",
+      "value": 83
+    },
+    {
+      "index_1_based": 12,
+      "type": "integer",
+      "value": 5
+    },
+    {
+      "index_1_based": 13,
+      "type": "integer",
+      "value": 2
+    },
+    {
+      "index_1_based": 14,
+      "type": "integer",
+      "value": 13
+    },
+    {
+      "index_1_based": 15,
+      "type": "integer",
+      "value": 0
+    },
+    {
+      "index_1_based": 16,
+      "type": "integer",
+      "value": 78
+    },
+    {
+      "index_1_based": 17,
+      "type": "integer",
+      "value": 24
+    },
+    {
+      "index_1_based": 18,
+      "type": "integer",
+      "value": 36
+    },
+    {
+      "index_1_based": 19,
+      "type": "integer",
+      "value": 95
+    },
+    {
+      "index_1_based": 20,
+      "type": "integer",
+      "value": 1
+    },
+    {
+      "index_1_based": 21,
+      "type": "integer",
+      "value": 40
+    },
+    {
+      "index_1_based": 22,
+      "type": "integer",
+      "value": 47
+    },
+    {
+      "index_1_based": 23,
+      "type": "integer",
+      "value": 58
+    },
+    {
+      "index_1_based": 24,
+      "type": "integer",
+      "value": 137
+    },
+    {
+      "index_1_based": 25,
+      "type": "integer",
+      "value": 71
+    },
+    {
+      "index_1_based": 26,
+      "type": "integer",
+      "value": 7
+    },
+    {
+      "index_1_based": 27,
+      "type": "integer",
+      "value": 50
+    },
+    {
+      "index_1_based": 28,
+      "type": "integer",
+      "value": 81
+    },
+    {
+      "index_1_based": 29,
+      "type": "integer",
+      "value": 21
+    },
+    {
+      "index_1_based": 30,
+      "type": "integer",
+      "value": 30
+    },
+    {
+      "index_1_based": 31,
+      "type": "integer",
+      "value": 21
+    },
+    {
+      "index_1_based": 32,
+      "type": "integer",
+      "value": 25
+    },
+    {
+      "index_1_based": 33,
+      "type": "integer",
+      "value": 6
+    },
+    {
+      "index_1_based": 34,
+      "type": "integer",
+      "value": 39
+    },
+    {
+      "index_1_based": 35,
+      "type": "integer",
+      "value": 19
+    },
+    {
+      "index_1_based": 36,
+      "type": "integer",
+      "value": 23
+    },
+    {
+      "index_1_based": 37,
+      "type": "integer",
+      "value": 67
+    },
+    {
+      "index_1_based": 38,
+      "type": "integer",
+      "value": 125
+    },
+    {
+      "index_1_based": 39,
+      "type": "integer",
+      "value": 36
+    },
+    {
+      "index_1_based": 40,
+      "type": "integer",
+      "value": 37
+    },
+    {
+      "index_1_based": 41,
+      "type": "integer",
+      "value": 33
+    },
+    {
+      "index_1_based": 42,
+      "type": "integer",
+      "value": 15
+    },
+    {
+      "index_1_based": 43,
+      "type": "integer",
+      "value": 93
+    },
+    {
+      "index_1_based": 44,
+      "type": "integer",
+      "value": 177
+    },
+    {
+      "index_1_based": 45,
+      "type": "integer",
+      "value": 97
+    },
+    {
+      "index_1_based": 46,
+      "type": "integer",
+      "value": 26
+    },
+    {
+      "index_1_based": 47,
+      "type": "integer",
+      "value": 76
+    },
+    {
+      "index_1_based": 48,
+      "type": "integer",
+      "value": 34
+    },
+    {
+      "index_1_based": 49,
+      "type": "integer",
+      "value": 31
+    },
+    {
+      "index_1_based": 50,
+      "type": "integer",
+      "value": 5
+    },
+    {
+      "index_1_based": 51,
+      "type": "integer",
+      "value": 43
+    },
+    {
+      "index_1_based": 52,
+      "type": "integer",
+      "value": 94
+    },
+    {
+      "index_1_based": 53,
+      "type": "integer",
+      "value": 96
+    },
+    {
+      "index_1_based": 54,
+      "type": "integer",
+      "value": 68
+    },
+    {
+      "index_1_based": 55,
+      "type": "integer",
+      "value": 29
+    },
+    {
+      "index_1_based": 56,
+      "type": "integer",
+      "value": 20
+    },
+    {
+      "index_1_based": 57,
+      "type": "integer",
+      "value": 77
+    },
+    {
+      "index_1_based": 58,
+      "type": "integer",
+      "value": 92
+    },
+    {
+      "index_1_based": 59,
+      "type": "integer",
+      "value": 22
+    },
+    {
+      "index_1_based": 60,
+      "type": "integer",
+      "value": 73
+    },
+    {
+      "index_1_based": 61,
+      "type": "integer",
+      "value": 8
+    },
+    {
+      "index_1_based": 62,
+      "type": "integer",
+      "value": 32
+    },
+    {
+      "index_1_based": 63,
+      "type": "integer",
+      "value": 32
+    },
+    {
+      "index_1_based": 64,
+      "type": "integer",
+      "value": 62
+    },
+    {
+      "index_1_based": 65,
+      "type": "integer",
+      "value": 52
+    },
+    {
+      "index_1_based": 66,
+      "type": "integer",
+      "value": 102
+    },
+    {
+      "index_1_based": 67,
+      "type": "integer",
+      "value": 4
+    },
+    {
+      "index_1_based": 68,
+      "type": "integer",
+      "value": 66
+    },
+    {
+      "index_1_based": 69,
+      "type": "integer",
+      "value": 103
+    },
+    {
+      "index_1_based": 70,
+      "type": "integer",
+      "value": 49
+    },
+    {
+      "index_1_based": 71,
+      "type": "integer",
+      "value": 2
+    },
+    {
+      "index_1_based": 72,
+      "type": "integer",
+      "value": 6
+    },
+    {
+      "index_1_based": 73,
+      "type": "integer",
+      "value": 28
+    },
+    {
+      "index_1_based": 74,
+      "type": "integer",
+      "value": 57
+    },
+    {
+      "index_1_based": 75,
+      "type": "integer",
+      "value": 116
+    },
+    {
+      "index_1_based": 76,
+      "type": "integer",
+      "value": 84
+    },
+    {
+      "index_1_based": 77,
+      "type": "integer",
+      "value": 56
+    },
+    {
+      "index_1_based": 78,
+      "type": "integer",
+      "value": 28
+    },
+    {
+      "index_1_based": 79,
+      "type": "integer",
+      "value": 64
+    },
+    {
+      "index_1_based": 80,
+      "type": "integer",
+      "value": 9
+    },
+    {
+      "index_1_based": 81,
+      "type": "integer",
+      "value": 54
+    },
+    {
+      "index_1_based": 82,
+      "type": "integer",
+      "value": 89
+    },
+    {
+      "index_1_based": 83,
+      "type": "integer",
+      "value": 12
+    },
+    {
+      "index_1_based": 84,
+      "type": "string-bytes",
+      "base64": "PGk4",
+      "hex": "3c6938",
+      "utf8": "<i8"
+    },
+    {
+      "index_1_based": 85,
+      "type": "integer",
+      "value": 69
+    },
+    {
+      "index_1_based": 86,
+      "type": "integer",
+      "value": 60
+    },
+    {
+      "index_1_based": 87,
+      "type": "integer",
+      "value": 27
+    },
+    {
+      "index_1_based": 88,
+      "type": "integer",
+      "value": 80
+    },
+    {
+      "index_1_based": 89,
+      "type": "integer",
+      "value": 53
+    },
+    {
+      "index_1_based": 90,
+      "type": "integer",
+      "value": 12
+    },
+    {
+      "index_1_based": 91,
+      "type": "integer",
+      "value": 41
+    },
+    {
+      "index_1_based": 92,
+      "type": "integer",
+      "value": 101
+    },
+    {
+      "index_1_based": 93,
+      "type": "integer",
+      "value": 10
+    },
+    {
+      "index_1_based": 94,
+      "type": "integer",
+      "value": 61
+    },
+    {
+      "index_1_based": 95,
+      "type": "integer",
+      "value": 13
+    },
+    {
+      "index_1_based": 96,
+      "type": "integer",
+      "value": 29
+    },
+    {
+      "index_1_based": 97,
+      "type": "integer",
+      "value": 18
+    },
+    {
+      "index_1_based": 98,
+      "type": "integer",
+      "value": 175
+    },
+    {
+      "index_1_based": 99,
+      "type": "integer",
+      "value": 38
+    },
+    {
+      "index_1_based": 100,
+      "type": "integer",
+      "value": 51
+    },
+    {
+      "index_1_based": 101,
+      "type": "integer",
+      "value": 59
+    },
+    {
+      "index_1_based": 102,
+      "type": "integer",
+      "value": 17
+    },
+    {
+      "index_1_based": 103,
+      "type": "integer",
+      "value": 91
+    },
+    {
+      "index_1_based": 104,
+      "type": "integer",
+      "value": 7
+    },
+    {
+      "index_1_based": 105,
+      "type": "integer",
+      "value": 75
+    },
+    {
+      "index_1_based": 106,
+      "type": "integer",
+      "value": 14
+    },
+    {
+      "index_1_based": 107,
+      "type": "integer",
+      "value": 70
+    },
+    {
+      "index_1_based": 108,
+      "type": "string-bytes",
+      "base64": "Pmk4",
+      "hex": "3e6938",
+      "utf8": ">i8"
+    },
+    {
+      "index_1_based": 109,
+      "type": "integer",
+      "value": 9
+    },
+    {
+      "index_1_based": 110,
+      "type": "integer",
+      "value": 23
+    },
+    {
+      "index_1_based": 111,
+      "type": "integer",
+      "value": 48
+    },
+    {
+      "index_1_based": 112,
+      "type": "integer",
+      "value": 88
+    },
+    {
+      "index_1_based": 113,
+      "type": "integer",
+      "value": 3
+    },
+    {
+      "index_1_based": 114,
+      "type": "integer",
+      "value": 11
+    },
+    {
+      "index_1_based": 115,
+      "type": "integer",
+      "value": 42
+    },
+    {
+      "index_1_based": 116,
+      "type": "integer",
+      "value": 46
+    },
+    {
+      "index_1_based": 117,
+      "type": "integer",
+      "value": 16
+    },
+    {
+      "index_1_based": 118,
+      "type": "integer",
+      "value": 4
+    },
+    {
+      "index_1_based": 119,
+      "type": "integer",
+      "value": 55
+    },
+    {
+      "index_1_based": 120,
+      "type": "integer",
+      "value": 25
+    },
+    {
+      "index_1_based": 121,
+      "type": "integer",
+      "value": 14
+    },
+    {
+      "index_1_based": 122,
+      "type": "integer",
+      "value": 8
+    },
+    {
+      "index_1_based": 123,
+      "type": "integer",
+      "value": 3
+    },
+    {
+      "index_1_based": 124,
+      "type": "integer",
+      "value": 45
+    },
+    {
+      "index_1_based": 125,
+      "type": "integer",
+      "value": 17
+    },
+    {
+      "index_1_based": 126,
+      "type": "integer",
+      "value": 35
+    },
+    {
+      "index_1_based": 127,
+      "type": "integer",
+      "value": 82
+    },
+    {
+      "index_1_based": 128,
+      "type": "integer",
+      "value": 65
+    },
+    {
+      "index_1_based": 129,
+      "type": "integer",
+      "value": 2427
+    },
+    {
+      "index_1_based": 130,
+      "type": "integer",
+      "value": 20419
+    },
+    {
+      "index_1_based": 131,
+      "type": "integer",
+      "value": 216
+    },
+    {
+      "index_1_based": 132,
+      "type": "integer",
+      "value": 8243
+    },
+    {
+      "index_1_based": 133,
+      "type": "integer",
+      "value": 138339340
+    },
+    {
+      "index_1_based": 134,
+      "type": "integer",
+      "value": 289
+    },
+    {
+      "index_1_based": 135,
+      "type": "string-bytes",
+      "base64": "IA==",
+      "hex": "20",
+      "utf8": " "
+    },
+    {
+      "index_1_based": 136,
+      "type": "integer",
+      "value": 18375
+    },
+    {
+      "index_1_based": 137,
+      "type": "string-bytes",
+      "base64": "qQ==",
+      "hex": "a9"
+    },
+    {
+      "index_1_based": 138,
+      "type": "string-bytes",
+      "base64": "PjQ=",
+      "hex": "3e34",
+      "utf8": ">4"
+    },
+    {
+      "index_1_based": 139,
+      "type": "integer",
+      "value": 50
+    },
+    {
+      "index_1_based": 140,
+      "type": "integer",
+      "value": 414
+    },
+    {
+      "index_1_based": 141,
+      "type": "string-bytes",
+      "base64": "Pjw9STcgbD48",
+      "hex": "3e3c3d4937206c3e3c",
+      "utf8": "><=I7 l><"
+    },
+    {
+      "index_1_based": 142,
+      "type": "integer",
+      "value": 375
+    },
+    {
+      "index_1_based": 143,
+      "type": "string-bytes",
+      "base64": "gdqQ",
+      "hex": "81da90"
+    },
+    {
+      "index_1_based": 144,
+      "type": "integer",
+      "value": 139
+    },
+    {
+      "index_1_based": 145,
+      "type": "string-bytes",
+      "base64": "mwAAAAAAAAA=",
+      "hex": "9b00000000000000"
+    },
+    {
+      "index_1_based": 146,
+      "type": "integer",
+      "value": 224
+    },
+    {
+      "index_1_based": 147,
+      "type": "integer",
+      "value": 60736
+    },
+    {
+      "index_1_based": 148,
+      "type": "integer",
+      "value": -14550
+    },
+    {
+      "index_1_based": 149,
+      "type": "string-bytes",
+      "base64": "0jyB7Q==",
+      "hex": "d23c81ed"
+    },
+    {
+      "index_1_based": 150,
+      "type": "integer",
+      "value": 22756
+    },
+    {
+      "index_1_based": 151,
+      "type": "number",
+      "value": -4294821438.0
+    },
+    {
+      "index_1_based": 152,
+      "type": "integer",
+      "value": 580
+    },
+    {
+      "index_1_based": 153,
+      "type": "integer",
+      "value": 188
+    },
+    {
+      "index_1_based": 154,
+      "type": "integer",
+      "value": 192
+    },
+    {
+      "index_1_based": 155,
+      "type": "integer",
+      "value": 10973
+    },
+    {
+      "index_1_based": 156,
+      "type": "string-bytes",
+      "base64": "ID14Pj49",
+      "hex": "203d783e3e3d",
+      "utf8": " =x>>="
+    },
+    {
+      "index_1_based": 157,
+      "type": "integer",
+      "value": 237
+    },
+    {
+      "index_1_based": 158,
+      "type": "integer",
+      "value": 5374
+    },
+    {
+      "index_1_based": 159,
+      "type": "integer",
+      "value": 256
+    },
+    {
+      "index_1_based": 160,
+      "type": "integer",
+      "value": 5046
+    },
+    {
+      "index_1_based": 161,
+      "type": "integer",
+      "value": -93309150
+    },
+    {
+      "index_1_based": 162,
+      "type": "string-bytes",
+      "base64": "Ym9vbGVhbg==",
+      "hex": "626f6f6c65616e",
+      "utf8": "boolean"
+    },
+    {
+      "index_1_based": 163,
+      "type": "integer",
+      "value": 230
+    },
+    {
+      "index_1_based": 164,
+      "type": "integer",
+      "value": 167
+    },
+    {
+      "index_1_based": 165,
+      "type": "string-bytes",
+      "base64": "aj5oPj5IPT09aD08PQ==",
+      "hex": "6a3e683e3e483d3d3d683d3c3d",
+      "utf8": "j>h>>H===h=<="
+    },
+    {
+      "index_1_based": 166,
+      "type": "integer",
+      "value": 345
+    },
+    {
+      "index_1_based": 167,
+      "type": "integer",
+      "value": 22740
+    },
+    {
+      "index_1_based": 168,
+      "type": "integer",
+      "value": 26991
+    },
+    {
+      "index_1_based": 169,
+      "type": "integer",
+      "value": -16446
+    },
+    {
+      "index_1_based": 170,
+      "type": "integer",
+      "value": 473
+    },
+    {
+      "index_1_based": 171,
+      "type": "string-bytes",
+      "base64": "dW5wYWNr",
+      "hex": "756e7061636b",
+      "utf8": "unpack"
+    },
+    {
+      "index_1_based": 172,
+      "type": "integer",
+      "value": -5387
+    },
+    {
+      "index_1_based": 173,
+      "type": "integer",
+      "value": 77
+    },
+    {
+      "index_1_based": 174,
+      "type": "integer",
+      "value": 342
+    },
+    {
+      "index_1_based": 175,
+      "type": "string-bytes",
+      "base64": "Y3VycmVudGxpbmU=",
+      "hex": "63757272656e746c696e65",
+      "utf8": "currentline"
+    },
+    {
+      "index_1_based": 176,
+      "type": "integer",
+      "value": 208
+    },
+    {
+      "index_1_based": 177,
+      "type": "integer",
+      "value": 3773592796
+    },
+    {
+      "index_1_based": 178,
+      "type": "integer",
+      "value": 418
+    },
+    {
+      "index_1_based": 179,
+      "type": "integer",
+      "value": 15711
+    },
+    {
+      "index_1_based": 180,
+      "type": "integer",
+      "value": 348
+    },
+    {
+      "index_1_based": 181,
+      "type": "integer",
+      "value": 437
+    },
+    {
+      "index_1_based": 182,
+      "type": "integer",
+      "value": 130
+    },
+    {
+      "index_1_based": 183,
+      "type": "integer",
+      "value": 427
+    },
+    {
+      "index_1_based": 184,
+      "type": "integer",
+      "value": 57
+    },
+    {
+      "index_1_based": 185,
+      "type": "integer",
+      "value": 287
+    },
+    {
+      "index_1_based": 186,
+      "type": "integer",
+      "value": 69
+    },
+    {
+      "index_1_based": 187,
+      "type": "string-bytes",
+      "base64": "VGhlIGRlYnVnIGxpYnJhcnkgaXMgcmVxdWlyZWQgb24gTHVhdSBwbGF0Zm9ybXMuIFBsZWFzZSBvcGVuIGEgc3VwcG9ydCB0aWNrZXQu",
+      "hex": "546865206465627567206c696272617279206973207265717569726564206f6e204c75617520706c6174666f726d732e20506c65617365206f70656e206120737570706f7274207469636b65742e",
+      "utf8": "The debug library is required on Luau platforms. Please open a support ticket."
+    },
+    {
+      "index_1_based": 188,
+      "type": "integer",
+      "value": 435
+    },
+    {
+      "index_1_based": 189,
+      "type": "string-bytes",
+      "base64": "Pj0gajw8Pjw=",
+      "hex": "3e3d206a3c3c3e3c",
+      "utf8": ">= j<<><"
+    },
+    {
+      "index_1_based": 190,
+      "type": "integer",
+      "value": 11711
+    },
+    {
+      "index_1_based": 191,
+      "type": "integer",
+      "value": 13020
+    },
+    {
+      "index_1_based": 192,
+      "type": "string-bytes",
+      "base64": "J3NldGZlbnYnIGNhbm5vdCBjaGFuZ2UgZW52aXJvbm1lbnQgb2YgZ2l2ZW4gb2JqZWN0",
+      "hex": "2773657466656e76272063616e6e6f74206368616e676520656e7669726f6e6d656e74206f6620676976656e206f626a656374",
+      "utf8": "'setfenv' cannot change environment of given object"
+    },
+    {
+      "index_1_based": 193,
+      "type": "string-bytes",
+      "base64": "4w==",
+      "hex": "e3"
+    },
+    {
+      "index_1_based": 194,
+      "type": "integer",
+      "value": 20270
+    },
+    {
+      "index_1_based": 195,
+      "type": "integer",
+      "value": 25619
+    },
+    {
+      "index_1_based": 196,
+      "type": "integer",
+      "value": 3048325014
+    },
+    {
+      "index_1_based": 197,
+      "type": "string-bytes",
+      "base64": "amY+PA==",
+      "hex": "6a663e3c",
+      "utf8": "jf><"
+    },
+    {
+      "index_1_based": 198,
+      "type": "integer",
+      "value": 287
+    },
+    {
+      "index_1_based": 199,
+      "type": "integer",
+      "value": 173
+    },
+    {
+      "index_1_based": 200,
+      "type": "integer",
+      "value": 130
+    },
+    {
+      "index_1_based": 201,
+      "type": "integer",
+      "value": 27293
+    },
+    {
+      "index_1_based": 202,
+      "type": "string-bytes",
+      "base64": "dG9zdHJpbmc=",
+      "hex": "746f737472696e67",
+      "utf8": "tostring"
+    },
+    {
+      "index_1_based": 203,
+      "type": "integer",
+      "value": -31242
+    },
+    {
+      "index_1_based": 204,
+      "type": "integer",
+      "value": 8211
+    },
+    {
+      "index_1_based": 205,
+      "type": "integer",
+      "value": 157
+    },
+    {
+      "index_1_based": 206,
+      "type": "integer",
+      "value": -5847
+    },
+    {
+      "index_1_based": 207,
+      "type": "integer",
+      "value": 215
+    },
+    {
+      "index_1_based": 208,
+      "type": "integer",
+      "value": 65
+    },
+    {
+      "index_1_based": 209,
+      "type": "integer",
+      "value": 143
+    },
+    {
+      "index_1_based": 210,
+      "type": "integer",
+      "value": 389
+    },
+    {
+      "index_1_based": 211,
+      "type": "integer",
+      "value": 28737
+    },
+    {
+      "index_1_based": 212,
+      "type": "integer",
+      "value": 162
+    },
+    {
+      "index_1_based": 213,
+      "type": "integer",
+      "value": 256
+    },
+    {
+      "index_1_based": 214,
+      "type": "integer",
+      "value": 165
+    },
+    {
+      "index_1_based": 215,
+      "type": "string-bytes",
+      "base64": "c3Vi",
+      "hex": "737562",
+      "utf8": "sub"
+    },
+    {
+      "index_1_based": 216,
+      "type": "integer",
+      "value": 87
+    },
+    {
+      "index_1_based": 217,
+      "type": "integer",
+      "value": 309
+    },
+    {
+      "index_1_based": 218,
+      "type": "integer",
+      "value": 319
+    },
+    {
+      "index_1_based": 219,
+      "type": "integer",
+      "value": 171
+    },
+    {
+      "index_1_based": 220,
+      "type": "integer",
+      "value": 5963
+    },
+    {
+      "index_1_based": 221,
+      "type": "integer",
+      "value": 121
+    },
+    {
+      "index_1_based": 222,
+      "type": "integer",
+      "value": 396
+    },
+    {
+      "index_1_based": 223,
+      "type": "integer",
+      "value": 288
+    },
+    {
+      "index_1_based": 224,
+      "type": "integer",
+      "value": 20629
+    },
+    {
+      "index_1_based": 225,
+      "type": "string-bytes",
+      "base64": "FwAAAAAAAAA=",
+      "hex": "1700000000000000",
+      "utf8": "\u0017\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+    },
+    {
+      "index_1_based": 226,
+      "type": "integer",
+      "value": -343
+    },
+    {
+      "index_1_based": 227,
+      "type": "integer",
+      "value": 124
+    },
+    {
+      "index_1_based": 228,
+      "type": "integer",
+      "value": 128
+    },
+    {
+      "index_1_based": 229,
+      "type": "integer",
+      "value": -9244
+    },
+    {
+      "index_1_based": 230,
+      "type": "integer",
+      "value": 231
+    },
+    {
+      "index_1_based": 231,
+      "type": "integer",
+      "value": 393
+    },
+    {
+      "index_1_based": 232,
+      "type": "string-bytes",
+      "base64": "IDxoPnggPTwg",
+      "hex": "203c683e78203d3c20",
+      "utf8": " <h>x =< "
+    },
+    {
+      "index_1_based": 233,
+      "type": "integer",
+      "value": 6094
+    },
+    {
+      "index_1_based": 234,
+      "type": "integer",
+      "value": 683
+    },
+    {
+      "index_1_based": 235,
+      "type": "integer",
+      "value": 232
+    },
+    {
+      "index_1_based": 236,
+      "type": "integer",
+      "value": 118
+    },
+    {
+      "index_1_based": 237,
+      "type": "integer",
+      "value": 298
+    },
+    {
+      "index_1_based": 238,
+      "type": "integer",
+      "value": 246
+    },
+    {
+      "index_1_based": 239,
+      "type": "integer",
+      "value": 115
+    },
+    {
+      "index_1_based": 240,
+      "type": "integer",
+      "value": -27041
+    },
+    {
+      "index_1_based": 241,
+      "type": "integer",
+      "value": 122
+    },
+    {
+      "index_1_based": 242,
+      "type": "string-bytes",
+      "base64": "PTxs",
+      "hex": "3d3c6c",
+      "utf8": "=<l"
+    },
+    {
+      "index_1_based": 243,
+      "type": "integer",
+      "value": -32187
+    },
+    {
+      "index_1_based": 244,
+      "type": "integer",
+      "value": 184
+    },
+    {
+      "index_1_based": 245,
+      "type": "integer",
+      "value": -26017
+    },
+    {
+      "index_1_based": 246,
+      "type": "integer",
+      "value": 196
+    },
+    {
+      "index_1_based": 247,
+      "type": "integer",
+      "value": 194
+    },
+    {
+      "index_1_based": 248,
+      "type": "integer",
+      "value": 30360
+    },
+    {
+      "index_1_based": 249,
+      "type": "string-bytes",
+      "base64": "AAAAAAAAAbE=",
+      "hex": "00000000000001b1"
+    },
+    {
+      "index_1_based": 250,
+      "type": "string-bytes",
+      "base64": "ouRdZA==",
+      "hex": "a2e45d64"
+    },
+    {
+      "index_1_based": 251,
+      "type": "integer",
+      "value": 61
+    },
+    {
+      "index_1_based": 252,
+      "type": "string-bytes",
+      "base64": "Pjx4PHg+",
+      "hex": "3e3c783c783e",
+      "utf8": "><x<x>"
+    },
+    {
+      "index_1_based": 253,
+      "type": "integer",
+      "value": 27701
+    },
+    {
+      "index_1_based": 254,
+      "type": "integer",
+      "value": 198
+    },
+    {
+      "index_1_based": 255,
+      "type": "integer",
+      "value": 26
+    },
+    {
+      "index_1_based": 256,
+      "type": "string-bytes",
+      "base64": "ZDxoPkw9ID0gbD49",
+      "hex": "643c683e4c3d203d206c3e3d",
+      "utf8": "d<h>L= = l>="
+    },
+    {
+      "index_1_based": 257,
+      "type": "integer",
+      "value": 123
+    },
+    {
+      "index_1_based": 258,
+      "type": "integer",
+      "value": 9165
+    },
+    {
+      "index_1_based": 259,
+      "type": "string-bytes",
+      "base64": "PT49aEwgPVQ+PTxiPGI+IA==",
+      "hex": "3d3e3d684c203d543e3d3c623c623e20",
+      "utf8": "=>=hL =T>=<b<b> "
+    },
+    {
+      "index_1_based": 260,
+      "type": "integer",
+      "value": 2047
+    },
+    {
+      "index_1_based": 261,
+      "type": "integer",
+      "value": 186
+    },
+    {
+      "index_1_based": 262,
+      "type": "integer",
+      "value": 15
+    },
+    {
+      "index_1_based": 263,
+      "type": "integer",
+      "value": -17772
+    },
+    {
+      "index_1_based": 264,
+      "type": "string-bytes",
+      "base64": "AAAAAAAAAA4=",
+      "hex": "000000000000000e",
+      "utf8": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u000e"
+    },
+    {
+      "index_1_based": 265,
+      "type": "string-bytes",
+      "base64": "5B4=",
+      "hex": "e41e"
+    },
+    {
+      "index_1_based": 266,
+      "type": "string-bytes",
+      "base64": "MLX6",
+      "hex": "30b5fa"
+    },
+    {
+      "index_1_based": 267,
+      "type": "integer",
+      "value": 374
+    },
+    {
+      "index_1_based": 268,
+      "type": "integer",
+      "value": 149
+    },
+    {
+      "index_1_based": 269,
+      "type": "integer",
+      "value": 213
+    },
+    {
+      "index_1_based": 270,
+      "type": "integer",
+      "value": -7142
+    },
+    {
+      "index_1_based": 271,
+      "type": "integer",
+      "value": 96
+    },
+    {
+      "index_1_based": 272,
+      "type": "integer",
+      "value": 105535976
+    },
+    {
+      "index_1_based": 273,
+      "type": "string-bytes",
+      "base64": "xTw=",
+      "hex": "c53c"
+    },
+    {
+      "index_1_based": 274,
+      "type": "integer",
+      "value": 38
+    },
+    {
+      "index_1_based": 275,
+      "type": "integer",
+      "value": -20620
+    },
+    {
+      "index_1_based": 276,
+      "type": "integer",
+      "value": 172
+    },
+    {
+      "index_1_based": 277,
+      "type": "integer",
+      "value": 496
+    },
+    {
+      "index_1_based": 278,
+      "type": "integer",
+      "value": 377
+    },
+    {
+      "index_1_based": 279,
+      "type": "integer",
+      "value": 34654
+    },
+    {
+      "index_1_based": 280,
+      "type": "integer",
+      "value": -12020
+    },
+    {
+      "index_1_based": 281,
+      "type": "integer",
+      "value": 150
+    },
+    {
+      "index_1_based": 282,
+      "type": "string-bytes",
+      "base64": "eHBjYWxs",
+      "hex": "787063616c6c",
+      "utf8": "xpcall"
+    },
+    {
+      "index_1_based": 283,
+      "type": "integer",
+      "value": 426
+    },
+    {
+      "index_1_based": 284,
+      "type": "integer",
+      "value": 281
+    },
+    {
+      "index_1_based": 285,
+      "type": "integer",
+      "value": 396
+    },
+    {
+      "index_1_based": 286,
+      "type": "string-bytes",
+      "base64": "cnVubmluZw==",
+      "hex": "72756e6e696e67",
+      "utf8": "running"
+    },
+    {
+      "index_1_based": 287,
+      "type": "integer",
+      "value": 47
+    },
+    {
+      "index_1_based": 288,
+      "type": "integer",
+      "value": 436
+    },
+    {
+      "index_1_based": 289,
+      "type": "string-bytes",
+      "base64": "zhwV",
+      "hex": "ce1c15"
+    },
+    {
+      "index_1_based": 290,
+      "type": "integer",
+      "value": 74
+    },
+    {
+      "index_1_based": 291,
+      "type": "string-bytes",
+      "base64": "aW5zZXJ0",
+      "hex": "696e73657274",
+      "utf8": "insert"
+    },
+    {
+      "index_1_based": 292,
+      "type": "string-bytes",
+      "base64": "IDwgIEwgPg==",
+      "hex": "203c20204c203e",
+      "utf8": " <  L >"
+    },
+    {
+      "index_1_based": 293,
+      "type": "integer",
+      "value": 24842
+    },
+    {
+      "index_1_based": 294,
+      "type": "integer",
+      "value": 191
+    },
+    {
+      "index_1_based": 295,
+      "type": "integer",
+      "value": 365
+    },
+    {
+      "index_1_based": 296,
+      "type": "string-bytes",
+      "base64": "QAEAAAAAAAA=",
+      "hex": "4001000000000000",
+      "utf8": "@\u0001\u0000\u0000\u0000\u0000\u0000\u0000"
+    },
+    {
+      "index_1_based": 297,
+      "type": "integer",
+      "value": 80
+    },
+    {
+      "index_1_based": 298,
+      "type": "integer",
+      "value": 68
+    },
+    {
+      "index_1_based": 299,
+      "type": "integer",
+      "value": 70
+    },
+    {
+      "index_1_based": 300,
+      "type": "integer",
+      "value": 188
+    },
+    {
+      "index_1_based": 301,
+      "type": "integer",
+      "value": 195
+    },
+    {
+      "index_1_based": 302,
+      "type": "integer",
+      "value": 134
+    },
+    {
+      "index_1_based": 303,
+      "type": "integer",
+      "value": 11613
+    },
+    {
+      "index_1_based": 304,
+      "type": "string-bytes",
+      "base64": "dAEAAAAAAAA=",
+      "hex": "7401000000000000",
+      "utf8": "t\u0001\u0000\u0000\u0000\u0000\u0000\u0000"
+    },
+    {
+      "index_1_based": 305,
+      "type": "integer",
+      "value": 4207
+    },
+    {
+      "index_1_based": 306,
+      "type": "integer",
+      "value": 349
+    },
+    {
+      "index_1_based": 307,
+      "type": "integer",
+      "value": -20415
+    },
+    {
+      "index_1_based": 308,
+      "type": "integer",
+      "value": -13644
+    },
+    {
+      "index_1_based": 309,
+      "type": "integer",
+      "value": 262
+    },
+    {
+      "index_1_based": 310,
+      "type": "integer",
+      "value": 108
+    },
+    {
+      "index_1_based": 311,
+      "type": "integer",
+      "value": 135
+    },
+    {
+      "index_1_based": 312,
+      "type": "string-bytes",
+      "base64": "mg==",
+      "hex": "9a"
+    },
+    {
+      "index_1_based": 313,
+      "type": "integer",
+      "value": 44098
+    },
+    {
+      "index_1_based": 314,
+      "type": "integer",
+      "value": 105
+    },
+    {
+      "index_1_based": 315,
+      "type": "integer",
+      "value": -10343
+    },
+    {
+      "index_1_based": 316,
+      "type": "integer",
+      "value": 232
+    },
+    {
+      "index_1_based": 317,
+      "type": "integer",
+      "value": 142
+    },
+    {
+      "index_1_based": 318,
+      "type": "string-bytes",
+      "base64": "aXN5aWVsZGFibGU=",
+      "hex": "69737969656c6461626c65",
+      "utf8": "isyieldable"
+    },
+    {
+      "index_1_based": 319,
+      "type": "integer",
+      "value": 465711797
+    },
+    {
+      "index_1_based": 320,
+      "type": "integer",
+      "value": 230
+    },
+    {
+      "index_1_based": 321,
+      "type": "integer",
+      "value": -26682
+    },
+    {
+      "index_1_based": 322,
+      "type": "integer",
+      "value": 162
+    },
+    {
+      "index_1_based": 323,
+      "type": "integer",
+      "value": 159
+    },
+    {
+      "index_1_based": 324,
+      "type": "integer",
+      "value": 153
+    },
+    {
+      "index_1_based": 325,
+      "type": "integer",
+      "value": 156
+    },
+    {
+      "index_1_based": 326,
+      "type": "integer",
+      "value": 3219723940
+    },
+    {
+      "index_1_based": 327,
+      "type": "string-bytes",
+      "base64": "Bg==",
+      "hex": "06",
+      "utf8": "\u0006"
+    },
+    {
+      "index_1_based": 328,
+      "type": "integer",
+      "value": 4084
+    },
+    {
+      "index_1_based": 329,
+      "type": "number",
+      "value": -4285143524.0
+    },
+    {
+      "index_1_based": 330,
+      "type": "integer",
+      "value": -29054
+    },
+    {
+      "index_1_based": 331,
+      "type": "integer",
+      "value": 3833779318
+    },
+    {
+      "index_1_based": 332,
+      "type": "integer",
+      "value": 464
+    },
+    {
+      "index_1_based": 333,
+      "type": "integer",
+      "value": 74
+    },
+    {
+      "index_1_based": 334,
+      "type": "integer",
+      "value": 8656
+    },
+    {
+      "index_1_based": 335,
+      "type": "integer",
+      "value": -7116
+    },
+    {
+      "index_1_based": 336,
+      "type": "integer",
+      "value": 668
+    },
+    {
+      "index_1_based": 337,
+      "type": "integer",
+      "value": 28309
+    },
+    {
+      "index_1_based": 338,
+      "type": "integer",
+      "value": 261
+    },
+    {
+      "index_1_based": 339,
+      "type": "integer",
+      "value": 257
+    },
+    {
+      "index_1_based": 340,
+      "type": "integer",
+      "value": 387
+    },
+    {
+      "index_1_based": 341,
+      "type": "integer",
+      "value": -4155
+    },
+    {
+      "index_1_based": 342,
+      "type": "integer",
+      "value": 235
+    },
+    {
+      "index_1_based": 343,
+      "type": "integer",
+      "value": 438
+    },
+    {
+      "index_1_based": 344,
+      "type": "integer",
+      "value": 100
+    },
+    {
+      "index_1_based": 345,
+      "type": "integer",
+      "value": -3388
+    },
+    {
+      "index_1_based": 346,
+      "type": "integer",
+      "value": 371
+    },
+    {
+      "index_1_based": 347,
+      "type": "number",
+      "value": -219.0
+    },
+    {
+      "index_1_based": 348,
+      "type": "integer",
+      "value": -2636
+    },
+    {
+      "index_1_based": 349,
+      "type": "integer",
+      "value": -21755
+    },
+    {
+      "index_1_based": 350,
+      "type": "integer",
+      "value": 28210
+    },
+    {
+      "index_1_based": 351,
+      "type": "integer",
+      "value": 63
+    },
+    {
+      "index_1_based": 352,
+      "type": "integer",
+      "value": 33
+    },
+    {
+      "index_1_based": 353,
+      "type": "integer",
+      "value": 113
+    },
+    {
+      "index_1_based": 354,
+      "type": "integer",
+      "value": 144
+    },
+    {
+      "index_1_based": 355,
+      "type": "string-bytes",
+      "base64": "BwEAAAAAAAA=",
+      "hex": "0701000000000000",
+      "utf8": "\u0007\u0001\u0000\u0000\u0000\u0000\u0000\u0000"
+    },
+    {
+      "index_1_based": 356,
+      "type": "integer",
+      "value": -27045
+    },
+    {
+      "index_1_based": 357,
+      "type": "integer",
+      "value": 18911
+    },
+    {
+      "index_1_based": 358,
+      "type": "integer",
+      "value": 27272
+    },
+    {
+      "index_1_based": 359,
+      "type": "integer",
+      "value": -2147463346
+    },
+    {
+      "index_1_based": 360,
+      "type": "string-bytes",
+      "base64": "cmF3Z2V0",
+      "hex": "726177676574",
+      "utf8": "rawget"
+    },
+    {
+      "index_1_based": 361,
+      "type": "integer",
+      "value": 5875
+    },
+    {
+      "index_1_based": 362,
+      "type": "integer",
+      "value": 82
+    },
+    {
+      "index_1_based": 363,
+      "type": "integer",
+      "value": 293
+    },
+    {
+      "index_1_based": 364,
+      "type": "integer",
+      "value": 124
+    },
+    {
+      "index_1_based": 365,
+      "type": "integer",
+      "value": 173
+    },
+    {
+      "index_1_based": 366,
+      "type": "integer",
+      "value": 147
+    },
+    {
+      "index_1_based": 367,
+      "type": "string-bytes",
+      "base64": "PSA9YzEyMzw+aj48aTUg",
+      "hex": "3d203d633132333c3e6a3e3c693520",
+      "utf8": "= =c123<>j><i5 "
+    },
+    {
+      "index_1_based": 368,
+      "type": "integer",
+      "value": 29809
+    },
+    {
+      "index_1_based": 369,
+      "type": "integer",
+      "value": -1610602395
+    },
+    {
+      "index_1_based": 370,
+      "type": "integer",
+      "value": 3936362634
+    },
+    {
+      "index_1_based": 371,
+      "type": "integer",
+      "value": 176
+    },
+    {
+      "index_1_based": 372,
+      "type": "integer",
+      "value": 246
+    },
+    {
+      "index_1_based": 373,
+      "type": "integer",
+      "value": 103
+    },
+    {
+      "index_1_based": 374,
+      "type": "integer",
+      "value": 11107
+    },
+    {
+      "index_1_based": 375,
+      "type": "integer",
+      "value": 441
+    },
+    {
+      "index_1_based": 376,
+      "type": "integer",
+      "value": -19428
+    },
+    {
+      "index_1_based": 377,
+      "type": "integer",
+      "value": 65209
+    },
+    {
+      "index_1_based": 378,
+      "type": "integer",
+      "value": 2026293925
+    },
+    {
+      "index_1_based": 379,
+      "type": "integer",
+      "value": -4185
+    },
+    {
+      "index_1_based": 380,
+      "type": "integer",
+      "value": 504
+    },
+    {
+      "index_1_based": 381,
+      "type": "integer",
+      "value": 20402
+    },
+    {
+      "index_1_based": 382,
+      "type": "number",
+      "value": 4294967296.0
+    },
+    {
+      "index_1_based": 383,
+      "type": "integer",
+      "value": 221
+    },
+    {
+      "index_1_based": 384,
+      "type": "string-bytes",
+      "base64": "cjA=",
+      "hex": "7230",
+      "utf8": "r0"
+    },
+    {
+      "index_1_based": 385,
+      "type": "integer",
+      "value": 487
+    },
+    {
+      "index_1_based": 386,
+      "type": "integer",
+      "value": 165
+    },
+    {
+      "index_1_based": 387,
+      "type": "integer",
+      "value": -6734
+    },
+    {
+      "index_1_based": 388,
+      "type": "integer",
+      "value": -4443
+    },
+    {
+      "index_1_based": 389,
+      "type": "integer",
+      "value": -27882
+    },
+    {
+      "index_1_based": 390,
+      "type": "integer",
+      "value": 178
+    },
+    {
+      "index_1_based": 391,
+      "type": "integer",
+      "value": 168
+    },
+    {
+      "index_1_based": 392,
+      "type": "integer",
+      "value": 251
+    },
+    {
+      "index_1_based": 393,
+      "type": "integer",
+      "value": -15973
+    },
+    {
+      "index_1_based": 394,
+      "type": "integer",
+      "value": -8889
+    },
+    {
+      "index_1_based": 395,
+      "type": "integer",
+      "value": 64100
+    },
+    {
+      "index_1_based": 396,
+      "type": "string-bytes",
+      "base64": "AAAAAAAAAZ0=",
+      "hex": "000000000000019d"
+    },
+    {
+      "index_1_based": 397,
+      "type": "string-bytes",
+      "base64": "Lw==",
+      "hex": "2f",
+      "utf8": "/"
+    },
+    {
+      "index_1_based": 398,
+      "type": "integer",
+      "value": 209
+    },
+    {
+      "index_1_based": 399,
+      "type": "integer",
+      "value": 114
+    },
+    {
+      "index_1_based": 400,
+      "type": "string-bytes",
+      "base64": "c2VsZWN0",
+      "hex": "73656c656374",
+      "utf8": "select"
+    },
+    {
+      "index_1_based": 401,
+      "type": "string-bytes",
+      "base64": "ZD5kID1KPngg",
+      "hex": "643e64203d4a3e7820",
+      "utf8": "d>d =J>x "
+    },
+    {
+      "index_1_based": 402,
+      "type": "integer",
+      "value": 169
+    },
+    {
+      "index_1_based": 403,
+      "type": "integer",
+      "value": -8031
+    },
+    {
+      "index_1_based": 404,
+      "type": "integer",
+      "value": 207
+    },
+    {
+      "index_1_based": 405,
+      "type": "integer",
+      "value": 193
+    },
+    {
+      "index_1_based": 406,
+      "type": "integer",
+      "value": 83
+    },
+    {
+      "index_1_based": 407,
+      "type": "integer",
+      "value": -43423
+    },
+    {
+      "index_1_based": 408,
+      "type": "integer",
+      "value": 26350
+    },
+    {
+      "index_1_based": 409,
+      "type": "string-bytes",
+      "base64": "IEpJZkogPA==",
+      "hex": "204a49664a203c",
+      "utf8": " JIfJ <"
+    },
+    {
+      "index_1_based": 410,
+      "type": "integer",
+      "value": 52
+    },
+    {
+      "index_1_based": 411,
+      "type": "string-bytes",
+      "base64": "aT8=",
+      "hex": "693f",
+      "utf8": "i?"
+    },
+    {
+      "index_1_based": 412,
+      "type": "integer",
+      "value": 14321
+    },
+    {
+      "index_1_based": 413,
+      "type": "integer",
+      "value": 19
+    },
+    {
+      "index_1_based": 414,
+      "type": "integer",
+      "value": 1730294962
+    },
+    {
+      "index_1_based": 415,
+      "type": "string-bytes",
+      "base64": "aXN2YXJhcmc=",
+      "hex": "6973766172617267",
+      "utf8": "isvararg"
+    },
+    {
+      "index_1_based": 416,
+      "type": "string-bytes",
+      "base64": "AAAAAAAAAHw=",
+      "hex": "000000000000007c",
+      "utf8": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000|"
+    },
+    {
+      "index_1_based": 417,
+      "type": "integer",
+      "value": 169
+    },
+    {
+      "index_1_based": 418,
+      "type": "integer",
+      "value": -27734
+    },
+    {
+      "index_1_based": 419,
+      "type": "integer",
+      "value": 197
+    },
+    {
+      "index_1_based": 420,
+      "type": "string-bytes",
+      "base64": "2AEAAAAAAAA=",
+      "hex": "d801000000000000"
+    },
+    {
+      "index_1_based": 421,
+      "type": "integer",
+      "value": 338
+    },
+    {
+      "index_1_based": 422,
+      "type": "string-bytes",
+      "base64": "Y0xCSU9RTFM=",
+      "hex": "634c42494f514c53",
+      "utf8": "cLBIOQLS"
+    },
+    {
+      "index_1_based": 423,
+      "type": "integer",
+      "value": 181
+    },
+    {
+      "index_1_based": 424,
+      "type": "integer",
+      "value": 63330
+    },
+    {
+      "index_1_based": 425,
+      "type": "string-bytes",
+      "base64": "IC0tW1slc11dIHJldHVybiBzZXRmZW52KGZ1bmN0aW9uKC4uLikgcmV0dXJuICVzKC4uLikgZW5kLCBzZXRtZXRhdGFibGUoeyBbIiVzIl0gPSAuLi4gfSwgeyBfX2luZGV4ID0gZ2V0ZmVudigoLi4uKSkgfSkpIA==",
+      "hex": "202d2d5b5b25735d5d2072657475726e2073657466656e762866756e6374696f6e282e2e2e292072657475726e202573282e2e2e2920656e642c207365746d6574617461626c65287b205b222573225d203d202e2e2e207d2c207b205f5f696e646578203d2067657466656e7628282e2e2e2929207d292920",
+      "utf8": " --[[%s]] return setfenv(function(...) return %s(...) end, setmetatable({ [\"%s\"] = ... }, { __index = getfenv((...)) })) "
+    },
+    {
+      "index_1_based": 426,
+      "type": "integer",
+      "value": 65536
+    },
+    {
+      "index_1_based": 427,
+      "type": "string-bytes",
+      "base64": "Z2V0ZmVudg==",
+      "hex": "67657466656e76",
+      "utf8": "getfenv"
+    },
+    {
+      "index_1_based": 428,
+      "type": "integer",
+      "value": -3856
+    },
+    {
+      "index_1_based": 429,
+      "type": "integer",
+      "value": 335
+    },
+    {
+      "index_1_based": 430,
+      "type": "integer",
+      "value": 501
+    },
+    {
+      "index_1_based": 431,
+      "type": "integer",
+      "value": 1144890246
+    },
+    {
+      "index_1_based": 432,
+      "type": "string-bytes",
+      "base64": "PWg=",
+      "hex": "3d68",
+      "utf8": "=h"
+    },
+    {
+      "index_1_based": 433,
+      "type": "string-bytes",
+      "base64": "IGI9",
+      "hex": "20623d",
+      "utf8": " b="
+    },
+    {
+      "index_1_based": 434,
+      "type": "integer",
+      "value": 1453704464
+    },
+    {
+      "index_1_based": 435,
+      "type": "integer",
+      "value": -4022
+    },
+    {
+      "index_1_based": 436,
+      "type": "string-bytes",
+      "base64": "je4=",
+      "hex": "8dee"
+    },
+    {
+      "index_1_based": 437,
+      "type": "integer",
+      "value": 152
+    },
+    {
+      "index_1_based": 438,
+      "type": "integer",
+      "value": 662
+    },
+    {
+      "index_1_based": 439,
+      "type": "string-bytes",
+      "base64": "cmVw",
+      "hex": "726570",
+      "utf8": "rep"
+    },
+    {
+      "index_1_based": 440,
+      "type": "integer",
+      "value": -22750
+    },
+    {
+      "index_1_based": 441,
+      "type": "integer",
+      "value": 356
+    },
+    {
+      "index_1_based": 442,
+      "type": "integer",
+      "value": 178
+    },
+    {
+      "index_1_based": 443,
+      "type": "integer",
+      "value": -1073723876
+    },
+    {
+      "index_1_based": 444,
+      "type": "integer",
+      "value": -13467
+    },
+    {
+      "index_1_based": 445,
+      "type": "integer",
+      "value": 12087
+    },
+    {
+      "index_1_based": 446,
+      "type": "string-bytes",
+      "base64": "d2hhdA==",
+      "hex": "77686174",
+      "utf8": "what"
+    },
+    {
+      "index_1_based": 447,
+      "type": "integer",
+      "value": 125
+    },
+    {
+      "index_1_based": 448,
+      "type": "integer",
+      "value": 145
+    },
+    {
+      "index_1_based": 449,
+      "type": "integer",
+      "value": 63
+    },
+    {
+      "index_1_based": 450,
+      "type": "string-bytes",
+      "base64": "Z2V0bWV0YXRhYmxl",
+      "hex": "6765746d6574617461626c65",
+      "utf8": "getmetatable"
+    },
+    {
+      "index_1_based": 451,
+      "type": "integer",
+      "value": 72
+    },
+    {
+      "index_1_based": 452,
+      "type": "integer",
+      "value": 7412
+    },
+    {
+      "index_1_based": 453,
+      "type": "integer",
+      "value": 20567
+    },
+    {
+      "index_1_based": 454,
+      "type": "string-bytes",
+      "base64": "AAAAAAAAAWo=",
+      "hex": "000000000000016a",
+      "utf8": "\u0000\u0000\u0000\u0000\u0000\u0000\u0001j"
+    },
+    {
+      "index_1_based": 455,
+      "type": "string-bytes",
+      "base64": "DPW0VQ==",
+      "hex": "0cf5b455"
+    },
+    {
+      "index_1_based": 456,
+      "type": "integer",
+      "value": -14106
+    },
+    {
+      "index_1_based": 457,
+      "type": "string-bytes",
+      "base64": "AAAAAAAAACQ=",
+      "hex": "0000000000000024",
+      "utf8": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000$"
+    },
+    {
+      "index_1_based": 458,
+      "type": "integer",
+      "value": 93
+    },
+    {
+      "index_1_based": 459,
+      "type": "integer",
+      "value": -8024
+    },
+    {
+      "index_1_based": 460,
+      "type": "integer",
+      "value": 8119
+    },
+    {
+      "index_1_based": 461,
+      "type": "integer",
+      "value": -6813
+    },
+    {
+      "index_1_based": 462,
+      "type": "string-bytes",
+      "base64": "cmF3c2V0",
+      "hex": "726177736574",
+      "utf8": "rawset"
+    },
+    {
+      "index_1_based": 463,
+      "type": "string-bytes",
+      "base64": "AAAAAAAAALE=",
+      "hex": "00000000000000b1"
+    },
+    {
+      "index_1_based": 464,
+      "type": "string-bytes",
+      "base64": "fMY=",
+      "hex": "7cc6"
+    },
+    {
+      "index_1_based": 465,
+      "type": "integer",
+      "value": 407
+    },
+    {
+      "index_1_based": 466,
+      "type": "integer",
+      "value": 263
+    },
+    {
+      "index_1_based": 467,
+      "type": "number",
+      "value": -2.0
+    },
+    {
+      "index_1_based": 468,
+      "type": "integer",
+      "value": 2465637401
+    },
+    {
+      "index_1_based": 469,
+      "type": "string-bytes",
+      "base64": "ajw+PGggPCBJPDw=",
+      "hex": "6a3c3e3c68203c20493c3c",
+      "utf8": "j<><h < I<<"
+    },
+    {
+      "index_1_based": 470,
+      "type": "integer",
+      "value": 142
+    },
+    {
+      "index_1_based": 471,
+      "type": "integer",
+      "value": -26553
+    },
+    {
+      "index_1_based": 472,
+      "type": "integer",
+      "value": 29569
+    },
+    {
+      "index_1_based": 473,
+      "type": "integer",
+      "value": 3629
+    },
+    {
+      "index_1_based": 474,
+      "type": "integer",
+      "value": 62495
+    },
+    {
+      "index_1_based": 475,
+      "type": "string-bytes",
+      "base64": "d3JhcA==",
+      "hex": "77726170",
+      "utf8": "wrap"
+    },
+    {
+      "index_1_based": 476,
+      "type": "integer",
+      "value": 69853514
+    },
+    {
+      "index_1_based": 477,
+      "type": "integer",
+      "value": 156
+    },
+    {
+      "index_1_based": 478,
+      "type": "string-bytes",
+      "base64": "bmFtZXdoYXQ=",
+      "hex": "6e616d6577686174",
+      "utf8": "namewhat"
+    },
+    {
+      "index_1_based": 479,
+      "type": "integer",
+      "value": -8102
+    },
+    {
+      "index_1_based": 480,
+      "type": "integer",
+      "value": 222
+    },
+    {
+      "index_1_based": 481,
+      "type": "integer",
+      "value": 137
+    },
+    {
+      "index_1_based": 482,
+      "type": "string-bytes",
+      "base64": "ZXJyb3IgaW4gZXJyb3IgaGFuZGxpbmc=",
+      "hex": "6572726f7220696e206572726f722068616e646c696e67",
+      "utf8": "error in error handling"
+    },
+    {
+      "index_1_based": 483,
+      "type": "integer",
+      "value": 113788170
+    },
+    {
+      "index_1_based": 484,
+      "type": "integer",
+      "value": -15205
+    },
+    {
+      "index_1_based": 485,
+      "type": "integer",
+      "value": 66
+    },
+    {
+      "index_1_based": 486,
+      "type": "integer",
+      "value": 85
+    },
+    {
+      "index_1_based": 487,
+      "type": "integer",
+      "value": 290
+    },
+    {
+      "index_1_based": 488,
+      "type": "string-bytes",
+      "base64": "aj5sPSBpPiAgPG49ID0+",
+      "hex": "6a3e6c3d20693e20203c6e3d203d3e",
+      "utf8": "j>l= i>  <n= =>"
+    },
+    {
+      "index_1_based": 489,
+      "type": "integer",
+      "value": 35
+    },
+    {
+      "index_1_based": 490,
+      "type": "string-bytes",
+      "base64": "AAAAAAAAAdg=",
+      "hex": "00000000000001d8"
+    },
+    {
+      "index_1_based": 491,
+      "type": "string-bytes",
+      "base64": "1QEAAAAAAAA=",
+      "hex": "d501000000000000"
+    },
+    {
+      "index_1_based": 492,
+      "type": "string-bytes",
+      "base64": "ID5JPiBkID1kID4=",
+      "hex": "203e493e2064203d64203e",
+      "utf8": " >I> d =d >"
+    },
+    {
+      "index_1_based": 493,
+      "type": "integer",
+      "value": 267
+    },
+    {
+      "index_1_based": 494,
+      "type": "integer",
+      "value": 143
+    },
+    {
+      "index_1_based": 495,
+      "type": "integer",
+      "value": 8839
+    },
+    {
+      "index_1_based": 496,
+      "type": "integer",
+      "value": 14115
+    },
+    {
+      "index_1_based": 497,
+      "type": "string-bytes",
+      "base64": "Y2hhcg==",
+      "hex": "63686172",
+      "utf8": "char"
+    },
+    {
+      "index_1_based": 498,
+      "type": "integer",
+      "value": 117
+    },
+    {
+      "index_1_based": 499,
+      "type": "integer",
+      "value": 111
+    },
+    {
+      "index_1_based": 500,
+      "type": "integer",
+      "value": 371
+    },
+    {
+      "index_1_based": 501,
+      "type": "integer",
+      "value": -27490
+    },
+    {
+      "index_1_based": 502,
+      "type": "integer",
+      "value": 362
+    },
+    {
+      "index_1_based": 503,
+      "type": "boolean",
+      "value": true
+    },
+    {
+      "index_1_based": 504,
+      "type": "integer",
+      "value": 157
+    },
+    {
+      "index_1_based": 505,
+      "type": "integer",
+      "value": 199
+    },
+    {
+      "index_1_based": 506,
+      "type": "integer",
+      "value": 132
+    },
+    {
+      "index_1_based": 507,
+      "type": "integer",
+      "value": 186
+    },
+    {
+      "index_1_based": 508,
+      "type": "integer",
+      "value": 462
+    },
+    {
+      "index_1_based": 509,
+      "type": "integer",
+      "value": 261835862
+    },
+    {
+      "index_1_based": 510,
+      "type": "integer",
+      "value": 233
+    },
+    {
+      "index_1_based": 511,
+      "type": "integer",
+      "value": 135
+    },
+    {
+      "index_1_based": 512,
+      "type": "integer",
+      "value": 92
+    },
+    {
+      "index_1_based": 513,
+      "type": "integer",
+      "value": 120
+    },
+    {
+      "index_1_based": 514,
+      "type": "string-bytes",
+      "base64": "Pj0gaCA8Pkw8Pnh4IA==",
+      "hex": "3e3d2068203c3e4c3c3e787820",
+      "utf8": ">= h <>L<>xx "
+    },
+    {
+      "index_1_based": 515,
+      "type": "integer",
+      "value": 30847
+    },
+    {
+      "index_1_based": 516,
+      "type": "integer",
+      "value": 164
+    },
+    {
+      "index_1_based": 517,
+      "type": "integer",
+      "value": 55
+    },
+    {
+      "index_1_based": 518,
+      "type": "integer",
+      "value": 262
+    },
+    {
+      "index_1_based": 519,
+      "type": "integer",
+      "value": 465
+    },
+    {
+      "index_1_based": 520,
+      "type": "integer",
+      "value": 183
+    },
+    {
+      "index_1_based": 521,
+      "type": "integer",
+      "value": 337
+    },
+    {
+      "index_1_based": 522,
+      "type": "integer",
+      "value": 102
+    },
+    {
+      "index_1_based": 523,
+      "type": "integer",
+      "value": 43179
+    },
+    {
+      "index_1_based": 524,
+      "type": "string-bytes",
+      "base64": "Ynhvcg==",
+      "hex": "62786f72",
+      "utf8": "bxor"
+    },
+    {
+      "index_1_based": 525,
+      "type": "integer",
+      "value": 242
+    },
+    {
+      "index_1_based": 526,
+      "type": "integer",
+      "value": 105
+    },
+    {
+      "index_1_based": 527,
+      "type": "integer",
+      "value": -20490
+    },
+    {
+      "index_1_based": 528,
+      "type": "integer",
+      "value": 299
+    },
+    {
+      "index_1_based": 529,
+      "type": "integer",
+      "value": 323
+    },
+    {
+      "index_1_based": 530,
+      "type": "integer",
+      "value": 217
+    },
+    {
+      "index_1_based": 531,
+      "type": "integer",
+      "value": 218
+    },
+    {
+      "index_1_based": 532,
+      "type": "integer",
+      "value": 3355
+    },
+    {
+      "index_1_based": 533,
+      "type": "string-bytes",
+      "base64": "AMQh",
+      "hex": "00c421"
+    },
+    {
+      "index_1_based": 534,
+      "type": "string-bytes",
+      "base64": "XM4K+Fc=",
+      "hex": "5cce0af857"
+    },
+    {
+      "index_1_based": 535,
+      "type": "integer",
+      "value": 85
+    },
+    {
+      "index_1_based": 536,
+      "type": "integer",
+      "value": 25010
+    },
+    {
+      "index_1_based": 537,
+      "type": "integer",
+      "value": 217
+    },
+    {
+      "index_1_based": 538,
+      "type": "integer",
+      "value": 19007
+    },
+    {
+      "index_1_based": 539,
+      "type": "integer",
+      "value": -26056
+    },
+    {
+      "index_1_based": 540,
+      "type": "integer",
+      "value": 182
+    },
+    {
+      "index_1_based": 541,
+      "type": "integer",
+      "value": 210
+    },
+    {
+      "index_1_based": 542,
+      "type": "integer",
+      "value": 203
+    },
+    {
+      "index_1_based": 543,
+      "type": "integer",
+      "value": 205
+    },
+    {
+      "index_1_based": 544,
+      "type": "integer",
+      "value": 18317
+    },
+    {
+      "index_1_based": 545,
+      "type": "integer",
+      "value": 228
+    },
+    {
+      "index_1_based": 546,
+      "type": "integer",
+      "value": 364
+    },
+    {
+      "index_1_based": 547,
+      "type": "integer",
+      "value": 46251
+    },
+    {
+      "index_1_based": 548,
+      "type": "integer",
+      "value": 91
+    },
+    {
+      "index_1_based": 549,
+      "type": "integer",
+      "value": 271
+    },
+    {
+      "index_1_based": 550,
+      "type": "string-bytes",
+      "base64": "bG9hZHN0cmluZw==",
+      "hex": "6c6f6164737472696e67",
+      "utf8": "loadstring"
+    },
+    {
+      "index_1_based": 551,
+      "type": "integer",
+      "value": 167
+    },
+    {
+      "index_1_based": 552,
+      "type": "integer",
+      "value": -13244
+    },
+    {
+      "index_1_based": 553,
+      "type": "string-bytes",
+      "base64": "lwEAAAAAAAA=",
+      "hex": "9701000000000000"
+    },
+    {
+      "index_1_based": 554,
+      "type": "integer",
+      "value": 248
+    },
+    {
+      "index_1_based": 555,
+      "type": "integer",
+      "value": 247
+    },
+    {
+      "index_1_based": 556,
+      "type": "integer",
+      "value": 334
+    },
+    {
+      "index_1_based": 557,
+      "type": "integer",
+      "value": 34
+    },
+    {
+      "index_1_based": 558,
+      "type": "integer",
+      "value": 27643
+    },
+    {
+      "index_1_based": 559,
+      "type": "integer",
+      "value": 89
+    },
+    {
+      "index_1_based": 560,
+      "type": "integer",
+      "value": 42
+    },
+    {
+      "index_1_based": 561,
+      "type": "string-bytes",
+      "base64": "PG49PGggICBIPjwgPA==",
+      "hex": "3c6e3d3c68202020483e3c203c",
+      "utf8": "<n=<h   H>< <"
+    },
+    {
+      "index_1_based": 562,
+      "type": "integer",
+      "value": 13873
+    },
+    {
+      "index_1_based": 563,
+      "type": "integer",
+      "value": 330
+    },
+    {
+      "index_1_based": 564,
+      "type": "integer",
+      "value": 54
+    },
+    {
+      "index_1_based": 565,
+      "type": "integer",
+      "value": 33395
+    },
+    {
+      "index_1_based": 566,
+      "type": "integer",
+      "value": 32554
+    },
+    {
+      "index_1_based": 567,
+      "type": "integer",
+      "value": 175
+    },
+    {
+      "index_1_based": 568,
+      "type": "integer",
+      "value": 343
+    },
+    {
+      "index_1_based": 569,
+      "type": "integer",
+      "value": 140
+    },
+    {
+      "index_1_based": 570,
+      "type": "integer",
+      "value": -25007
+    },
+    {
+      "index_1_based": 571,
+      "type": "integer",
+      "value": 60
+    },
+    {
+      "index_1_based": 572,
+      "type": "string-bytes",
+      "base64": "eDw+PCBMPg==",
+      "hex": "783c3e3c204c3e",
+      "utf8": "x<>< L>"
+    },
+    {
+      "index_1_based": 573,
+      "type": "integer",
+      "value": 407
+    },
+    {
+      "index_1_based": 574,
+      "type": "integer",
+      "value": 133
+    },
+    {
+      "index_1_based": 575,
+      "type": "integer",
+      "value": 548
+    },
+    {
+      "index_1_based": 576,
+      "type": "integer",
+      "value": 223
+    },
+    {
+      "index_1_based": 577,
+      "type": "integer",
+      "value": 4415
+    },
+    {
+      "index_1_based": 578,
+      "type": "integer",
+      "value": -7848
+    },
+    {
+      "index_1_based": 579,
+      "type": "integer",
+      "value": 189
+    },
+    {
+      "index_1_based": 580,
+      "type": "integer",
+      "value": 420
+    },
+    {
+      "index_1_based": 581,
+      "type": "number",
+      "value": -4294960064.0
+    },
+    {
+      "index_1_based": 582,
+      "type": "integer",
+      "value": 115
+    },
+    {
+      "index_1_based": 583,
+      "type": "integer",
+      "value": 32371
+    },
+    {
+      "index_1_based": 584,
+      "type": "integer",
+      "value": 24032
+    },
+    {
+      "index_1_based": 585,
+      "type": "integer",
+      "value": 2174
+    },
+    {
+      "index_1_based": 586,
+      "type": "integer",
+      "value": -31337
+    },
+    {
+      "index_1_based": 587,
+      "type": "integer",
+      "value": 456
+    },
+    {
+      "index_1_based": 588,
+      "type": "integer",
+      "value": 155
+    },
+    {
+      "index_1_based": 589,
+      "type": "integer",
+      "value": -2557
+    },
+    {
+      "index_1_based": 590,
+      "type": "integer",
+      "value": 206
+    },
+    {
+      "index_1_based": 591,
+      "type": "integer",
+      "value": 170
+    },
+    {
+      "index_1_based": 592,
+      "type": "integer",
+      "value": 149
+    },
+    {
+      "index_1_based": 593,
+      "type": "integer",
+      "value": 110
+    },
+    {
+      "index_1_based": 594,
+      "type": "integer",
+      "value": 4082
+    },
+    {
+      "index_1_based": 595,
+      "type": "number",
+      "value": 4503599627370496.0
+    },
+    {
+      "index_1_based": 596,
+      "type": "integer",
+      "value": 220
+    },
+    {
+      "index_1_based": 597,
+      "type": "integer",
+      "value": 45810
+    },
+    {
+      "index_1_based": 598,
+      "type": "integer",
+      "value": 104
+    },
+    {
+      "index_1_based": 599,
+      "type": "integer",
+      "value": 20776
+    },
+    {
+      "index_1_based": 600,
+      "type": "integer",
+      "value": 9448
+    },
+    {
+      "index_1_based": 601,
+      "type": "integer",
+      "value": 185
+    },
+    {
+      "index_1_based": 602,
+      "type": "integer",
+      "value": 9284
+    },
+    {
+      "index_1_based": 603,
+      "type": "string-bytes",
+      "base64": "Y2xvc2U=",
+      "hex": "636c6f7365",
+      "utf8": "close"
+    },
+    {
+      "index_1_based": 604,
+      "type": "integer",
+      "value": 136
+    },
+    {
+      "index_1_based": 605,
+      "type": "string-bytes",
+      "base64": "AAAAAAAAAbg=",
+      "hex": "00000000000001b8"
+    },
+    {
+      "index_1_based": 606,
+      "type": "integer",
+      "value": 7284
+    },
+    {
+      "index_1_based": 607,
+      "type": "integer",
+      "value": 123
+    },
+    {
+      "index_1_based": 608,
+      "type": "string-bytes",
+      "base64": "RQEAAAAAAAA=",
+      "hex": "4501000000000000",
+      "utf8": "E\u0001\u0000\u0000\u0000\u0000\u0000\u0000"
+    },
+    {
+      "index_1_based": 609,
+      "type": "integer",
+      "value": -18635
+    },
+    {
+      "index_1_based": 610,
+      "type": "integer",
+      "value": 64
+    },
+    {
+      "index_1_based": 611,
+      "type": "string-bytes",
+      "base64": "AAAAAAAAAaQ=",
+      "hex": "00000000000001a4"
+    },
+    {
+      "index_1_based": 612,
+      "type": "integer",
+      "value": 146
+    },
+    {
+      "index_1_based": 613,
+      "type": "integer",
+      "value": -26620
+    },
+    {
+      "index_1_based": 614,
+      "type": "integer",
+      "value": 2786
+    },
+    {
+      "index_1_based": 615,
+      "type": "integer",
+      "value": 17536
+    },
+    {
+      "index_1_based": 616,
+      "type": "integer",
+      "value": -11300
+    },
+    {
+      "index_1_based": 617,
+      "type": "integer",
+      "value": -30733
+    },
+    {
+      "index_1_based": 618,
+      "type": "integer",
+      "value": 909
+    },
+    {
+      "index_1_based": 619,
+      "type": "integer",
+      "value": 139
+    },
+    {
+      "index_1_based": 620,
+      "type": "string-bytes",
+      "base64": "AAAAAAAAAC0=",
+      "hex": "000000000000002d",
+      "utf8": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000-"
+    },
+    {
+      "index_1_based": 621,
+      "type": "integer",
+      "value": 119
+    },
+    {
+      "index_1_based": 622,
+      "type": "integer",
+      "value": 11952
+    },
+    {
+      "index_1_based": 623,
+      "type": "string-bytes",
+      "base64": "Y3JlYXRl",
+      "hex": "637265617465",
+      "utf8": "create"
+    },
+    {
+      "index_1_based": 624,
+      "type": "string-bytes",
+      "base64": "o/8=",
+      "hex": "a3ff"
+    },
+    {
+      "index_1_based": 625,
+      "type": "integer",
+      "value": 192
+    },
+    {
+      "index_1_based": 626,
+      "type": "integer",
+      "value": 226
+    },
+    {
+      "index_1_based": 627,
+      "type": "string-bytes",
+      "base64": "PWk8ZCAgPg==",
+      "hex": "3d693c6420203e",
+      "utf8": "=i<d  >"
+    },
+    {
+      "index_1_based": 628,
+      "type": "integer",
+      "value": 179
+    },
+    {
+      "index_1_based": 629,
+      "type": "integer",
+      "value": 72
+    },
+    {
+      "index_1_based": 630,
+      "type": "integer",
+      "value": -990127
+    },
+    {
+      "index_1_based": 631,
+      "type": "integer",
+      "value": -9413
+    },
+    {
+      "index_1_based": 632,
+      "type": "integer",
+      "value": 6247
+    },
+    {
+      "index_1_based": 633,
+      "type": "string-bytes",
+      "base64": "ha6Q",
+      "hex": "85ae90"
+    },
+    {
+      "index_1_based": 634,
+      "type": "integer",
+      "value": 231
+    },
+    {
+      "index_1_based": 635,
+      "type": "integer",
+      "value": 222
+    },
+    {
+      "index_1_based": 636,
+      "type": "integer",
+      "value": -29631
+    },
+    {
+      "index_1_based": 637,
+      "type": "string-bytes",
+      "base64": "AgAAAAAAAAA=",
+      "hex": "0200000000000000",
+      "utf8": "\u0002\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+    },
+    {
+      "index_1_based": 638,
+      "type": "integer",
+      "value": 171
+    },
+    {
+      "index_1_based": 639,
+      "type": "integer",
+      "value": 509
+    },
+    {
+      "index_1_based": 640,
+      "type": "integer",
+      "value": 25504
+    },
+    {
+      "index_1_based": 641,
+      "type": "string-bytes",
+      "base64": "IQ==",
+      "hex": "21",
+      "utf8": "!"
+    },
+    {
+      "index_1_based": 642,
+      "type": "number",
+      "value": -4294936884.0
+    },
+    {
+      "index_1_based": 643,
+      "type": "integer",
+      "value": 245
+    },
+    {
+      "index_1_based": 644,
+      "type": "integer",
+      "value": 365
+    },
+    {
+      "index_1_based": 645,
+      "type": "integer",
+      "value": -11950
+    },
+    {
+      "index_1_based": 646,
+      "type": "string-bytes",
+      "base64": "PCBsPA==",
+      "hex": "3c206c3c",
+      "utf8": "< l<"
+    },
+    {
+      "index_1_based": 647,
+      "type": "integer",
+      "value": 163
+    },
+    {
+      "index_1_based": 648,
+      "type": "string-bytes",
+      "base64": "Pj09ajxK",
+      "hex": "3e3d3d6a3c4a",
+      "utf8": ">==j<J"
+    },
+    {
+      "index_1_based": 649,
+      "type": "integer",
+      "value": 106
+    },
+    {
+      "index_1_based": 650,
+      "type": "integer",
+      "value": 275
+    },
+    {
+      "index_1_based": 651,
+      "type": "integer",
+      "value": 276
+    },
+    {
+      "index_1_based": 652,
+      "type": "integer",
+      "value": 7641
+    },
+    {
+      "index_1_based": 653,
+      "type": "integer",
+      "value": 307
+    },
+    {
+      "index_1_based": 654,
+      "type": "integer",
+      "value": 43753
+    },
+    {
+      "index_1_based": 655,
+      "type": "string-bytes",
+      "base64": "/W7J",
+      "hex": "fd6ec9"
+    },
+    {
+      "index_1_based": 656,
+      "type": "integer",
+      "value": 483
+    },
+    {
+      "index_1_based": 657,
+      "type": "integer",
+      "value": -1658112001
+    },
+    {
+      "index_1_based": 658,
+      "type": "integer",
+      "value": 31069
+    },
+    {
+      "index_1_based": 659,
+      "type": "integer",
+      "value": 133
+    },
+    {
+      "index_1_based": 660,
+      "type": "integer",
+      "value": 81
+    },
+    {
+      "index_1_based": 661,
+      "type": "integer",
+      "value": -8324
+    },
+    {
+      "index_1_based": 662,
+      "type": "integer",
+      "value": -3213
+    },
+    {
+      "index_1_based": 663,
+      "type": "string-bytes",
+      "base64": "DgAAAAAAAAA=",
+      "hex": "0e00000000000000",
+      "utf8": "\u000e\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+    },
+    {
+      "index_1_based": 664,
+      "type": "integer",
+      "value": -8610
+    },
+    {
+      "index_1_based": 665,
+      "type": "integer",
+      "value": -6509
+    },
+    {
+      "index_1_based": 666,
+      "type": "integer",
+      "value": -11715
+    },
+    {
+      "index_1_based": 667,
+      "type": "integer",
+      "value": 161
+    },
+    {
+      "index_1_based": 668,
+      "type": "integer",
+      "value": 141
+    },
+    {
+      "index_1_based": 669,
+      "type": "integer",
+      "value": -17940
+    },
+    {
+      "index_1_based": 670,
+      "type": "integer",
+      "value": 49
+    },
+    {
+      "index_1_based": 671,
+      "type": "string-bytes",
+      "base64": "AAAAAAAAAUg=",
+      "hex": "0000000000000148",
+      "utf8": "\u0000\u0000\u0000\u0000\u0000\u0000\u0001H"
+    },
+    {
+      "index_1_based": 672,
+      "type": "integer",
+      "value": 17325
+    },
+    {
+      "index_1_based": 673,
+      "type": "string-bytes",
+      "base64": "Yml0MzI=",
+      "hex": "6269743332",
+      "utf8": "bit32"
+    },
+    {
+      "index_1_based": 674,
+      "type": "integer",
+      "value": 6788
+    },
+    {
+      "index_1_based": 675,
+      "type": "integer",
+      "value": 415
+    },
+    {
+      "index_1_based": 676,
+      "type": "integer",
+      "value": 507
+    },
+    {
+      "index_1_based": 677,
+      "type": "number",
+      "value": -4291013648.0
+    },
+    {
+      "index_1_based": 678,
+      "type": "integer",
+      "value": 48
+    },
+    {
+      "index_1_based": 679,
+      "type": "integer",
+      "value": -19344
+    },
+    {
+      "index_1_based": 680,
+      "type": "integer",
+      "value": 202
+    },
+    {
+      "index_1_based": 681,
+      "type": "integer",
+      "value": 214
+    },
+    {
+      "index_1_based": 682,
+      "type": "string-bytes",
+      "base64": "WW91ciBMdWEgZW52aXJvbm1lbnQgZG9lcyBub3Qgc3VwcG9ydCBsb2FkIG9yIGxvYWRzdHJpbmcsIHRoZXJlZm9yZSB5b3UgYXJlIHVuYWJsZSB0byB1c2UgTHVyYXBoJ3MgJ0xQSF9OT19VUFZBTFVFUycgbWFjcm8u",
+      "hex": "596f7572204c756120656e7669726f6e6d656e7420646f6573206e6f7420737570706f7274206c6f6164206f72206c6f6164737472696e672c207468657265666f726520796f752061726520756e61626c6520746f20757365204c7572617068277320274c50485f4e4f5f555056414c55455327206d6163726f2e",
+      "utf8": "Your Lua environment does not support load or loadstring, therefore you are unable to use Luraph's 'LPH_NO_UPVALUES' macro."
+    },
+    {
+      "index_1_based": 683,
+      "type": "string-bytes",
+      "base64": "Gg==",
+      "hex": "1a",
+      "utf8": "\u001a"
+    },
+    {
+      "index_1_based": 684,
+      "type": "integer",
+      "value": 480
+    },
+    {
+      "index_1_based": 685,
+      "type": "string-bytes",
+      "base64": "AAAAAAAAACo=",
+      "hex": "000000000000002a",
+      "utf8": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000*"
+    },
+    {
+      "index_1_based": 686,
+      "type": "integer",
+      "value": 113
+    },
+    {
+      "index_1_based": 687,
+      "type": "string-bytes",
+      "base64": "aD1sIGw8Pg==",
+      "hex": "683d6c206c3c3e",
+      "utf8": "h=l l<>"
+    },
+    {
+      "index_1_based": 688,
+      "type": "integer",
+      "value": 27847
+    },
+    {
+      "index_1_based": 689,
+      "type": "string-bytes",
+      "base64": "EMrv/Lo=",
+      "hex": "10caeffcba"
+    },
+    {
+      "index_1_based": 690,
+      "type": "integer",
+      "value": -14498
+    },
+    {
+      "index_1_based": 691,
+      "type": "string-bytes",
+      "base64": "Z21hdGNo",
+      "hex": "676d61746368",
+      "utf8": "gmatch"
+    },
+    {
+      "index_1_based": 692,
+      "type": "integer",
+      "value": 6165
+    },
+    {
+      "index_1_based": 693,
+      "type": "integer",
+      "value": 98
+    },
+    {
+      "index_1_based": 694,
+      "type": "integer",
+      "value": 109
+    },
+    {
+      "index_1_based": 695,
+      "type": "string-bytes",
+      "base64": "YXNzZXJ0",
+      "hex": "617373657274",
+      "utf8": "assert"
+    },
+    {
+      "index_1_based": 696,
+      "type": "integer",
+      "value": 244
+    },
+    {
+      "index_1_based": 697,
+      "type": "integer",
+      "value": 235
+    },
+    {
+      "index_1_based": 698,
+      "type": "integer",
+      "value": 697257034
+    },
+    {
+      "index_1_based": 699,
+      "type": "integer",
+      "value": -30085
+    },
+    {
+      "index_1_based": 700,
+      "type": "string-bytes",
+      "base64": "W0Nd",
+      "hex": "5b435d",
+      "utf8": "[C]"
+    },
+    {
+      "index_1_based": 701,
+      "type": "integer",
+      "value": 134217728
+    },
+    {
+      "index_1_based": 702,
+      "type": "integer",
+      "value": 32572
+    },
+    {
+      "index_1_based": 703,
+      "type": "number",
+      "value": -1.0
+    },
+    {
+      "index_1_based": 704,
+      "type": "integer",
+      "value": 3241766286
+    },
+    {
+      "index_1_based": 705,
+      "type": "integer",
+      "value": 59
+    },
+    {
+      "index_1_based": 706,
+      "type": "integer",
+      "value": 20553
+    },
+    {
+      "index_1_based": 707,
+      "type": "string-bytes",
+      "base64": "ZXJyb3I=",
+      "hex": "6572726f72",
+      "utf8": "error"
+    },
+    {
+      "index_1_based": 708,
+      "type": "integer",
+      "value": 67
+    },
+    {
+      "index_1_based": 709,
+      "type": "integer",
+      "value": 26555
+    },
+    {
+      "index_1_based": 710,
+      "type": "string-bytes",
+      "base64": "c2xuYWY=",
+      "hex": "736c6e6166",
+      "utf8": "slnaf"
+    },
+    {
+      "index_1_based": 711,
+      "type": "integer",
+      "value": 406
+    },
+    {
+      "index_1_based": 712,
+      "type": "string-bytes",
+      "base64": "Zg==",
+      "hex": "66",
+      "utf8": "f"
+    },
+    {
+      "index_1_based": 713,
+      "type": "integer",
+      "value": 2688
+    },
+    {
+      "index_1_based": 714,
+      "type": "integer",
+      "value": 35643
+    },
+    {
+      "index_1_based": 715,
+      "type": "integer",
+      "value": 164
+    },
+    {
+      "index_1_based": 716,
+      "type": "string-bytes",
+      "base64": "cGFjaw==",
+      "hex": "7061636b",
+      "utf8": "pack"
+    },
+    {
+      "index_1_based": 717,
+      "type": "integer",
+      "value": 5405
+    },
+    {
+      "index_1_based": 718,
+      "type": "integer",
+      "value": 389
+    },
+    {
+      "index_1_based": 719,
+      "type": "integer",
+      "value": -21295
+    },
+    {
+      "index_1_based": 720,
+      "type": "integer",
+      "value": 7784
+    },
+    {
+      "index_1_based": 721,
+      "type": "integer",
+      "value": 32022
+    },
+    {
+      "index_1_based": 722,
+      "type": "integer",
+      "value": 73
+    },
+    {
+      "index_1_based": 723,
+      "type": "integer",
+      "value": 332
+    },
+    {
+      "index_1_based": 724,
+      "type": "integer",
+      "value": -23116
+    },
+    {
+      "index_1_based": 725,
+      "type": "string-bytes",
+      "base64": "SwAAAAAAAAA=",
+      "hex": "4b00000000000000",
+      "utf8": "K\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+    },
+    {
+      "index_1_based": 726,
+      "type": "integer",
+      "value": 152
+    },
+    {
+      "index_1_based": 727,
+      "type": "integer",
+      "value": -5821
+    },
+    {
+      "index_1_based": 728,
+      "type": "integer",
+      "value": -19929
+    },
+    {
+      "index_1_based": 729,
+      "type": "integer",
+      "value": 205
+    },
+    {
+      "index_1_based": 730,
+      "type": "string-bytes",
+      "base64": "c2hvcnRfc3Jj",
+      "hex": "73686f72745f737263",
+      "utf8": "short_src"
+    },
+    {
+      "index_1_based": 731,
+      "type": "number",
+      "value": -4294966267.0
+    },
+    {
+      "index_1_based": 732,
+      "type": "integer",
+      "value": 21110
+    },
+    {
+      "index_1_based": 733,
+      "type": "string-bytes",
+      "base64": "lQAAAAAAAAA=",
+      "hex": "9500000000000000"
+    },
+    {
+      "index_1_based": 734,
+      "type": "integer",
+      "value": -4095
+    },
+    {
+      "index_1_based": 735,
+      "type": "string-bytes",
+      "base64": "PUo8TA==",
+      "hex": "3d4a3c4c",
+      "utf8": "=J<L"
+    },
+    {
+      "index_1_based": 736,
+      "type": "integer",
+      "value": 221
+    },
+    {
+      "index_1_based": 737,
+      "type": "integer",
+      "value": 148
+    },
+    {
+      "index_1_based": 738,
+      "type": "integer",
+      "value": 233
+    },
+    {
+      "index_1_based": 739,
+      "type": "integer",
+      "value": 225
+    },
+    {
+      "index_1_based": 740,
+      "type": "string-bytes",
+      "base64": "ICBK",
+      "hex": "20204a",
+      "utf8": "  J"
+    },
+    {
+      "index_1_based": 741,
+      "type": "string-bytes",
+      "base64": "AAAAAAAAAAc=",
+      "hex": "0000000000000007",
+      "utf8": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0007"
+    },
+    {
+      "index_1_based": 742,
+      "type": "integer",
+      "value": 476
+    },
+    {
+      "index_1_based": 743,
+      "type": "integer",
+      "value": -15425
+    },
+    {
+      "index_1_based": 744,
+      "type": "integer",
+      "value": 292
+    },
+    {
+      "index_1_based": 745,
+      "type": "integer",
+      "value": 120
+    },
+    {
+      "index_1_based": 746,
+      "type": "integer",
+      "value": 575
+    },
+    {
+      "index_1_based": 747,
+      "type": "string-bytes",
+      "base64": "Z2V0aW5mbw==",
+      "hex": "676574696e666f",
+      "utf8": "getinfo"
+    },
+    {
+      "index_1_based": 748,
+      "type": "integer",
+      "value": 467
+    },
+    {
+      "index_1_based": 749,
+      "type": "string-bytes",
+      "base64": "cmVzdW1l",
+      "hex": "726573756d65",
+      "utf8": "resume"
+    },
+    {
+      "index_1_based": 750,
+      "type": "string-bytes",
+      "base64": "Igg=",
+      "hex": "2208",
+      "utf8": "\"\b"
+    },
+    {
+      "index_1_based": 751,
+      "type": "integer",
+      "value": 314184268
+    },
+    {
+      "index_1_based": 752,
+      "type": "integer",
+      "value": 13819
+    },
+    {
+      "index_1_based": 753,
+      "type": "string-bytes",
+      "base64": "c3RyaW5n",
+      "hex": "737472696e67",
+      "utf8": "string"
+    },
+    {
+      "index_1_based": 754,
+      "type": "integer",
+      "value": 347
+    },
+    {
+      "index_1_based": 755,
+      "type": "integer",
+      "value": 481
+    },
+    {
+      "index_1_based": 756,
+      "type": "string-bytes",
+      "base64": "PVtDXQ==",
+      "hex": "3d5b435d",
+      "utf8": "=[C]"
+    },
+    {
+      "index_1_based": 757,
+      "type": "integer",
+      "value": 45
+    },
+    {
+      "index_1_based": 758,
+      "type": "integer",
+      "value": 129
+    },
+    {
+      "index_1_based": 759,
+      "type": "integer",
+      "value": 274
+    },
+    {
+      "index_1_based": 760,
+      "type": "integer",
+      "value": 342
+    },
+    {
+      "index_1_based": 761,
+      "type": "integer",
+      "value": -27160
+    },
+    {
+      "index_1_based": 762,
+      "type": "integer",
+      "value": 136
+    },
+    {
+      "index_1_based": 763,
+      "type": "integer",
+      "value": 176
+    },
+    {
+      "index_1_based": 764,
+      "type": "integer",
+      "value": -32240
+    },
+    {
+      "index_1_based": 765,
+      "type": "integer",
+      "value": 394
+    },
+    {
+      "index_1_based": 766,
+      "type": "integer",
+      "value": 21259
+    },
+    {
+      "index_1_based": 767,
+      "type": "integer",
+      "value": 11109
+    },
+    {
+      "index_1_based": 768,
+      "type": "integer",
+      "value": 51
+    },
+    {
+      "index_1_based": 769,
+      "type": "integer",
+      "value": -2171
+    },
+    {
+      "index_1_based": 770,
+      "type": "integer",
+      "value": 372
+    },
+    {
+      "index_1_based": 771,
+      "type": "integer",
+      "value": 475
+    },
+    {
+      "index_1_based": 772,
+      "type": "integer",
+      "value": 17574
+    },
+    {
+      "index_1_based": 773,
+      "type": "integer",
+      "value": 1023
+    },
+    {
+      "index_1_based": 774,
+      "type": "integer",
+      "value": 255
+    },
+    {
+      "index_1_based": 775,
+      "type": "integer",
+      "value": 283
+    },
+    {
+      "index_1_based": 776,
+      "type": "integer",
+      "value": 95
+    },
+    {
+      "index_1_based": 777,
+      "type": "integer",
+      "value": 431
+    },
+    {
+      "index_1_based": 778,
+      "type": "integer",
+      "value": 150
+    },
+    {
+      "index_1_based": 779,
+      "type": "integer",
+      "value": -7193
+    },
+    {
+      "index_1_based": 780,
+      "type": "integer",
+      "value": 253
+    },
+    {
+      "index_1_based": 781,
+      "type": "integer",
+      "value": -6714
+    },
+    {
+      "index_1_based": 782,
+      "type": "integer",
+      "value": 94
+    },
+    {
+      "index_1_based": 783,
+      "type": "integer",
+      "value": 202
+    },
+    {
+      "index_1_based": 784,
+      "type": "integer",
+      "value": 350
+    },
+    {
+      "index_1_based": 785,
+      "type": "integer",
+      "value": 166
+    },
+    {
+      "index_1_based": 786,
+      "type": "string-bytes",
+      "base64": "bg==",
+      "hex": "6e",
+      "utf8": "n"
+    },
+    {
+      "index_1_based": 787,
+      "type": "integer",
+      "value": -9893
+    },
+    {
+      "index_1_based": 788,
+      "type": "string-bytes",
+      "base64": "Z3N1Yg==",
+      "hex": "67737562",
+      "utf8": "gsub"
+    },
+    {
+      "index_1_based": 789,
+      "type": "integer",
+      "value": 84
+    },
+    {
+      "index_1_based": 790,
+      "type": "integer",
+      "value": 206
+    },
+    {
+      "index_1_based": 791,
+      "type": "string-bytes",
+      "base64": "bD0+YzE0OT0+",
+      "hex": "6c3d3e633134393d3e",
+      "utf8": "l=>c149=>"
+    },
+    {
+      "index_1_based": 792,
+      "type": "number",
+      "value": -5097480110.0
+    },
+    {
+      "index_1_based": 793,
+      "type": "integer",
+      "value": 382
+    },
+    {
+      "index_1_based": 794,
+      "type": "integer",
+      "value": 428
+    },
+    {
+      "index_1_based": 795,
+      "type": "integer",
+      "value": -8645
+    },
+    {
+      "index_1_based": 796,
+      "type": "integer",
+      "value": 8388
+    },
+    {
+      "index_1_based": 797,
+      "type": "integer",
+      "value": -199351
+    },
+    {
+      "index_1_based": 798,
+      "type": "integer",
+      "value": 154
+    },
+    {
+      "index_1_based": 799,
+      "type": "integer",
+      "value": 174
+    },
+    {
+      "index_1_based": 800,
+      "type": "integer",
+      "value": -25506
+    },
+    {
+      "index_1_based": 801,
+      "type": "integer",
+      "value": -24944
+    },
+    {
+      "index_1_based": 802,
+      "type": "integer",
+      "value": 373
+    },
+    {
+      "index_1_based": 803,
+      "type": "string-bytes",
+      "base64": "PkI8STU8aDw=",
+      "hex": "3e423c49353c683c",
+      "utf8": ">B<I5<h<"
+    },
+    {
+      "index_1_based": 804,
+      "type": "integer",
+      "value": 195
+    },
+    {
+      "index_1_based": 805,
+      "type": "integer",
+      "value": 208
+    },
+    {
+      "index_1_based": 806,
+      "type": "integer",
+      "value": 449
+    },
+    {
+      "index_1_based": 807,
+      "type": "integer",
+      "value": 528
+    },
+    {
+      "index_1_based": 808,
+      "type": "integer",
+      "value": 3023106400
+    },
+    {
+      "index_1_based": 809,
+      "type": "integer",
+      "value": 1173309923
+    },
+    {
+      "index_1_based": 810,
+      "type": "integer",
+      "value": 147
+    },
+    {
+      "index_1_based": 811,
+      "type": "integer",
+      "value": 223
+    },
+    {
+      "index_1_based": 812,
+      "type": "integer",
+      "value": 250
+    },
+    {
+      "index_1_based": 813,
+      "type": "integer",
+      "value": 12518
+    },
+    {
+      "index_1_based": 814,
+      "type": "integer",
+      "value": 228
+    },
+    {
+      "index_1_based": 815,
+      "type": "integer",
+      "value": 506
+    },
+    {
+      "index_1_based": 816,
+      "type": "integer",
+      "value": 90
+    },
+    {
+      "index_1_based": 817,
+      "type": "integer",
+      "value": -8193
+    },
+    {
+      "index_1_based": 818,
+      "type": "string-bytes",
+      "base64": "xV1G",
+      "hex": "c55d46"
+    },
+    {
+      "index_1_based": 819,
+      "type": "integer",
+      "value": 16618
+    },
+    {
+      "index_1_based": 820,
+      "type": "integer",
+      "value": 19570
+    },
+    {
+      "index_1_based": 821,
+      "type": "integer",
+      "value": 163
+    },
+    {
+      "index_1_based": 822,
+      "type": "integer",
+      "value": 6816
+    },
+    {
+      "index_1_based": 823,
+      "type": "integer",
+      "value": 595
+    },
+    {
+      "index_1_based": 824,
+      "type": "integer",
+      "value": -2594
+    },
+    {
+      "index_1_based": 825,
+      "type": "integer",
+      "value": 402
+    },
+    {
+      "index_1_based": 826,
+      "type": "integer",
+      "value": 461
+    },
+    {
+      "index_1_based": 827,
+      "type": "integer",
+      "value": 116
+    },
+    {
+      "index_1_based": 828,
+      "type": "integer",
+      "value": 11
+    },
+    {
+      "index_1_based": 829,
+      "type": "integer",
+      "value": 117
+    },
+    {
+      "index_1_based": 830,
+      "type": "integer",
+      "value": -3036
+    },
+    {
+      "index_1_based": 831,
+      "type": "integer",
+      "value": 160
+    },
+    {
+      "index_1_based": 832,
+      "type": "integer",
+      "value": 218
+    },
+    {
+      "index_1_based": 833,
+      "type": "integer",
+      "value": -20562
+    },
+    {
+      "index_1_based": 834,
+      "type": "integer",
+      "value": 8158
+    },
+    {
+      "index_1_based": 835,
+      "type": "string-bytes",
+      "base64": "Qw==",
+      "hex": "43",
+      "utf8": "C"
+    },
+    {
+      "index_1_based": 836,
+      "type": "boolean",
+      "value": false
+    },
+    {
+      "index_1_based": 837,
+      "type": "integer",
+      "value": 455
+    },
+    {
+      "index_1_based": 838,
+      "type": "integer",
+      "value": 194
+    },
+    {
+      "index_1_based": 839,
+      "type": "integer",
+      "value": 405
+    },
+    {
+      "index_1_based": 840,
+      "type": "integer",
+      "value": 327
+    },
+    {
+      "index_1_based": 841,
+      "type": "integer",
+      "value": 229
+    },
+    {
+      "index_1_based": 842,
+      "type": "integer",
+      "value": -14138
+    },
+    {
+      "index_1_based": 843,
+      "type": "string-bytes",
+      "base64": "bmV4dA==",
+      "hex": "6e657874",
+      "utf8": "next"
+    },
+    {
+      "index_1_based": 844,
+      "type": "integer",
+      "value": 199
+    },
+    {
+      "index_1_based": 845,
+      "type": "integer",
+      "value": -27095
+    },
+    {
+      "index_1_based": 846,
+      "type": "integer",
+      "value": -22087
+    },
+    {
+      "index_1_based": 847,
+      "type": "integer",
+      "value": 259
+    },
+    {
+      "index_1_based": 848,
+      "type": "string-bytes",
+      "base64": "PD1UPD0+PUg8PGgg",
+      "hex": "3c3d543c3d3e3d483c3c6820",
+      "utf8": "<=T<=>=H<<h "
+    },
+    {
+      "index_1_based": 849,
+      "type": "integer",
+      "value": 587
+    },
+    {
+      "index_1_based": 850,
+      "type": "integer",
+      "value": 177
+    },
+    {
+      "index_1_based": 851,
+      "type": "integer",
+      "value": 44338
+    },
+    {
+      "index_1_based": 852,
+      "type": "integer",
+      "value": 180
+    },
+    {
+      "index_1_based": 853,
+      "type": "number",
+      "value": -4294954978.0
+    },
+    {
+      "index_1_based": 854,
+      "type": "integer",
+      "value": 211
+    },
+    {
+      "index_1_based": 855,
+      "type": "string-bytes",
+      "base64": "bnBhcmFtcw==",
+      "hex": "6e706172616d73",
+      "utf8": "nparams"
+    },
+    {
+      "index_1_based": 856,
+      "type": "integer",
+      "value": 28635
+    },
+    {
+      "index_1_based": 857,
+      "type": "integer",
+      "value": 57212
+    },
+    {
+      "index_1_based": 858,
+      "type": "integer",
+      "value": 27888
+    },
+    {
+      "index_1_based": 859,
+      "type": "string-bytes",
+      "base64": "PGkgajxJPCA=",
+      "hex": "3c69206a3c493c20",
+      "utf8": "<i j<I< "
+    },
+    {
+      "index_1_based": 860,
+      "type": "integer",
+      "value": 421
+    },
+    {
+      "index_1_based": 861,
+      "type": "integer",
+      "value": 8465
+    },
+    {
+      "index_1_based": 862,
+      "type": "integer",
+      "value": 16777216
+    },
+    {
+      "index_1_based": 863,
+      "type": "string-bytes",
+      "base64": "PGQ+PmQ8",
+      "hex": "3c643e3e643c",
+      "utf8": "<d>>d<"
+    },
+    {
+      "index_1_based": 864,
+      "type": "integer",
+      "value": 18
+    },
+    {
+      "index_1_based": 865,
+      "type": "integer",
+      "value": 196
+    },
+    {
+      "index_1_based": 866,
+      "type": "integer",
+      "value": -14558
+    },
+    {
+      "index_1_based": 867,
+      "type": "string-bytes",
+      "base64": "1CMa",
+      "hex": "d4231a"
+    },
+    {
+      "index_1_based": 868,
+      "type": "integer",
+      "value": 20
+    },
+    {
+      "index_1_based": 869,
+      "type": "integer",
+      "value": -27650
+    },
+    {
+      "index_1_based": 870,
+      "type": "integer",
+      "value": 127
+    },
+    {
+      "index_1_based": 871,
+      "type": "integer",
+      "value": -17129
+    },
+    {
+      "index_1_based": 872,
+      "type": "integer",
+      "value": 106
+    },
+    {
+      "index_1_based": 873,
+      "type": "integer",
+      "value": -10891
+    },
+    {
+      "index_1_based": 874,
+      "type": "integer",
+      "value": 153
+    },
+    {
+      "index_1_based": 875,
+      "type": "integer",
+      "value": 107
+    },
+    {
+      "index_1_based": 876,
+      "type": "integer",
+      "value": 183
+    },
+    {
+      "index_1_based": 877,
+      "type": "integer",
+      "value": 151
+    },
+    {
+      "index_1_based": 878,
+      "type": "integer",
+      "value": 62293
+    },
+    {
+      "index_1_based": 879,
+      "type": "integer",
+      "value": -3547
+    },
+    {
+      "index_1_based": 880,
+      "type": "integer",
+      "value": 158
+    },
+    {
+      "index_1_based": 881,
+      "type": "integer",
+      "value": 154
+    },
+    {
+      "index_1_based": 882,
+      "type": "integer",
+      "value": 274
+    },
+    {
+      "index_1_based": 883,
+      "type": "number",
+      "value": -3305088269.0
+    },
+    {
+      "index_1_based": 884,
+      "type": "integer",
+      "value": -16475
+    },
+    {
+      "index_1_based": 885,
+      "type": "integer",
+      "value": 378
+    },
+    {
+      "index_1_based": 886,
+      "type": "integer",
+      "value": 266
+    },
+    {
+      "index_1_based": 887,
+      "type": "string-bytes",
+      "base64": "dHu5",
+      "hex": "747bb9"
+    },
+    {
+      "index_1_based": 888,
+      "type": "integer",
+      "value": 19912
+    },
+    {
+      "index_1_based": 889,
+      "type": "integer",
+      "value": 151
+    },
+    {
+      "index_1_based": 890,
+      "type": "integer",
+      "value": 75
+    },
+    {
+      "index_1_based": 891,
+      "type": "integer",
+      "value": 328
+    },
+    {
+      "index_1_based": 892,
+      "type": "integer",
+      "value": 421
+    },
+    {
+      "index_1_based": 893,
+      "type": "integer",
+      "value": 433
+    },
+    {
+      "index_1_based": 894,
+      "type": "integer",
+      "value": 210
+    },
+    {
+      "index_1_based": 895,
+      "type": "integer",
+      "value": 27716
+    },
+    {
+      "index_1_based": 896,
+      "type": "integer",
+      "value": -20313
+    },
+    {
+      "index_1_based": 897,
+      "type": "integer",
+      "value": -23437
+    },
+    {
+      "index_1_based": 898,
+      "type": "integer",
+      "value": 315
+    },
+    {
+      "index_1_based": 899,
+      "type": "integer",
+      "value": 86
+    },
+    {
+      "index_1_based": 900,
+      "type": "integer",
+      "value": 114
+    },
+    {
+      "index_1_based": 901,
+      "type": "integer",
+      "value": 79
+    },
+    {
+      "index_1_based": 902,
+      "type": "integer",
+      "value": 473
+    },
+    {
+      "index_1_based": 903,
+      "type": "integer",
+      "value": 144
+    },
+    {
+      "index_1_based": 904,
+      "type": "integer",
+      "value": 14060
+    },
+    {
+      "index_1_based": 905,
+      "type": "string-bytes",
+      "base64": "c2V0bWV0YXRhYmxl",
+      "hex": "7365746d6574617461626c65",
+      "utf8": "setmetatable"
+    },
+    {
+      "index_1_based": 906,
+      "type": "integer",
+      "value": 193
+    },
+    {
+      "index_1_based": 907,
+      "type": "string-bytes",
+      "base64": "rQ==",
+      "hex": "ad"
+    },
+    {
+      "index_1_based": 908,
+      "type": "integer",
+      "value": 219
+    },
+    {
+      "index_1_based": 909,
+      "type": "string-bytes",
+      "base64": "Y291bnRseg==",
+      "hex": "636f756e746c7a",
+      "utf8": "countlz"
+    },
+    {
+      "index_1_based": 910,
+      "type": "integer",
+      "value": 17303
+    },
+    {
+      "index_1_based": 911,
+      "type": "integer",
+      "value": 78
+    },
+    {
+      "index_1_based": 912,
+      "type": "integer",
+      "value": 129
+    },
+    {
+      "index_1_based": 913,
+      "type": "string-bytes",
+      "base64": "Zm9ybWF0",
+      "hex": "666f726d6174",
+      "utf8": "format"
+    },
+    {
+      "index_1_based": 914,
+      "type": "string-bytes",
+      "base64": "AAAAAAAAAUU=",
+      "hex": "0000000000000145",
+      "utf8": "\u0000\u0000\u0000\u0000\u0000\u0000\u0001E"
+    },
+    {
+      "index_1_based": 915,
+      "type": "integer",
+      "value": 3932
+    },
+    {
+      "index_1_based": 916,
+      "type": "string-bytes",
+      "base64": "GAAAAAAAAAA=",
+      "hex": "1800000000000000",
+      "utf8": "\u0018\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+    },
+    {
+      "index_1_based": 917,
+      "type": "integer",
+      "value": -2444
+    },
+    {
+      "index_1_based": 918,
+      "type": "integer",
+      "value": 118
+    },
+    {
+      "index_1_based": 919,
+      "type": "integer",
+      "value": 214
+    },
+    {
+      "index_1_based": 920,
+      "type": "integer",
+      "value": 3250
+    },
+    {
+      "index_1_based": 921,
+      "type": "integer",
+      "value": 190
+    },
+    {
+      "index_1_based": 922,
+      "type": "integer",
+      "value": 26141
+    },
+    {
+      "index_1_based": 923,
+      "type": "integer",
+      "value": 229
+    },
+    {
+      "index_1_based": 924,
+      "type": "string-bytes",
+      "base64": "dG9udW1iZXI=",
+      "hex": "746f6e756d626572",
+      "utf8": "tonumber"
+    },
+    {
+      "index_1_based": 925,
+      "type": "integer",
+      "value": 466
+    },
+    {
+      "index_1_based": 926,
+      "type": "integer",
+      "value": 241
+    },
+    {
+      "index_1_based": 927,
+      "type": "integer",
+      "value": 494
+    },
+    {
+      "index_1_based": 928,
+      "type": "string-bytes",
+      "base64": "bHNoaWZ0",
+      "hex": "6c7368696674",
+      "utf8": "lshift"
+    },
+    {
+      "index_1_based": 929,
+      "type": "integer",
+      "value": 90
+    },
+    {
+      "index_1_based": 930,
+      "type": "integer",
+      "value": 6336
+    },
+    {
+      "index_1_based": 931,
+      "type": "integer",
+      "value": 225
+    },
+    {
+      "index_1_based": 932,
+      "type": "integer",
+      "value": 148
+    },
+    {
+      "index_1_based": 933,
+      "type": "integer",
+      "value": -18353
+    },
+    {
+      "index_1_based": 934,
+      "type": "string-bytes",
+      "base64": "aD08PGk3Sj48Pmk3PD4=",
+      "hex": "683d3c3c69374a3e3c3e69373c3e",
+      "utf8": "h=<<i7J><>i7<>"
+    },
+    {
+      "index_1_based": 935,
+      "type": "integer",
+      "value": -7204
+    },
+    {
+      "index_1_based": 936,
+      "type": "integer",
+      "value": 422
+    },
+    {
+      "index_1_based": 937,
+      "type": "integer",
+      "value": -17961
+    },
+    {
+      "index_1_based": 938,
+      "type": "integer",
+      "value": -10179
+    },
+    {
+      "index_1_based": 939,
+      "type": "integer",
+      "value": -14487
+    },
+    {
+      "index_1_based": 940,
+      "type": "integer",
+      "value": 138
+    },
+    {
+      "index_1_based": 941,
+      "type": "integer",
+      "value": -28853
+    },
+    {
+      "index_1_based": 942,
+      "type": "integer",
+      "value": 5190
+    },
+    {
+      "index_1_based": 943,
+      "type": "string-bytes",
+      "base64": "dwAAAAAAAAA=",
+      "hex": "7700000000000000",
+      "utf8": "w\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+    },
+    {
+      "index_1_based": 944,
+      "type": "integer",
+      "value": -12253
+    },
+    {
+      "index_1_based": 945,
+      "type": "integer",
+      "value": 204
+    },
+    {
+      "index_1_based": 946,
+      "type": "integer",
+      "value": 419
+    },
+    {
+      "index_1_based": 947,
+      "type": "integer",
+      "value": 253
+    },
+    {
+      "index_1_based": 948,
+      "type": "integer",
+      "value": 259
+    },
+    {
+      "index_1_based": 949,
+      "type": "string-bytes",
+      "base64": "WQAAAAAAAAA=",
+      "hex": "5900000000000000",
+      "utf8": "Y\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+    },
+    {
+      "index_1_based": 950,
+      "type": "string-bytes",
+      "base64": "dQEAAAAAAAA=",
+      "hex": "7501000000000000",
+      "utf8": "u\u0001\u0000\u0000\u0000\u0000\u0000\u0000"
+    },
+    {
+      "index_1_based": 951,
+      "type": "integer",
+      "value": 184
+    },
+    {
+      "index_1_based": 952,
+      "type": "integer",
+      "value": 525
+    },
+    {
+      "index_1_based": 953,
+      "type": "string-bytes",
+      "base64": "X19pbmRleA==",
+      "hex": "5f5f696e646578",
+      "utf8": "__index"
+    },
+    {
+      "index_1_based": 954,
+      "type": "string-bytes",
+      "base64": "yPfjxt8=",
+      "hex": "c8f7e3c6df"
+    },
+    {
+      "index_1_based": 955,
+      "type": "integer",
+      "value": -6502
+    },
+    {
+      "index_1_based": 956,
+      "type": "integer",
+      "value": -20770
+    },
+    {
+      "index_1_based": 957,
+      "type": "integer",
+      "value": 267
+    },
+    {
+      "index_1_based": 958,
+      "type": "integer",
+      "value": 300
+    },
+    {
+      "index_1_based": 959,
+      "type": "string-bytes",
+      "base64": "IEw8Zj09bD0+",
+      "hex": "204c3c663d3d6c3d3e",
+      "utf8": " L<f==l=>"
+    },
+    {
+      "index_1_based": 960,
+      "type": "integer",
+      "value": -29063
+    },
+    {
+      "index_1_based": 961,
+      "type": "integer",
+      "value": -536857394
+    },
+    {
+      "index_1_based": 962,
+      "type": "integer",
+      "value": 110
+    },
+    {
+      "index_1_based": 963,
+      "type": "string-bytes",
+      "base64": "PDxiPUwgaA==",
+      "hex": "3c3c623d4c2068",
+      "utf8": "<<b=L h"
+    },
+    {
+      "index_1_based": 964,
+      "type": "integer",
+      "value": -6755
+    },
+    {
+      "index_1_based": 965,
+      "type": "integer",
+      "value": 181
+    },
+    {
+      "index_1_based": 966,
+      "type": "string-bytes",
+      "base64": "ULn6",
+      "hex": "50b9fa"
+    },
+    {
+      "index_1_based": 967,
+      "type": "string-bytes",
+      "base64": "PDw9YiA8TD48PA==",
+      "hex": "3c3c3d62203c4c3e3c3c",
+      "utf8": "<<=b <L><<"
+    },
+    {
+      "index_1_based": 968,
+      "type": "string-bytes",
+      "base64": "Ynl0ZQ==",
+      "hex": "62797465",
+      "utf8": "byte"
+    },
+    {
+      "index_1_based": 969,
+      "type": "integer",
+      "value": 248
+    },
+    {
+      "index_1_based": 970,
+      "type": "integer",
+      "value": 53
+    },
+    {
+      "index_1_based": 971,
+      "type": "string-bytes",
+      "base64": "574=",
+      "hex": "e7be"
+    },
+    {
+      "index_1_based": 972,
+      "type": "integer",
+      "value": 122
+    },
+    {
+      "index_1_based": 973,
+      "type": "integer",
+      "value": 198
+    },
+    {
+      "index_1_based": 974,
+      "type": "integer",
+      "value": 88
+    },
+    {
+      "index_1_based": 975,
+      "type": "string-bytes",
+      "base64": "PD5kPkwg",
+      "hex": "3c3e643e4c20",
+      "utf8": "<>d>L "
+    },
+    {
+      "index_1_based": 976,
+      "type": "integer",
+      "value": 2359224965
+    },
+    {
+      "index_1_based": 977,
+      "type": "integer",
+      "value": 168
+    },
+    {
+      "index_1_based": 978,
+      "type": "integer",
+      "value": 1297044779
+    },
+    {
+      "index_1_based": 979,
+      "type": "integer",
+      "value": 10171
+    },
+    {
+      "index_1_based": 980,
+      "type": "integer",
+      "value": 398
+    },
+    {
+      "index_1_based": 981,
+      "type": "integer",
+      "value": 3120943702
+    },
+    {
+      "index_1_based": 982,
+      "type": "integer",
+      "value": 16777619
+    },
+    {
+      "index_1_based": 983,
+      "type": "string-bytes",
+      "base64": "rXb4",
+      "hex": "ad76f8"
+    },
+    {
+      "index_1_based": 984,
+      "type": "integer",
+      "value": 2242478804
+    },
+    {
+      "index_1_based": 985,
+      "type": "integer",
+      "value": 250
+    },
+    {
+      "index_1_based": 986,
+      "type": "integer",
+      "value": 100
+    },
+    {
+      "index_1_based": 987,
+      "type": "integer",
+      "value": -30436
+    },
+    {
+      "index_1_based": 988,
+      "type": "string-bytes",
+      "base64": "GlXDZII=",
+      "hex": "1a55c36482"
+    },
+    {
+      "index_1_based": 989,
+      "type": "integer",
+      "value": -516663
+    },
+    {
+      "index_1_based": 990,
+      "type": "integer",
+      "value": 326
+    },
+    {
+      "index_1_based": 991,
+      "type": "integer",
+      "value": 415
+    },
+    {
+      "index_1_based": 992,
+      "type": "integer",
+      "value": 155
+    },
+    {
+      "index_1_based": 993,
+      "type": "integer",
+      "value": 24
+    },
+    {
+      "index_1_based": 994,
+      "type": "integer",
+      "value": 31124
+    },
+    {
+      "index_1_based": 995,
+      "type": "integer",
+      "value": 351
+    },
+    {
+      "index_1_based": 996,
+      "type": "integer",
+      "value": 442
+    },
+    {
+      "index_1_based": 997,
+      "type": "integer",
+      "value": 363
+    },
+    {
+      "index_1_based": 998,
+      "type": "integer",
+      "value": 121
+    },
+    {
+      "index_1_based": 999,
+      "type": "integer",
+      "value": 166
+    },
+    {
+      "index_1_based": 1000,
+      "type": "integer",
+      "value": 86
+    },
+    {
+      "index_1_based": 1001,
+      "type": "integer",
+      "value": 313
+    },
+    {
+      "index_1_based": 1002,
+      "type": "string-bytes",
+      "base64": "Pm4+VCA+PA==",
+      "hex": "3e6e3e54203e3c",
+      "utf8": ">n>T ><"
+    },
+    {
+      "index_1_based": 1003,
+      "type": "integer",
+      "value": 8287
+    },
+    {
+      "index_1_based": 1004,
+      "type": "integer",
+      "value": 30337
+    },
+    {
+      "index_1_based": 1005,
+      "type": "integer",
+      "value": 98
+    },
+    {
+      "index_1_based": 1006,
+      "type": "integer",
+      "value": -19272
+    },
+    {
+      "index_1_based": 1007,
+      "type": "integer",
+      "value": 138
+    },
+    {
+      "index_1_based": 1008,
+      "type": "integer",
+      "value": 200
+    },
+    {
+      "index_1_based": 1009,
+      "type": "integer",
+      "value": 302
+    },
+    {
+      "index_1_based": 1010,
+      "type": "integer",
+      "value": 385
+    },
+    {
+      "index_1_based": 1011,
+      "type": "integer",
+      "value": 179
+    },
+    {
+      "index_1_based": 1012,
+      "type": "string-bytes",
+      "base64": "xTr/kP8=",
+      "hex": "c53aff90ff"
+    },
+    {
+      "index_1_based": 1013,
+      "type": "integer",
+      "value": 16242
+    },
+    {
+      "index_1_based": 1014,
+      "type": "integer",
+      "value": 401
+    },
+    {
+      "index_1_based": 1015,
+      "type": "integer",
+      "value": 500
+    },
+    {
+      "index_1_based": 1016,
+      "type": "integer",
+      "value": 62
+    },
+    {
+      "index_1_based": 1017,
+      "type": "string-bytes",
+      "base64": "bGluZWRlZmluZWQ=",
+      "hex": "6c696e65646566696e6564",
+      "utf8": "linedefined"
+    },
+    {
+      "index_1_based": 1018,
+      "type": "string-bytes",
+      "base64": "IDwgSTY8PQ==",
+      "hex": "203c2049363c3d",
+      "utf8": " < I6<="
+    },
+    {
+      "index_1_based": 1019,
+      "type": "integer",
+      "value": 111
+    },
+    {
+      "index_1_based": 1020,
+      "type": "integer",
+      "value": -23973
+    },
+    {
+      "index_1_based": 1021,
+      "type": "integer",
+      "value": 109
+    },
+    {
+      "index_1_based": 1022,
+      "type": "integer",
+      "value": -3293
+    },
+    {
+      "index_1_based": 1023,
+      "type": "integer",
+      "value": 158
+    },
+    {
+      "index_1_based": 1024,
+      "type": "integer",
+      "value": 9919
+    },
+    {
+      "index_1_based": 1025,
+      "type": "integer",
+      "value": 463
+    },
+    {
+      "index_1_based": 1026,
+      "type": "integer",
+      "value": 439
+    },
+    {
+      "index_1_based": 1027,
+      "type": "integer",
+      "value": 352
+    },
+    {
+      "index_1_based": 1028,
+      "type": "integer",
+      "value": 27233
+    },
+    {
+      "index_1_based": 1029,
+      "type": "integer",
+      "value": 141
+    },
+    {
+      "index_1_based": 1030,
+      "type": "integer",
+      "value": -28183
+    },
+    {
+      "index_1_based": 1031,
+      "type": "integer",
+      "value": 351
+    },
+    {
+      "index_1_based": 1032,
+      "type": "string-bytes",
+      "base64": "dHlwZW9m",
+      "hex": "747970656f66",
+      "utf8": "typeof"
+    },
+    {
+      "index_1_based": 1033,
+      "type": "integer",
+      "value": 600
+    },
+    {
+      "index_1_based": 1034,
+      "type": "integer",
+      "value": 403
+    },
+    {
+      "index_1_based": 1035,
+      "type": "integer",
+      "value": 226
+    },
+    {
+      "index_1_based": 1036,
+      "type": "integer",
+      "value": 128
+    },
+    {
+      "index_1_based": 1037,
+      "type": "integer",
+      "value": 41
+    },
+    {
+      "index_1_based": 1038,
+      "type": "integer",
+      "value": 161
+    },
+    {
+      "index_1_based": 1039,
+      "type": "string-bytes",
+      "base64": "THVyYXBo",
+      "hex": "4c7572617068",
+      "utf8": "Luraph"
+    },
+    {
+      "index_1_based": 1040,
+      "type": "integer",
+      "value": 499
+    },
+    {
+      "index_1_based": 1041,
+      "type": "integer",
+      "value": 33918
+    },
+    {
+      "index_1_based": 1042,
+      "type": "integer",
+      "value": 227
+    },
+    {
+      "index_1_based": 1043,
+      "type": "integer",
+      "value": 240
+    },
+    {
+      "index_1_based": 1044,
+      "type": "integer",
+      "value": 46
+    },
+    {
+      "index_1_based": 1045,
+      "type": "string-bytes",
+      "base64": "Pj5KPkk9PQ==",
+      "hex": "3e3e4a3e493d3d",
+      "utf8": ">>J>I=="
+    },
+    {
+      "index_1_based": 1046,
+      "type": "integer",
+      "value": -5372
+    },
+    {
+      "index_1_based": 1047,
+      "type": "integer",
+      "value": 322
+    },
+    {
+      "index_1_based": 1048,
+      "type": "integer",
+      "value": 108
+    },
+    {
+      "index_1_based": 1049,
+      "type": "integer",
+      "value": 131
+    },
+    {
+      "index_1_based": 1050,
+      "type": "integer",
+      "value": 327
+    },
+    {
+      "index_1_based": 1051,
+      "type": "string-bytes",
+      "base64": "Ym5vdA==",
+      "hex": "626e6f74",
+      "utf8": "bnot"
+    },
+    {
+      "index_1_based": 1052,
+      "type": "string-bytes",
+      "base64": "/w==",
+      "hex": "ff"
+    },
+    {
+      "index_1_based": 1053,
+      "type": "string-bytes",
+      "base64": "IgEAAAAAAAA=",
+      "hex": "2201000000000000",
+      "utf8": "\"\u0001\u0000\u0000\u0000\u0000\u0000\u0000"
+    },
+    {
+      "index_1_based": 1054,
+      "type": "integer",
+      "value": 201
+    },
+    {
+      "index_1_based": 1055,
+      "type": "string-bytes",
+      "base64": "OiglZCspWzoNCl0=",
+      "hex": "3a2825642b295b3a0d0a5d",
+      "utf8": ":(%d+)[:\r\n]"
+    },
+    {
+      "index_1_based": 1056,
+      "type": "integer",
+      "value": 132
+    },
+    {
+      "index_1_based": 1057,
+      "type": "integer",
+      "value": 191
+    },
+    {
+      "index_1_based": 1058,
+      "type": "integer",
+      "value": 460
+    },
+    {
+      "index_1_based": 1059,
+      "type": "integer",
+      "value": 30
+    },
+    {
+      "index_1_based": 1060,
+      "type": "integer",
+      "value": -32405
+    },
+    {
+      "index_1_based": 1061,
+      "type": "integer",
+      "value": 5820
+    },
+    {
+      "index_1_based": 1062,
+      "type": "string-bytes",
+      "base64": "dGFibGU=",
+      "hex": "7461626c65",
+      "utf8": "table"
+    },
+    {
+      "index_1_based": 1063,
+      "type": "integer",
+      "value": -16982
+    },
+    {
+      "index_1_based": 1064,
+      "type": "integer",
+      "value": 104
+    },
+    {
+      "index_1_based": 1065,
+      "type": "integer",
+      "value": 131
+    },
+    {
+      "index_1_based": 1066,
+      "type": "integer",
+      "value": 310
+    },
+    {
+      "index_1_based": 1067,
+      "type": "integer",
+      "value": 325
+    },
+    {
+      "index_1_based": 1068,
+      "type": "integer",
+      "value": 27
+    },
+    {
+      "index_1_based": 1069,
+      "type": "integer",
+      "value": 301
+    },
+    {
+      "index_1_based": 1070,
+      "type": "integer",
+      "value": 71
+    },
+    {
+      "index_1_based": 1071,
+      "type": "integer",
+      "value": 213
+    },
+    {
+      "index_1_based": 1072,
+      "type": "integer",
+      "value": 245
+    },
+    {
+      "index_1_based": 1073,
+      "type": "string-bytes",
+      "base64": "2ms=",
+      "hex": "da6b"
+    },
+    {
+      "index_1_based": 1074,
+      "type": "integer",
+      "value": 238
+    },
+    {
+      "index_1_based": 1075,
+      "type": "number",
+      "value": -4294964624.0
+    },
+    {
+      "index_1_based": 1076,
+      "type": "integer",
+      "value": 546
+    },
+    {
+      "index_1_based": 1077,
+      "type": "number",
+      "value": -4294965155.0
+    },
+    {
+      "index_1_based": 1078,
+      "type": "integer",
+      "value": 39510
+    },
+    {
+      "index_1_based": 1079,
+      "type": "integer",
+      "value": 403
+    },
+    {
+      "index_1_based": 1080,
+      "type": "integer",
+      "value": 37
+    },
+    {
+      "index_1_based": 1081,
+      "type": "integer",
+      "value": 268
+    },
+    {
+      "index_1_based": 1082,
+      "type": "string-bytes",
+      "base64": "c3RhdHVz",
+      "hex": "737461747573",
+      "utf8": "status"
+    },
+    {
+      "index_1_based": 1083,
+      "type": "integer",
+      "value": 209
+    },
+    {
+      "index_1_based": 1084,
+      "type": "integer",
+      "value": -20139
+    },
+    {
+      "index_1_based": 1085,
+      "type": "integer",
+      "value": -9522
+    },
+    {
+      "index_1_based": 1086,
+      "type": "integer",
+      "value": 9507
+    },
+    {
+      "index_1_based": 1087,
+      "type": "integer",
+      "value": -28679
+    },
+    {
+      "index_1_based": 1088,
+      "type": "integer",
+      "value": 207
+    },
+    {
+      "index_1_based": 1089,
+      "type": "integer",
+      "value": 145
+    },
+    {
+      "index_1_based": 1090,
+      "type": "integer",
+      "value": 43
+    },
+    {
+      "index_1_based": 1091,
+      "type": "integer",
+      "value": -8740
+    },
+    {
+      "index_1_based": 1092,
+      "type": "integer",
+      "value": -805301866
+    },
+    {
+      "index_1_based": 1093,
+      "type": "integer",
+      "value": -5545
+    },
+    {
+      "index_1_based": 1094,
+      "type": "integer",
+      "value": 465
+    },
+    {
+      "index_1_based": 1095,
+      "type": "integer",
+      "value": 107
+    },
+    {
+      "index_1_based": 1096,
+      "type": "integer",
+      "value": 34079
+    },
+    {
+      "index_1_based": 1097,
+      "type": "integer",
+      "value": 265
+    },
+    {
+      "index_1_based": 1098,
+      "type": "integer",
+      "value": 126
+    },
+    {
+      "index_1_based": 1099,
+      "type": "integer",
+      "value": 588
+    },
+    {
+      "index_1_based": 1100,
+      "type": "string-bytes",
+      "base64": "SppHWw==",
+      "hex": "4a9a475b"
+    },
+    {
+      "index_1_based": 1101,
+      "type": "integer",
+      "value": 321
+    },
+    {
+      "index_1_based": 1102,
+      "type": "integer",
+      "value": 20286
+    },
+    {
+      "index_1_based": 1103,
+      "type": "string-bytes",
+      "base64": "YzExMA==",
+      "hex": "63313130",
+      "utf8": "c110"
+    },
+    {
+      "index_1_based": 1104,
+      "type": "integer",
+      "value": 44
+    },
+    {
+      "index_1_based": 1105,
+      "type": "integer",
+      "value": 430
+    },
+    {
+      "index_1_based": 1106,
+      "type": "string-bytes",
+      "base64": "CgkJCQkgLkAlKC8qLC4uLi4uLi4gICAgICAuLi4sLCovKCMlJkBALgoJCQkgKCogICAsLygjJSUmJkBAQEAmJSgoLy8vLygoKCMjJSMjIygoLyoqLCwuICAgICAsLy8oJi4KCQkgICAvKiAuJUBAQEBAQEBAJSwgIC4oJkBAQCYmJiYmJkBAQEBAQCYjKCosLi4uLi4uLi4qJUBAQCguICAsIy4KCQkgKi8gLiZAQEBAQEBAKiAgKCUsICAgKigmJkBAQEBAJiUoKiwuICAgICAgICAgICAgIC4sKigjJSgqQEAmKiAgKiwKCQkjLCAvQEBAQEBAKiAqJiggLCYmLy4sLyMlJiZAQEAmKCZAQEBAQEBAQEBAQEAjKiwuLi4uLiwvJkBAQEBAQEBAKCAuJQoJICAgIyAgI0BAQEBAKi9AJSAuIyUuLygsLiwvKiwvLyosLiwvKCpAQEBAQEBAQEBAQEAlQEBAQEBAQEBAIy4jQEBAQEBAJi4gJQoJICAvICAmQEBAQEBAQEAoJUAjIComJiomQEBAQCMvJkBAQEAvJSUuLCVAQEBAQEBAJS9AQCYoLCAgLCwsLi4uICAqJUBAQCMgKgoJIyAgLiZAQEBAQEBAQEBAQCwoKCVAQEBAQCMuICAgICwmQEAjQEAmKiAuJkBAQEBAJiwuI0BAQEAvJkBAJShAQEAmKC8sKCYsIC8sCiAoLyAgIChAJiYmJSZAQEAmLywgLEAjKEBAQEAsICAgICAgICAjQEAvLCZAJiAvQEBAQEAsJSMlQEBAQEAoICAgICAqQEBAQEAmLCUlLiAuCi8gICMvLCNAQEAmIygvLyNAQEAvICVAQEAmQEBAKC4gICAgLCZAQCguKi8qICAlQEAqICAgJUBAQEBAQCUgICAgICAgKEBAJigqLi4uJSYuCiAvLy9AQCYsICAoJkBAIywgICAvQC8gLComQEBAQCMmQEAlIyUoKCVAJiogL0BAQEBAQCYuICNAQEAjJkBAQCYlJUBAQEBAQCYsLygqQC8jCiUlLiZAIyAuJkBAQCMgL0BAQEAlJkBAQCYvLiAgICwvKCgvKiwgIC4vJkBAQEBAQEBAQEAsKiYoLi8lQEAjKiZAQEAoIyguLi4uLCYjKkAvCkAlLiYmIC4mQEBAJiogICAgLyZAQEBAQEBAQEBAQEBAQEBAJkBAIy8oJUBAQEBAQEBAQEAmLCAgKEBAQEBAQEBAQEBAQC8sQEBAQEAjLiYqCiYmLCUlIC4mKiAgICAvQEBAKC4gICwoQEBAQEAmLygvLy8vIyggLyZAQEBAQEBAQEBAQEBAQEAoICAsJkBAQEBAQEBAJiwgKEBAJiovQCgvCi4lKiNAKCAvQEBAQCggKkBAQEBAQC8gICAgIColQEBAQEBAQCYuLEAmICwjLCAuJkBAQEBAQCMgLiMqJSYvLCNAQEBAKiAgICpAQCYvKiYqCiAuJi8uI0BAQEBAQEAsICAgKiZAQCUuLCZAQCYoLCAgICAsKCVAJSZAQEBAQEBAQEAoLiosICAvQEBAQEBAQEBAJiwgICAgICAlQEBAQC4uCkAqIC4lQEBAQEBAQEAoICAgICAgIC4gICAoQEBAQEBAQEAoICAgICAgIC4qKCUmQEBAQEBAQEBAQEBAJigsICAuLy4qQCUgICAvQEAlIC4vCiAgQCogLiZAQEBAQEAmLiAgICAgICAgICAgICAuLyZAQEAqLiZAQEBAQEBAJiwgLCoqLC4gICAgLiwqKCYoLiVAQCMgJUAqICAsQEAlICwjCgkmLCAvQEBAQEBAKiAgICAgICAgICAgICAgICAgICAgLiNAQEBAQEBAQCouJUBAQEBAKCxAQEBAQEAmICwlKC4gICAgICAuJkAlICwjCgkgIC8gKkBAQEBAIyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgJUAmLiwjCgkgICgoIC4mQEBAQCogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI0AmLiwjCgkgICAuJi4gLCZAQEAsICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgKEAmLiwjCgkJICAjLiAuJUBAKiAvQEAvICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgL0AmLiwoCgkJCS4vICAjQCUuICVAJiwsIywgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgL0BALC4vCgkJCSAgKiggICNAJS4gLiAoQEBAQEAlLywgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgL0BALC4qCgkJCQkvLyAgJUAmLCAqQEBAQEBAQEAoIChAJS8uICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI0BALCAoCgkJCQkgICMqIC4mQEAjLiAoQEBAQCYuKkBAQEBAQEBAJS4gKi8uICAgICAgICAgICAgICAgICAgKi4uJSouJkBALCAvCgkJCQkJQCogLiVAQEAlLCAsLyAuQEBAQEBAQEBAQCwuJUBAQEBAJSAuJkBAQCogI0AmLi4mQCosKiAlQEAmLiAqCgkJCQkJICAgLyAgKiZAQEBAJSwgICAqKCZAQEBAJi4gI0BAQEBAKiAjQEBAJSAoQEAqICwuICAgL0BAQEAqICgKCQkJCQkJIEAjLiAuI0BAQEBAQCYoLC4gICAgICAgICAgICAgICAgICAgICAgLiwqKCUmQEBAQEAmLi4oCgkJCQkJCQkgJiguICAgLi8lQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQCguICgoCgkJCQkJCQkJICAsIy8qLiAgICAgICAuLiwsLCwsLCwsLi4uLiAgICAgICAgICAsLyMKCg==",
+      "hex": "0a09090909202e4025282f2a2c2e2e2e2e2e2e2e2020202020202e2e2e2c2c2a2f2823252640402e0a09090920282a2020202c2f28232525262640404040262528282f2f2f2f28282823232523232328282f2a2a2c2c2e20202020202c2f2f28262e0a09092020202f2a202e254040404040404040252c20202e28264040402626262626264040404040402623282a2c2e2e2e2e2e2e2e2e2a25404040282e20202c232e0a0909202a2f202e26404040404040402a202028252c2020202a28262640404040402625282a2c2e202020202020202020202020202e2c2a282325282a4040262a20202a2c0a0909232c202f4040404040402a202a2628202c26262f2e2c2f23252626404040262826404040404040404040404040232a2c2e2e2e2e2e2c2f26404040404040404028202e250a092020202320202340404040402a2f4025202e23252e2f282c2e2c2f2a2c2f2f2a2c2e2c2f282a40404040404040404040404025404040404040404040232e23404040404040262e20250a0920202f202026404040404040404028254023202a26262a2640404040232f26404040402f25252e2c2540404040404040252f404026282c20202c2c2c2e2e2e20202a2540404023202a0a092320202e2640404040404040404040402c2828254040404040232e202020202c264040234040262a202e264040404040262c2e23404040402f264040252840404026282f2c28262c202f2c0a20282f20202028402626262526404040262f2c202c402328404040402c20202020202020202340402f2c264026202f40404040402c25232540404040402820202020202a4040404040262c25252e202e0a2f2020232f2c234040402623282f2f234040402f202540404026404040282e202020202c264040282e2a2f2a20202540402a20202025404040404040252020202020202028404026282a2e2e2e25262e0a202f2f2f4040262c202028264040232c2020202f402f202c2a26404040402326404025232528282540262a202f404040404040262e20234040402326404040262525404040404040262c2f282a402f230a25252e264023202e2640404023202f404040402526404040262f2e2020202c2f28282f2a2c20202e2f26404040404040404040402c2a26282e2f254040232a264040402823282e2e2e2e2c26232a402f0a40252e2626202e26404040262a202020202f2640404040404040404040404040404040264040232f282540404040404040404040262c2020284040404040404040404040402f2c4040404040232e262a0a26262c2525202e262a202020202f404040282e20202c284040404040262f282f2f2f2f2328202f264040404040404040404040404040402820202c264040404040404040262c20284040262a2f40282f0a2e252a234028202f4040404028202a4040404040402f20202020202a2540404040404040262e2c4026202c232c202e2640404040404023202e232a25262f2c23404040402a2020202a4040262f2a262a0a202e262f2e23404040404040402c2020202a264040252e2c26404026282c202020202c2825402526404040404040404040282e2a2c20202f404040404040404040262c20202020202025404040402e2e0a402a202e25404040404040404028202020202020202e20202028404040404040404028202020202020202e2a28252640404040404040404040404026282c20202e2f2e2a40252020202f404025202e2f0a2020402a202e26404040404040262e202020202020202020202020202e2f264040402a2e2640404040404040262c202c2a2a2c2e202020202e2c2a2826282e254040232025402a20202c404025202c230a09262c202f4040404040402a20202020202020202020202020202020202020202e2340404040404040402a2e254040404040282c40404040404026202c25282e2020202020202e264025202c230a0920202f202a40404040402320202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202540262e2c230a0920202828202e26404040402a202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202340262e2c230a092020202e262e202c264040402c2020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202840262e2c230a09092020232e202e2540402a202f40402f2020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202f40262e2c280a0909092e2f20202340252e202540262c2c232c202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202f40402c2e2f0a09090920202a2820202340252e202e20284040404040252f2c202020202020202020202020202020202020202020202020202020202020202020202020202020202f40402c2e2a0a090909092f2f20202540262c202a404040404040404028202840252f2e2020202020202020202020202020202020202020202020202020202020202020202340402c20280a090909092020232a202e264040232e202840404040262e2a4040404040404040252e202a2f2e2020202020202020202020202020202020202a2e2e252a2e2640402c202f0a0909090909402a202e25404040252c202c2f202e404040404040404040402c2e25404040404025202e264040402a202340262e2e26402a2c2a20254040262e202a0a09090909092020202f20202a2640404040252c2020202a282640404040262e202340404040402a202340404025202840402a202c2e2020202f404040402a20280a0909090909092040232e202e2340404040404026282c2e202020202020202020202020202020202020202020202e2c2a2825264040404040262e2e280a090909090909092026282e2020202e2f2540404040404040404040404040404040404040404040404040404040404040404040282e2028280a090909090909090920202c232f2a2e202020202020202e2e2c2c2c2c2c2c2c2c2e2e2e2e202020202020202020202c2f230a0a",
+      "utf8": "\n\t\t\t\t .@%(/*,.......      ...,,*/(#%&@@.\n\t\t\t (*   ,/(#%%&&@@@@&%((////(((##%###((/**,,.     ,//(&.\n\t\t   /* .%@@@@@@@@%,  .(&@@@&&&&&&@@@@@@&#(*,........*%@@@(.  ,#.\n\t\t */ .&@@@@@@@*  (%,   *(&&@@@@@&%(*,.             .,*(#%(*@@&*  *,\n\t\t#, /@@@@@@* *&( ,&&/.,/#%&&@@@&(&@@@@@@@@@@@@#*,.....,/&@@@@@@@@( .%\n\t   #  #@@@@@*/@% .#%./(,.,/*,//*,.,/(*@@@@@@@@@@@@%@@@@@@@@@#.#@@@@@@&. %\n\t  /  &@@@@@@@@(%@# *&&*&@@@@#/&@@@@/%%.,%@@@@@@@%/@@&(,  ,,,...  *%@@@# *\n\t#  .&@@@@@@@@@@@,((%@@@@@#.    ,&@@#@@&* .&@@@@@&,.#@@@@/&@@%(@@@&(/,(&, /,\n (/   (@&&&%&@@@&/, ,@#(@@@@,        #@@/,&@& /@@@@@,%#%@@@@@(     *@@@@@&,%%. .\n/  #/,#@@@&#(//#@@@/ %@@@&@@@(.    ,&@@(.*/*  %@@*   %@@@@@@%       (@@&(*...%&.\n ///@@&,  (&@@#,   /@/ ,*&@@@@#&@@%#%((%@&* /@@@@@@&. #@@@#&@@@&%%@@@@@@&,/(*@/#\n%%.&@# .&@@@# /@@@@%&@@@&/.   ,/((/*,  ./&@@@@@@@@@@,*&(./%@@#*&@@@(#(....,&#*@/\n@%.&& .&@@@&*    /&@@@@@@@@@@@@@@@@&@@#/(%@@@@@@@@@@&,  (@@@@@@@@@@@@/,@@@@@#.&*\n&&,%% .&*    /@@@(.  ,(@@@@@&/(////#( /&@@@@@@@@@@@@@@@(  ,&@@@@@@@@&, (@@&*/@(/\n.%*#@( /@@@@( *@@@@@@/     *%@@@@@@@&.,@& ,#, .&@@@@@@# .#*%&/,#@@@@*   *@@&/*&*\n .&/.#@@@@@@@,   *&@@%.,&@@&(,    ,(%@%&@@@@@@@@@(.*,  /@@@@@@@@@&,      %@@@@..\n@* .%@@@@@@@@(       .   (@@@@@@@@(       .*(%&@@@@@@@@@@@@&(,  ./.*@%   /@@% ./\n  @* .&@@@@@@&.             ./&@@@*.&@@@@@@@&, ,**,.    .,*(&(.%@@# %@*  ,@@% ,#\n\t&, /@@@@@@*                    .#@@@@@@@@*.%@@@@@(,@@@@@@& ,%(.      .&@% ,#\n\t  / *@@@@@#                                                           %@&.,#\n\t  (( .&@@@@*                                                          #@&.,#\n\t   .&. ,&@@@,                                                         (@&.,#\n\t\t  #. .%@@* /@@/                                                   /@&.,(\n\t\t\t./  #@%. %@&,,#,                                              /@@,./\n\t\t\t  *(  #@%. . (@@@@@%/,                                        /@@,.*\n\t\t\t\t//  %@&, *@@@@@@@@( (@%/.                                 #@@, (\n\t\t\t\t  #* .&@@#. (@@@@&.*@@@@@@@@%. */.                  *..%*.&@@, /\n\t\t\t\t\t@* .%@@@%, ,/ .@@@@@@@@@@,.%@@@@@% .&@@@* #@&..&@*,* %@@&. *\n\t\t\t\t\t   /  *&@@@@%,   *(&@@@@&. #@@@@@* #@@@% (@@* ,.   /@@@@* (\n\t\t\t\t\t\t @#. .#@@@@@@&(,.                      .,*(%&@@@@@&..(\n\t\t\t\t\t\t\t &(.   ./%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@(. ((\n\t\t\t\t\t\t\t\t  ,#/*.       ..,,,,,,,,....          ,/#\n\n"
+    },
+    {
+      "index_1_based": 1107,
+      "type": "integer",
+      "value": 328
+    },
+    {
+      "index_1_based": 1108,
+      "type": "integer",
+      "value": -5042
+    },
+    {
+      "index_1_based": 1109,
+      "type": "integer",
+      "value": 474
+    },
+    {
+      "index_1_based": 1110,
+      "type": "integer",
+      "value": 469
+    },
+    {
+      "index_1_based": 1111,
+      "type": "string-bytes",
+      "base64": "Y29yb3V0aW5l",
+      "hex": "636f726f7574696e65",
+      "utf8": "coroutine"
+    },
+    {
+      "index_1_based": 1112,
+      "type": "integer",
+      "value": -11943
+    },
+    {
+      "index_1_based": 1113,
+      "type": "integer",
+      "value": 260
+    },
+    {
+      "index_1_based": 1114,
+      "type": "integer",
+      "value": -6372
+    },
+    {
+      "index_1_based": 1115,
+      "type": "string-bytes",
+      "base64": "bWF0Y2g=",
+      "hex": "6d61746368",
+      "utf8": "match"
+    },
+    {
+      "index_1_based": 1116,
+      "type": "string-bytes",
+      "base64": "PTx4ID4gYj48",
+      "hex": "3d3c78203e20623e3c",
+      "utf8": "=<x > b><"
+    },
+    {
+      "index_1_based": 1117,
+      "type": "string-bytes",
+      "base64": "ZnVuY3Rpb24=",
+      "hex": "66756e6374696f6e",
+      "utf8": "function"
+    },
+    {
+      "index_1_based": 1118,
+      "type": "integer",
+      "value": 126
+    },
+    {
+      "index_1_based": 1119,
+      "type": "integer",
+      "value": 15096
+    },
+    {
+      "index_1_based": 1120,
+      "type": "string-bytes",
+      "base64": "PQEAAAAAAAA=",
+      "hex": "3d01000000000000",
+      "utf8": "=\u0001\u0000\u0000\u0000\u0000\u0000\u0000"
+    },
+    {
+      "index_1_based": 1121,
+      "type": "integer",
+      "value": -12996
+    },
+    {
+      "index_1_based": 1122,
+      "type": "integer",
+      "value": -30685
+    },
+    {
+      "index_1_based": 1123,
+      "type": "integer",
+      "value": 28734
+    },
+    {
+      "index_1_based": 1124,
+      "type": "integer",
+      "value": -16545
+    },
+    {
+      "index_1_based": 1125,
+      "type": "integer",
+      "value": -17421
+    },
+    {
+      "index_1_based": 1126,
+      "type": "integer",
+      "value": -27628
+    },
+    {
+      "index_1_based": 1127,
+      "type": "string-bytes",
+      "base64": "ICBqPSBIPjw=",
+      "hex": "20206a3d20483e3c",
+      "utf8": "  j= H><"
+    },
+    {
+      "index_1_based": 1128,
+      "type": "integer",
+      "value": 211
+    },
+    {
+      "index_1_based": 1129,
+      "type": "integer",
+      "value": 187
+    },
+    {
+      "index_1_based": 1130,
+      "type": "string-bytes",
+      "base64": "bnVtYmVy",
+      "hex": "6e756d626572",
+      "utf8": "number"
+    },
+    {
+      "index_1_based": 1131,
+      "type": "integer",
+      "value": 1590769568
+    },
+    {
+      "index_1_based": 1132,
+      "type": "integer",
+      "value": -6284951
+    },
+    {
+      "index_1_based": 1133,
+      "type": "integer",
+      "value": -18371
+    },
+    {
+      "index_1_based": 1134,
+      "type": "string-bytes",
+      "base64": "g9oWXf0=",
+      "hex": "83da165dfd"
+    },
+    {
+      "index_1_based": 1135,
+      "type": "integer",
+      "value": -20350
+    },
+    {
+      "index_1_based": 1136,
+      "type": "string-bytes",
+      "base64": "AAAAAAAAAbU=",
+      "hex": "00000000000001b5"
+    },
+    {
+      "index_1_based": 1137,
+      "type": "string-bytes",
+      "base64": "U/Y=",
+      "hex": "53f6"
+    },
+    {
+      "index_1_based": 1138,
+      "type": "string-bytes",
+      "base64": "Sj5pN0ogPD0=",
+      "hex": "4a3e69374a203c3d",
+      "utf8": "J>i7J <="
+    },
+    {
+      "index_1_based": 1139,
+      "type": "string-bytes",
+      "base64": "eWllbGQ=",
+      "hex": "7969656c64",
+      "utf8": "yield"
+    },
+    {
+      "index_1_based": 1140,
+      "type": "integer",
+      "value": 140
+    },
+    {
+      "index_1_based": 1141,
+      "type": "integer",
+      "value": 215
+    },
+    {
+      "index_1_based": 1142,
+      "type": "integer",
+      "value": 14563
+    },
+    {
+      "index_1_based": 1143,
+      "type": "string-bytes",
+      "base64": "c2V0ZmVudg==",
+      "hex": "73657466656e76",
+      "utf8": "setfenv"
+    },
+    {
+      "index_1_based": 1144,
+      "type": "string-bytes",
+      "base64": "zw==",
+      "hex": "cf"
+    },
+    {
+      "index_1_based": 1145,
+      "type": "integer",
+      "value": 159
+    },
+    {
+      "index_1_based": 1146,
+      "type": "string-bytes",
+      "base64": "dHlwZQ==",
+      "hex": "74797065",
+      "utf8": "type"
+    },
+    {
+      "index_1_based": 1147,
+      "type": "integer",
+      "value": 316
+    },
+    {
+      "index_1_based": 1148,
+      "type": "integer",
+      "value": 478
+    },
+    {
+      "index_1_based": 1149,
+      "type": "integer",
+      "value": 308
+    },
+    {
+      "index_1_based": 1150,
+      "type": "integer",
+      "value": 6577
+    },
+    {
+      "index_1_based": 1151,
+      "type": "integer",
+      "value": 0
+    },
+    {
+      "index_1_based": 1152,
+      "type": "integer",
+      "value": 224
+    },
+    {
+      "index_1_based": 1153,
+      "type": "integer",
+      "value": 99
+    },
+    {
+      "index_1_based": 1154,
+      "type": "integer",
+      "value": 244
+    },
+    {
+      "index_1_based": 1155,
+      "type": "string-bytes",
+      "base64": "bGFzdGxpbmVkZWZpbmVk",
+      "hex": "6c6173746c696e65646566696e6564",
+      "utf8": "lastlinedefined"
+    },
+    {
+      "index_1_based": 1156,
+      "type": "integer",
+      "value": -9718
+    },
+    {
+      "index_1_based": 1157,
+      "type": "integer",
+      "value": 56
+    },
+    {
+      "index_1_based": 1158,
+      "type": "integer",
+      "value": 220
+    },
+    {
+      "index_1_based": 1159,
+      "type": "integer",
+      "value": 219
+    },
+    {
+      "index_1_based": 1160,
+      "type": "integer",
+      "value": 97
+    },
+    {
+      "index_1_based": 1161,
+      "type": "integer",
+      "value": -26045
+    },
+    {
+      "index_1_based": 1162,
+      "type": "integer",
+      "value": 38058
+    },
+    {
+      "index_1_based": 1163,
+      "type": "integer",
+      "value": 101
+    },
+    {
+      "index_1_based": 1164,
+      "type": "integer",
+      "value": 234
+    },
+    {
+      "index_1_based": 1165,
+      "type": "integer",
+      "value": 252
+    },
+    {
+      "index_1_based": 1166,
+      "type": "integer",
+      "value": 31
+    },
+    {
+      "index_1_based": 1167,
+      "type": "string-bytes",
+      "base64": "AAAAAAAAAAY=",
+      "hex": "0000000000000006",
+      "utf8": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0006"
+    },
+    {
+      "index_1_based": 1168,
+      "type": "integer",
+      "value": 2166136261
+    },
+    {
+      "index_1_based": 1169,
+      "type": "integer",
+      "value": 182
+    },
+    {
+      "index_1_based": 1170,
+      "type": "integer",
+      "value": 25902
+    },
+    {
+      "index_1_based": 1171,
+      "type": "integer",
+      "value": 227
+    },
+    {
+      "index_1_based": 1172,
+      "type": "string-bytes",
+      "base64": "aW5mbw==",
+      "hex": "696e666f",
+      "utf8": "info"
+    },
+    {
+      "index_1_based": 1173,
+      "type": "integer",
+      "value": 212
+    },
+    {
+      "index_1_based": 1174,
+      "type": "string-bytes",
+      "base64": "ZmluZA==",
+      "hex": "66696e64",
+      "utf8": "find"
+    },
+    {
+      "index_1_based": 1175,
+      "type": "integer",
+      "value": -3395
+    },
+    {
+      "index_1_based": 1176,
+      "type": "integer",
+      "value": 112
+    },
+    {
+      "index_1_based": 1177,
+      "type": "string-bytes",
+      "base64": "PD4gYzIxMyBJ",
+      "hex": "3c3e20633231332049",
+      "utf8": "<> c213 I"
+    },
+    {
+      "index_1_based": 1178,
+      "type": "integer",
+      "value": 201
+    },
+    {
+      "index_1_based": 1179,
+      "type": "integer",
+      "value": 257
+    },
+    {
+      "index_1_based": 1180,
+      "type": "integer",
+      "value": -21310
+    },
+    {
+      "index_1_based": 1181,
+      "type": "integer",
+      "value": 57797
+    },
+    {
+      "index_1_based": 1182,
+      "type": "string-bytes",
+      "base64": "",
+      "hex": "",
+      "utf8": ""
+    },
+    {
+      "index_1_based": 1183,
+      "type": "integer",
+      "value": 187
+    },
+    {
+      "index_1_based": 1184,
+      "type": "integer",
+      "value": 127
+    },
+    {
+      "index_1_based": 1185,
+      "type": "integer",
+      "value": 294
+    },
+    {
+      "index_1_based": 1186,
+      "type": "integer",
+      "value": 391
+    },
+    {
+      "index_1_based": 1187,
+      "type": "string-bytes",
+      "base64": "8wEAAAAAAAA=",
+      "hex": "f301000000000000"
+    },
+    {
+      "index_1_based": 1188,
+      "type": "string-bytes",
+      "base64": "c291cmNl",
+      "hex": "736f75726365",
+      "utf8": "source"
+    },
+    {
+      "index_1_based": 1189,
+      "type": "integer",
+      "value": -6154
+    },
+    {
+      "index_1_based": 1190,
+      "type": "string-bytes",
+      "base64": "cGNhbGw=",
+      "hex": "7063616c6c",
+      "utf8": "pcall"
+    },
+    {
+      "index_1_based": 1191,
+      "type": "integer",
+      "value": 203
+    },
+    {
+      "index_1_based": 1192,
+      "type": "integer",
+      "value": 197
+    },
+    {
+      "index_1_based": 1193,
+      "type": "integer",
+      "value": 767414698
+    },
+    {
+      "index_1_based": 1194,
+      "type": "integer",
+      "value": 493
+    },
+    {
+      "index_1_based": 1195,
+      "type": "integer",
+      "value": 212
+    },
+    {
+      "index_1_based": 1196,
+      "type": "integer",
+      "value": 180
+    },
+    {
+      "index_1_based": 1197,
+      "type": "integer",
+      "value": 58
+    },
+    {
+      "index_1_based": 1198,
+      "type": "integer",
+      "value": 334
+    },
+    {
+      "index_1_based": 1199,
+      "type": "integer",
+      "value": 12895
+    },
+    {
+      "index_1_based": 1200,
+      "type": "integer",
+      "value": 174
+    },
+    {
+      "index_1_based": 1201,
+      "type": "integer",
+      "value": -287
+    },
+    {
+      "index_1_based": 1202,
+      "type": "string-bytes",
+      "base64": "bWF0aA==",
+      "hex": "6d617468",
+      "utf8": "math"
+    },
+    {
+      "index_1_based": 1203,
+      "type": "integer",
+      "value": 39
+    },
+    {
+      "index_1_based": 1204,
+      "type": "integer",
+      "value": -11644
+    },
+    {
+      "index_1_based": 1205,
+      "type": "integer",
+      "value": 17397
+    },
+    {
+      "index_1_based": 1206,
+      "type": "string-bytes",
+      "base64": "dHJhY2ViYWNr",
+      "hex": "74726163656261636b",
+      "utf8": "traceback"
+    },
+    {
+      "index_1_based": 1207,
+      "type": "integer",
+      "value": 263
+    },
+    {
+      "index_1_based": 1208,
+      "type": "string-bytes",
+      "base64": "VDwgPHg=",
+      "hex": "543c203c78",
+      "utf8": "T< <x"
+    },
+    {
+      "index_1_based": 1209,
+      "type": "integer",
+      "value": 240
+    },
+    {
+      "index_1_based": 1210,
+      "type": "string-bytes",
+      "base64": "ZGVidWc=",
+      "hex": "6465627567",
+      "utf8": "debug"
+    },
+    {
+      "index_1_based": 1211,
+      "type": "integer",
+      "value": -32501
+    },
+    {
+      "index_1_based": 1212,
+      "type": "integer",
+      "value": 451
+    },
+    {
+      "index_1_based": 1213,
+      "type": "integer",
+      "value": 3778
+    },
+    {
+      "index_1_based": 1214,
+      "type": "string-bytes",
+      "base64": "PDxKID1CPmZmPiA=",
+      "hex": "3c3c4a203d423e66663e20",
+      "utf8": "<<J =B>ff> "
+    },
+    {
+      "index_1_based": 1215,
+      "type": "integer",
+      "value": 444
+    },
+    {
+      "index_1_based": 1216,
+      "type": "integer",
+      "value": 3833000735
+    },
+    {
+      "index_1_based": 1217,
+      "type": "integer",
+      "value": 413
+    },
+    {
+      "index_1_based": 1218,
+      "type": "integer",
+      "value": 432
+    },
+    {
+      "index_1_based": 1219,
+      "type": "integer",
+      "value": 160
+    },
+    {
+      "index_1_based": 1220,
+      "type": "integer",
+      "value": 474
+    },
+    {
+      "index_1_based": 1221,
+      "type": "integer",
+      "value": 146
+    },
+    {
+      "index_1_based": 1222,
+      "type": "integer",
+      "value": 204
+    },
+    {
+      "index_1_based": 1223,
+      "type": "string-bytes",
+      "base64": "YEE=",
+      "hex": "6041",
+      "utf8": "`A"
+    },
+    {
+      "index_1_based": 1224,
+      "type": "integer",
+      "value": 185
+    },
+    {
+      "index_1_based": 1225,
+      "type": "integer",
+      "value": -28078
+    },
+    {
+      "index_1_based": 1226,
+      "type": "integer",
+      "value": -12644
+    },
+    {
+      "index_1_based": 1227,
+      "type": "integer",
+      "value": 119
+    },
+    {
+      "index_1_based": 1228,
+      "type": "integer",
+      "value": 200
+    },
+    {
+      "index_1_based": 1229,
+      "type": "string-bytes",
+      "base64": "vgkR",
+      "hex": "be0911"
+    },
+    {
+      "index_1_based": 1230,
+      "type": "integer",
+      "value": -857
+    },
+    {
+      "index_1_based": 1231,
+      "type": "integer",
+      "value": 170
+    },
+    {
+      "index_1_based": 1232,
+      "type": "integer",
+      "value": 236
+    },
+    {
+      "index_1_based": 1233,
+      "type": "integer",
+      "value": 134
+    },
+    {
+      "index_1_based": 1234,
+      "type": "string-bytes",
+      "base64": "OMU=",
+      "hex": "38c5"
+    },
+    {
+      "index_1_based": 1235,
+      "type": "integer",
+      "value": 284
+    },
+    {
+      "index_1_based": 1236,
+      "type": "integer",
+      "value": 76
+    },
+    {
+      "index_1_based": 1237,
+      "type": "string-bytes",
+      "base64": "Y29uY2F0",
+      "hex": "636f6e636174",
+      "utf8": "concat"
+    },
+    {
+      "index_1_based": 1238,
+      "type": "string-bytes",
+      "base64": "oLmu",
+      "hex": "a0b9ae"
+    }
+  ]
+}

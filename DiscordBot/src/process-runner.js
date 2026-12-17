@@ -5,6 +5,19 @@ const { StringDecoder } = require('node:string_decoder');
 
 const sandbox = require('./sandbox');
 
+const PROGRESS_CODES = new Set([
+  'prometheus-parsing',
+  'prometheus-wrappers',
+  'prometheus-constants',
+  'prometheus-strings',
+  'prometheus-vmify',
+  'prometheus-restructure',
+  'prometheus-compile-decompile',
+  'wynfuscate-parsing',
+  'wynfuscate-key-search',
+  'wynfuscate-decoding',
+]);
+
 function runOnce(command, args, options = {}) {
   const timeoutMs = options.timeoutMs ?? 90000;
   const maxOutputBytes = options.maxOutputBytes ?? 1024 * 1024;
@@ -14,6 +27,8 @@ function runOnce(command, args, options = {}) {
     let stderr = '';
     const stdoutDecoder = new StringDecoder('utf8');
     const stderrDecoder = new StringDecoder('utf8');
+    const captureProgress = options.progressProtocol === true && typeof options.onProgress === 'function';
+    let stdoutProtocolBuffer = '';
     let capturedBytes = 0;
     let failure = null;
     let settled = false;
@@ -59,6 +74,31 @@ function runOnce(command, args, options = {}) {
     } catch (error) {
       return finish(error);
     }
+    function appendStdout(text, final = false) {
+      if (!captureProgress) {
+        stdout += text;
+        return;
+      }
+      const combined = stdoutProtocolBuffer + text;
+      const lines = combined.split('\n');
+      const trailing = lines.pop();
+      for (const line of lines) consumeStdoutLine(line, true);
+      if (final) {
+        if (trailing) consumeStdoutLine(trailing, false);
+        stdoutProtocolBuffer = '';
+      } else {
+        stdoutProtocolBuffer = trailing;
+      }
+    }
+    function consumeStdoutLine(line, newline) {
+      const normalized = line.replace(/\r$/, '');
+      const match = /^ZZ_PROGRESS_V1:([a-z0-9-]+)$/.exec(normalized);
+      if (match && PROGRESS_CODES.has(match[1])) {
+        try { options.onProgress(match[1]); } catch { /* a UI callback cannot fail the child process */ }
+        return;
+      }
+      stdout += line + (newline ? '\n' : '');
+    }
     const capture = (target) => (chunk) => {
       if (failure) return;
       capturedBytes += chunk.length;
@@ -66,7 +106,7 @@ function runOnce(command, args, options = {}) {
         stop(Object.assign(new Error('process output exceeded limit'), { code: 'OUTPUT_LIMIT' }));
         return;
       }
-      if (target === 'stdout') stdout += stdoutDecoder.write(chunk);
+      if (target === 'stdout') appendStdout(stdoutDecoder.write(chunk));
       else stderr += stderrDecoder.write(chunk);
     };
     child.stdout.on('data', capture('stdout'));
@@ -86,7 +126,7 @@ function runOnce(command, args, options = {}) {
       });
     }
     child.on('close', (code, signal) => {
-      stdout += stdoutDecoder.end();
+      appendStdout(stdoutDecoder.end(), true);
       stderr += stderrDecoder.end();
       if (failure) {
         failure.stderr = stderr;

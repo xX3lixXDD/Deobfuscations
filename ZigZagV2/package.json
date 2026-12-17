@@ -1,0 +1,17 @@
+{
+  "name": "zigzag-v2-discord-bot",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Independent ZigZag v2 Discord interface for the repository's existing Lua/Luau tools.",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "discord.js": "14.28.1"
+  }
+}

@@ -10,10 +10,13 @@ test('Original is preferred and Editon is used only when Original fails',async()
   const input=path.join(dir,'input.lua');fs.writeFileSync(input,'input');
   const calls=[];const original=async(_i,o)=>{calls.push('original');fs.writeFileSync(o,'return 1');return {outputPath:o,size:8};};
   const edition=async(_i,o)=>{calls.push('edition');fs.writeFileSync(o,'return 2');return {outputPath:o,size:8};};
-  let output=path.join(dir,'a.lua');let result=await runIronBrew2(input,output,{tmpDir:dir,originalRunner:original,editionRunner:edition,cleaner:async()=>null});
+  const stages=[];
+  let output=path.join(dir,'a.lua');let result=await runIronBrew2(input,output,{tmpDir:dir,originalRunner:original,editionRunner:edition,cleaner:async()=>null,onProgress:stage=>stages.push(stage)});
   assert.equal(result.engine,'original');assert.deepEqual(calls,['original']);assert.equal(fs.readFileSync(output,'utf8'),'return 1');
-  calls.length=0;output=path.join(dir,'b.lua');result=await runIronBrew2(input,output,{tmpDir:dir,originalRunner:async()=>{calls.push('original');throw Object.assign(new Error('unsupported'),{code:'IRONBREW2_UNSUPPORTED'});},editionRunner:edition,cleaner:async()=>null});
+  assert.deepEqual(stages,['ironbrew2-original','ironbrew2-cleanup']);
+  calls.length=0;stages.length=0;output=path.join(dir,'b.lua');result=await runIronBrew2(input,output,{tmpDir:dir,originalRunner:async()=>{calls.push('original');throw Object.assign(new Error('unsupported'),{code:'IRONBREW2_UNSUPPORTED'});},editionRunner:edition,cleaner:async()=>null,onProgress:stage=>stages.push(stage)});
   assert.equal(result.engine,'edition');assert.deepEqual(calls,['original','edition']);assert.equal(fs.readFileSync(output,'utf8'),'return 2');
+  assert.deepEqual(stages,['ironbrew2-original','ironbrew2-edition-fallback','ironbrew2-cleanup']);
 }));
 
 test('cleaner renames local roles without touching globals, strings or goto labels',async()=>{

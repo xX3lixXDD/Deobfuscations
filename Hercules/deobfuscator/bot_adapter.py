@@ -1,166 +1,119 @@
 #!/usr/bin/env python3
-"""Static, dependency-free adapter for the Hercules deobfuscator bot command."""
+"""Discord adapter for the bundled primary Hercules static deobfuscator."""
 from __future__ import annotations
 
 import os
-import shutil
-import subprocess
 import sys
-import tempfile
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-if str(HERE) not in sys.path:
-    sys.path.insert(0, str(HERE))
+PRIMARY = HERE / "primary"
+# Put the uploaded primary package ahead of the former in-tree implementation.
+# The bot path never imports the legacy `deobfhercules` package.
+sys.path.insert(0, str(PRIMARY))
 
-from deobfhercules import deobfuscate  # noqa: E402
-from deobfhercules.constants_output import constants_output  # noqa: E402
-from deobfhercules.candidate_source import candidate_source  # noqa: E402
-from deobfhercules.readable_preview import readable_preview  # noqa: E402
+try:
+    from deobfhercules import deobfuscate, is_hercules  # noqa: E402
+    _renamer_spec = spec_from_file_location(
+        "_hercules_primary_renamer", PRIMARY / "deobfhercules" / "renamer.py"
+    )
+    if _renamer_spec is None or _renamer_spec.loader is None:
+        raise ImportError("primary Renamer is not installed")
+    _renamer_module = module_from_spec(_renamer_spec)
+    _renamer_spec.loader.exec_module(_renamer_module)
+    rename_synthetic = _renamer_module.rename_synthetic
+except Exception:
+    print("HERCULES_V1:ERROR=INTERNAL_ERROR", file=sys.stderr)
+    raise SystemExit(2)
 
-BANNER = "-- deobfuscated by Arena Deobfuscations (Hercules)\n\n"
-DECOMPILER = HERE.parent / "decompiler" / "hercules-decompiler.js"
-
-
-def run_decompiler(source: str, output_path: Path) -> tuple[bool, str]:
-    """Run the bundled static JS decompiler without executing Lua/Luau."""
-    node = os.environ.get("NODE_BIN") or shutil.which("node")
-    def restore() -> None:
-        output_path.write_text(source, encoding="utf-8", newline="\n")
-
-    if not node or not DECOMPILER.is_file():
-        return False, "unavailable"
-    try:
-        with tempfile.TemporaryDirectory(prefix="hercules-decomp-") as work:
-            input_path = Path(work) / "recovered.lua"
-            input_path.write_text(source, encoding="utf-8", newline="\n")
-            proc = subprocess.run(
-                [node, str(DECOMPILER), str(input_path), "-o", str(output_path), "-r"],
-                cwd=str(DECOMPILER.parent), text=True, capture_output=True,
-                timeout=int(os.environ.get("HERCULES_DECOMPILER_TIMEOUT", "90")),
-                check=False,
-            )
-            if proc.returncode == 0 and output_path.is_file() and output_path.stat().st_size:
-                return True, "ok"
-            restore()
-            return False, "failed"
-    except (OSError, subprocess.SubprocessError, ValueError):
-        try:
-            restore()
-        except OSError:
-            pass
-        return False, "failed"
+BANNER = (
+    "-- deobfuscated by Arena Deobfuscations (Hercules)\n"
+    "-- Static reconstruction; behavior and source equivalence are unverified.\n"
+    "-- Any names inferred by the Renamer are reading aids, not recovered originals.\n\n"
+)
+MAX_INPUT_BYTES = 8 * 1024 * 1024
 
 
 def fail(code: str) -> int:
-    # Fixed protocol only: do not echo untrusted Lua or decoder diagnostics.
+    # Fixed protocol only; never echo submitted source or parser diagnostics.
     print(f"HERCULES_V1:ERROR={code}", file=sys.stderr)
     return 2
 
 
+def result_error_code(error: str | None) -> str:
+    message = str(error or "").lower()
+    if "no vm or bytecodeencoder payload" in message:
+        return "NO_PAYLOAD"
+    if "decode vm payload" in message or "deserialize bytecode" in message:
+        return "MALFORMED_VM"
+    if "bytecodeencoder" in message and ("decode" in message or "parse" in message or "bytecode" in message):
+        return "MALFORMED_BYTECODE"
+    if "truncat" in message:
+        return "TRUNCATED_PAYLOAD"
+    return "INCOMPLETE"
+
+
+def write_output(output_path: Path, content: str) -> bool:
+    try:
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+        fd = os.open(output_path, flags, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+            stream.write(content)
+        return True
+    except OSError:
+        return False
+
+
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
-    if len(args) not in (2, 4) or (len(args) == 4 and args[2] not in ("--partial-report", "--constants-report", "--candidate-or-constants")):
+    if len(args) not in (2, 4) or (len(args) == 4 and args[2] not in (
+        "--candidate-or-constants", "--partial-report", "--constants-report"
+    )):
         return fail("USAGE")
 
     input_path, output_path = map(Path, args[:2])
     report_path = Path(args[3]) if len(args) == 4 else None
-    if report_path is not None and report_path.resolve() in {input_path.resolve(), output_path.resolve()}:
-        return fail("USAGE")
-    if (report_path is not None and args[2] == "--candidate-or-constants"
-            and Path(str(report_path) + ".isolated.txt").resolve() in {input_path.resolve(), output_path.resolve()}):
-        return fail("USAGE")
-    # Do not allow a stale report from a previous invocation to be mistaken
-    # for this result. The report is opt-in and never replaces source output.
-    if report_path is not None:
-        try:
-            report_path.unlink(missing_ok=True)
-            if args[2] == "--candidate-or-constants":
-                Path(str(report_path) + ".isolated.txt").unlink(missing_ok=True)
-        except OSError:
-            return fail("OUTPUT")
     try:
-        source = input_path.read_text(encoding="utf-8")
-    except (OSError, UnicodeError):
+        resolved_input = input_path.resolve(strict=True)
+        resolved_output = output_path.resolve()
+        if resolved_input == resolved_output or (report_path and report_path.resolve() in {resolved_input, resolved_output}):
+            return fail("USAGE")
+        if report_path:
+            # This primary implementation only returns source-mode results.
+            # Remove stale artifacts from the former partial-report adapter.
+            report_path.unlink(missing_ok=True)
+            Path(str(report_path) + ".isolated.txt").unlink(missing_ok=True)
+        if resolved_input.stat().st_size > MAX_INPUT_BYTES:
+            return fail("INCOMPLETE")
+        source = resolved_input.read_text(encoding="utf-8")
+    except (OSError, UnicodeError, ValueError):
         return fail("INPUT")
 
     try:
+        if not is_hercules(source):
+            return fail("UNSUPPORTED_FORMAT")
         result = deobfuscate(source)
     except Exception:
         return fail("INTERNAL_ERROR")
 
-    if not result.success or result.mode not in {"source", "decompiled"} or not result.output.strip():
-        if (report_path is not None and result.mode == "partial" and result.output.strip()
-                and result.status in {"PARTIAL_SUCCESS", "UNSUPPORTED_OPCODE", "RECONSTRUCTION_ERROR"}):
-            try:
-                mode = args[2]
-                marker = "PARTIAL"
-                if mode == "--candidate-or-constants":
-                    kind = (result.stats or {}).get('payload_kind')
-                    text = None
-                    if result.chunk is not None and kind in ("VM", "VM-in-BytecodeEncoder"):
-                        text, _ = readable_preview(result.chunk, result.status)
-                    if text:
-                        marker = "CANDIDATE"
-                    else:
-                        marker = "CONSTANTS"
-                        text = constants_output(result.chunk, result.status, kind or 'VM')
-                elif mode == "--constants-report":
-                    marker = "CONSTANTS"
-                    text = constants_output(result.chunk, result.status, (result.stats or {}).get('payload_kind', 'VM'))
-                else:
-                    text = ("STATIC ANALYSIS ONLY — NOT A DECOMPILED PROGRAM\n"
-                            f"Status: {result.status}\n\n" + result.output)
-            except Exception:
-                return fail("INTERNAL_ERROR")
-            try:
-                report_path.parent.mkdir(parents=True, exist_ok=True)
-                fd = os.open(report_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-                with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
-                    stream.write(text)
-            except OSError:
-                return fail("OUTPUT")
-            # If the entry cannot be connected, retain the constants report and
-            # optionally expose independent function candidates as a separate,
-            # explicitly non-program diagnostic. Never fill unknown values.
-            if (mode == "--candidate-or-constants" and marker == "CONSTANTS"
-                    and result.chunk is not None and kind in ("VM", "VM-in-BytecodeEncoder")
-                    and os.environ.get("HERCULES_SKIP_DECOMPILER") != "1"):
-                isolated_path = Path(str(report_path) + ".isolated.txt")
-                try:
-                    isolated, generated, _ = candidate_source(result.chunk)
-                    raw = isolated.encode("utf-8")
-                    if generated and len(raw) <= 2 * 1024 * 1024:
-                        fd = os.open(isolated_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-                        with os.fdopen(fd, "wb") as stream:
-                            stream.write(raw)
-                except Exception:
-                    try:
-                        isolated_path.unlink(missing_ok=True)
-                    except OSError:
-                        pass
-            return fail(marker)
-        # Use only fixed, bounded protocol codes; never echo submitted source
-        # or exception text into Discord messages.
-        statuses = {"ANALYSIS_REPORT", "UNSUPPORTED_FORMAT", "NO_PAYLOAD", "MALFORMED_VM",
-                    "MALFORMED_BYTECODE", "TRUNCATED_PAYLOAD"}
-        return fail(result.status if result.status in statuses else "INCOMPLETE")
+    if not result.success or result.mode not in {"source", "decompiled"} or not str(result.output or "").strip():
+        return fail(result_error_code(getattr(result, "error", None)))
 
-    recovered = BANNER + result.output.lstrip("\ufeff\r\n")
-    try:
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        fd = os.open(output_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
-            stream.write(recovered)
-    except OSError:
+    renamed, rename_map = rename_synthetic(str(result.output))
+    rename_note = (
+        "-- Automatic Renamer: synthetic identifiers normalized "
+        f"({len(rename_map)} names; strings and comments preserved).\n"
+    )
+    recovered = BANNER + rename_note + renamed.lstrip("\ufeff\r\n")
+    if len(recovered.encode("utf-8")) > MAX_INPUT_BYTES:
+        return fail("INCOMPLETE")
+    if not write_output(output_path, recovered):
         return fail("OUTPUT")
 
     print(f"HERCULES_V1:MODE={result.mode}")
-    if os.environ.get("HERCULES_SKIP_DECOMPILER") != "1":
-        ok, state = run_decompiler(recovered, output_path)
-        print(f"HERCULES_V1:DECOMPILER={'standalone' if ok else 'fallback'}")
-        if not ok:
-            print(f"HERCULES_V1:DECOMPILER_STATUS={state}")
+    print(f"HERCULES_V1:RENAMER=automatic;names={len(rename_map)}")
     return 0
 
 

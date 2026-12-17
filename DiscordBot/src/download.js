@@ -10,6 +10,9 @@ const ALLOWED_EXTENSIONS = new Set(['.txt', '.lua', '.luau']);
 const MAX_REDIRECTS = 3;
 const REQUEST_TIMEOUT_MS = 30000;
 const TRANSPORT_RETRY_DELAY_MS = 250;
+const MAX_ADDRESS_ATTEMPTS = 4;
+const ADDRESS_ATTEMPT_TIMEOUT_MS = 8000;
+const downloadTimeout = () => Object.assign(new Error('The download timed out. Try attaching the file or pasting its contents, then retry.'), {code: 'GET_TIMEOUT'});
 
 // Transport failures, split by what the user can do about them: a name that will
 // not resolve, a host that will not answer, and a request that outlived its
@@ -180,14 +183,14 @@ function requestOnce(url, records, maxBytes, options = {}) {
       if (declared > maxBytes) {
         if (typeof res.destroy === 'function') res.destroy();
         else if (typeof res.resume === 'function') res.resume();
-        return finish(Object.assign(new Error('The file exceeds the size limit.'), options.roblox ? { code: 'GET_TOO_LARGE' } : {}));
+        return finish(Object.assign(new Error('The file exceeds the size limit.'), { code: 'GET_TOO_LARGE' }));
       }
       const chunks = [];
       let size = 0;
       res.on('data', (chunk) => {
         size += chunk.length;
         if (size > maxBytes) {
-          req.destroy(Object.assign(new Error('The file exceeds the size limit.'), options.roblox ? { code: 'GET_TOO_LARGE' } : {}));
+          req.destroy(Object.assign(new Error('The file exceeds the size limit.'), { code: 'GET_TOO_LARGE' }));
           return;
         }
         chunks.push(chunk);
@@ -196,7 +199,7 @@ function requestOnce(url, records, maxBytes, options = {}) {
       res.on('error', (error) => finish(error));
       res.on('aborted', () => finish(new Error('response aborted')));
     });
-    const timeoutError = () => Object.assign(new Error('The download timed out.'), options.roblox ? { code: 'GET_TIMEOUT' } : {});
+    const timeoutError = downloadTimeout;
     const timeoutMs = options.timeoutMs || REQUEST_TIMEOUT_MS;
     req.setTimeout(timeoutMs, () => req.destroy(timeoutError()));
     totalTimer = setTimeout(() => req.destroy(timeoutError()), timeoutMs);
@@ -234,39 +237,58 @@ function validateFilename(name, options = {}) {
 // host those clear by themselves, and the user should not have to press the
 // button twice for a network hiccup.
 async function requestWithRetry(url, deadline, maxBytes, options) {
+  let addresses;
   for (let attempt = 0; ; attempt += 1) {
     const remaining = deadline - Date.now();
-    if (remaining <= 0) throw new Error('The download timed out.');
+    if (remaining <= 0) throw downloadTimeout();
     let timer;
-    let addresses = null;
     try {
       addresses = await Promise.race([resolvePublicAddresses(url), new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error('The download timed out.')), remaining);
+        timer = setTimeout(() => reject(downloadTimeout()), remaining);
       })]);
+      break;
     } catch (error) {
-      // A resolve the caller gave up on keeps its own wording; anything Node
-      // named is a transport failure and says so.
-      if (!error?.code) throw error;
+      // Policy rejection and deadline errors are not retriable DNS failures.
+      if (error?.code === 'GET_TIMEOUT' || !error?.code) throw error;
       const canRetry = attempt === 0 && isRetriableTransport(error)
         && deadline - Date.now() > TRANSPORT_RETRY_DELAY_MS + 500;
       if (!canRetry) throw transportFailure(error, 'The host name could not be resolved');
+      await new Promise(resolve => setTimeout(resolve, TRANSPORT_RETRY_DELAY_MS));
     } finally { clearTimeout(timer); }
-    if (!addresses) {
-      await new Promise((resolve) => setTimeout(resolve, TRANSPORT_RETRY_DELAY_MS));
-      continue;
-    }
-    const requestBudget = deadline - Date.now();
-    if (requestBudget <= 0) throw new Error('The download timed out.');
+  }
+  // Try only addresses validated in the same DNS lookup. A host may advertise
+  // IPv6 that the deployment cannot actually route; don't spend the full
+  // download budget on that one address. Redirects repeat all validation.
+  const otherFamily = addresses.find(address => address.family !== addresses[0].family);
+  const ordered = otherFamily ? [addresses[0], otherFamily, ...addresses.filter(a => a !== addresses[0] && a !== otherFamily)] : addresses;
+  const candidates = ordered.slice(0, MAX_ADDRESS_ATTEMPTS);
+  // Give a single-address host one retry for immediate connection failures,
+  // while allowing a slow successful transfer the full remaining deadline.
+  const singleAddress = candidates.length === 1;
+  if (singleAddress) candidates.push(candidates[0]);
+  for (let i = 0; i < candidates.length; i += 1) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw downloadTimeout();
+    const last = i === candidates.length - 1;
+    const timeoutMs = last || singleAddress ? remaining : Math.max(1, Math.min(ADDRESS_ATTEMPT_TIMEOUT_MS, Math.floor(remaining / (candidates.length - i))));
     try {
-      return await requestOnce(url, addresses, maxBytes, { timeoutMs: requestBudget });
+      return await requestOnce(url, [candidates[i]], maxBytes, { timeoutMs });
     } catch (error) {
-      if (error?.code === 'GET_TOO_LARGE' || /timed out/i.test(String(error?.message || ''))) throw error;
-      const canRetry = attempt === 0 && isRetriableTransport(error)
-        && deadline - Date.now() > TRANSPORT_RETRY_DELAY_MS + 500;
-      if (!canRetry) throw transportFailure(error, 'The connection');
-      await new Promise((resolve) => setTimeout(resolve, TRANSPORT_RETRY_DELAY_MS));
+      // HTTP responses, size checks and content validation are not transport
+      // failures and must not be retried or converted to misleading errors.
+      const timedOut = error?.code === 'GET_TIMEOUT' || TIMEOUT_FAILURE_CODES.has(error?.code);
+      const retriable = timedOut || isRetriableTransport(error);
+      if (!retriable) {
+        if (error?.code && (DNS_FAILURE_CODES.has(error.code) || NETWORK_FAILURE_CODES.has(error.code))) throw transportFailure(error, 'The connection');
+        throw error;
+      }
+      if (last || deadline - Date.now() <= 0) {
+        if (timedOut) throw downloadTimeout();
+        throw transportFailure(error, 'The connection');
+      }
     }
   }
+  throw downloadTimeout();
 }
 
 async function downloadFromUrl(value, maxBytes, options = {}) {

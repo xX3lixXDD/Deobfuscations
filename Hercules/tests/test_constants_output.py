@@ -43,59 +43,36 @@ class ConstantsOutputTests(unittest.TestCase):
         self.assertIn('omitted', out)
         self.assertLessEqual(len(out.encode()), 200)
 
-    def test_partial_adapter_and_legacy_report(self):
+    def test_primary_adapter_does_not_emit_legacy_partial_reports(self):
         import bot_adapter
         raw = chunk_bytes([abx('LOADK', bx=1, mb=1), abc('RETURN', b=2)], [b'hello'])
         with tempfile.TemporaryDirectory() as d:
             inp, out, report = [Path(d) / name for name in ('input.lua', 'out.lua', 'result.txt')]
             inp.write_text(wrap_vm(raw))
+            report.write_text('stale report')
             with patch('sys.stderr'):
                 code = bot_adapter.main([str(inp), str(out), '--constants-report', str(report)])
             self.assertEqual(code, 2)
             self.assertFalse(out.exists())
-            text = report.read_text()
-            self.assertIn('"hello"', text)
-            self.assertIn('1 unresolved references', text)
-            self.assertNotIn('LOADK', text)
-            self.assertEqual(deobfuscate(text).status, 'ANALYSIS_REPORT')
-            with patch('sys.stderr'):
-                code = bot_adapter.main([str(inp), str(out), '--partial-report', str(report)])
-            self.assertEqual(code, 2)
-            self.assertTrue(report.read_text().startswith('STATIC ANALYSIS ONLY'))
+            self.assertFalse(report.exists())
 
-    def test_optional_isolated_output_fallback_stale_and_collision(self):
+    def test_primary_adapter_rejects_incomplete_results_and_cleans_stale_reports(self):
         import bot_adapter
         from types import SimpleNamespace
-        chunk = Chunk(Constants=['example'])
         partial = SimpleNamespace(success=False, mode='partial', output='diagnostic',
-                                  status='PARTIAL_SUCCESS', chunk=chunk, stats={'payload_kind': 'VM'})
-        candidate = ('-- HERCULES ISOLATED CANDIDATES — NOT THE RECOVERED PROGRAM\n'
-                     '-- PARTIAL / UNVERIFIED\nlocal function candidate_main() end\n'
-                     '-- OMITTED: unresolved or unsupported prototypes (not replaced by nil).\n')
-        with tempfile.TemporaryDirectory() as d, patch('bot_adapter.deobfuscate', return_value=partial), \
-             patch('bot_adapter.readable_preview', return_value=(None, 'unresolved')), patch('sys.stderr'):
+                                  error='incomplete reconstruction')
+        with tempfile.TemporaryDirectory() as d, \
+             patch('bot_adapter.is_hercules', return_value=True), \
+             patch('bot_adapter.deobfuscate', return_value=partial), patch('sys.stderr'):
             inp, out, report = [Path(d) / x for x in ('in.lua', 'out.lua', 'partial.txt')]
             isolated = Path(str(report) + '.isolated.txt')
             inp.write_text('input as data')
-            isolated.write_text('stale')
-            with patch.dict(os.environ, {'HERCULES_SKIP_DECOMPILER': '0'}), \
-                 patch('bot_adapter.candidate_source', return_value=(candidate, 1, [])):
-                self.assertEqual(bot_adapter.main([str(inp), str(out), '--candidate-or-constants', str(report)]), 2)
-            self.assertEqual(isolated.read_text(), candidate)
-            self.assertEqual(deobfuscate(candidate).status, 'ANALYSIS_REPORT')
-            self.assertIn('"example"', report.read_text())
-            with patch.dict(os.environ, {'HERCULES_SKIP_DECOMPILER': '0'}), \
-                 patch('bot_adapter.candidate_source', side_effect=RuntimeError('failure')):
-                self.assertEqual(bot_adapter.main([str(inp), str(out), '--candidate-or-constants', str(report)]), 2)
+            report.write_text('stale report')
+            isolated.write_text('stale isolated report')
+            self.assertEqual(bot_adapter.main([str(inp), str(out), '--candidate-or-constants', str(report)]), 2)
+            self.assertFalse(out.exists())
+            self.assertFalse(report.exists())
             self.assertFalse(isolated.exists())
-            self.assertIn('"example"', report.read_text())
-            with patch.dict(os.environ, {'HERCULES_SKIP_DECOMPILER': '1'}), \
-                 patch('bot_adapter.candidate_source', side_effect=AssertionError('must not run')):
-                self.assertEqual(bot_adapter.main([str(inp), str(out), '--candidate-or-constants', str(report)]), 2)
-            self.assertFalse(isolated.exists())
-            isolated.write_text('do not delete input')
-            self.assertEqual(bot_adapter.main([str(isolated), str(out), '--candidate-or-constants', str(report)]), 2)
-            self.assertEqual(isolated.read_text(), 'do not delete input')
 
     @unittest.skipUnless(os.environ.get('HERCULES_0122_SAMPLE'), 'pinned sample not configured')
     def test_pinned_sample_values_and_warnings_without_execution(self):

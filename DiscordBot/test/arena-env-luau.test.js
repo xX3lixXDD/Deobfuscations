@@ -309,7 +309,7 @@ test('Luau runtime keeps binary strings and non-finite numbers', async () => {
 test('Luau backend resolves modules in a container-like tools layout', async (t) => {
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'arena-layout-')); t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
   const tools=path.join(dir,'app','tools','Env');fs.mkdirSync(tools,{recursive:true});
-  for(const file of ['luau-dumper.js','luau-child.js','luau-worker.js','luau-runtime.luau','callback-sources.js','profiles.js','profiles.json','executor-profile.js','error-diagnosis.js']) fs.copyFileSync(path.join(__dirname,'../../Env',file),path.join(tools,file));
+  for(const file of ['luau-dumper.js','luau-child.js','luau-worker.js','luau-runtime.luau','callback-sources.js','profiles.js','profiles.json','executor-profile.js','error-diagnosis.js','luau-name-logger.js']) fs.copyFileSync(path.join(__dirname,'../../Env',file),path.join(tools,file));
   fs.symlinkSync(path.join(__dirname,'../node_modules'),path.join(dir,'app','node_modules'),'dir');
   const proc=spawnSync(process.execPath,['-e',`require(${JSON.stringify(path.join(tools,'luau-dumper.js'))}).dumpLuau('local n:number=4;print(n)',{timeoutMs:10000}).then(r=>console.log(r.source),e=>{console.error(e);process.exitCode=1})`],{cwd:path.join(dir,'app'),encoding:'utf8',timeout:15000});
   assert.equal(proc.status,0,proc.stderr);assert.match(proc.stdout,/print\(4\)/);

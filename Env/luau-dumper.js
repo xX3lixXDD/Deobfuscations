@@ -1,6 +1,8 @@
 'use strict';
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { fork } = require('node:child_process');
+const { instrumentNameCalls } = require('./luau-name-logger');
 const fs = require('node:fs');
 const { luaLongString } = require('./callback-sources');
 const {loadProfile} = require('./profiles');
@@ -60,12 +62,19 @@ function luauIsolation(runtimePath, env = process.env) {
   return {execPath:binary, execArgv:args};
 }
 
-function runWorker(source, runtimePath, timeout, scenario) {
+const WORKER_PROGRESS_STAGES = new Set([
+  'Hooking environment',
+  'Executing script',
+  'Capturing dumped output',
+]);
+
+function runWorker(source, runtimePath, timeout, scenario, onStage) {
   return new Promise((resolve, reject) => {
     // V8's WASM page cap bounds luau-web's linear memory; a disposable process
     // isolates fatal OOM and is killed at the wall-clock deadline. These caps
     // are defense in depth, not an OS filesystem/network security sandbox.
     const isolation = luauIsolation(runtimePath);
+    try { onStage?.('Starting sandbox'); } catch { /* progress cannot fail the dump */ }
     const child = fork(path.join(__dirname, 'luau-child.js'), [], {
       ...(isolation || {execArgv: ['--max-old-space-size=192', '--wasm-max-mem-pages=4096']}),
       env: { PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' },
@@ -85,6 +94,12 @@ function runWorker(source, runtimePath, timeout, scenario) {
       if (error) reject(error); else resolve(value);
     }
     child.on('message', message => {
+      if (message?.progress === true) {
+        if (WORKER_PROGRESS_STAGES.has(message.stage)) {
+          try { onStage?.(message.stage); } catch { /* progress cannot fail the dump */ }
+        }
+        return;
+      }
       if (!message || message.ok !== true) return done(Object.assign(new Error('Arena Env Luau worker failed.'), {code: message?.code || 'DUMPER_LUAU_FAILED'}));
       done(null, message);
     });
@@ -107,6 +122,12 @@ async function dumpLuau(source, options = {}) {
     ? {source, instrumented: false, loops: 0, skipped: 0, reason: 'disabled'}
     : loadLoopGuard().instrumentLoops(source);
   if (instrumented.instrumented) source = instrumented.source;
+  const nameHookName = options.nameLogger === true
+    ? `__arena_name_logger_${crypto.randomBytes(12).toString('hex')}` : null;
+  const nameInstrumentation = nameHookName
+    ? instrumentNameCalls(source, {hookName:nameHookName, sourceKind:'input'})
+    : {source, instrumented:0, functions:0, skipped:0, reason:'disabled'};
+  if (nameInstrumentation.instrumented) source = nameInstrumentation.source;
   const runtimePath = findLuau();
   const timeout = Math.max(1, Math.min(Number(options.timeoutMs) || 45000, 120000));
   const deadline = Date.now() + timeout;
@@ -131,7 +152,7 @@ async function dumpLuau(source, options = {}) {
   }
   const loopBudget = Number.isSafeInteger(options.loopBudget) && options.loopBudget >= 1 && options.loopBudget <= 10000000
     ? options.loopBudget : 2000000;
-  const runOptions = {profile, simulationIdentity, trace: options.trace === true, psuTrace: options.psuTrace === true, compat: options.compat === true, guardExports: true, instrumentation, loopBudget};
+  const runOptions = {profile, simulationIdentity, trace: options.trace === true, psuTrace: options.psuTrace === true, compat: options.compat === true, guardExports: true, instrumentation, loopBudget, nameLogger:nameHookName !== null, nameHookName};
   // One run per candidate identity, stopping at the first that captured source. The file
   // is retried only when it mentions a client check at all, so an ordinary file pays
   // nothing for this. The run kept is the one with evidence, and every attempt is
@@ -154,7 +175,7 @@ async function dumpLuau(source, options = {}) {
       ? Math.max(4000, Math.min(timeout, deadline - Date.now()))
       : timeout;
     let run;
-    try { run = await runWorker(source, runtimePath, budget, {...runOptions, executor: candidate}); }
+    try { run = await runWorker(source, runtimePath, budget, {...runOptions, executor: candidate}, options.onStage); }
     catch (error) {
       if (!baseline) throw error;
       // A later timeout must not discard an earlier useful observation.
@@ -194,6 +215,15 @@ async function dumpLuau(source, options = {}) {
   diagnostics.executorMode = plan.mode;
   if (plan.mode === 'auto') diagnostics.executorAttempts = attempts;
   diagnostics.loopGuard = instrumentation;
+  diagnostics.nameLogger = {
+    enabled: nameHookName !== null,
+    hookInstrumented: nameInstrumentation.instrumented,
+    functionsSeen: nameInstrumentation.functions,
+    functionsSkipped: nameInstrumentation.skipped,
+    reason: nameInstrumentation.reason,
+    runtimeEntries: Number(diagnostics.nameLoggerEntries) || 0,
+    limited: diagnostics.nameLoggerLimited === true,
+  };
   let explored = 0;
   const scenarios = [];
   if (options.exploreEvents && output) {
@@ -205,7 +235,7 @@ async function dumpLuau(source, options = {}) {
       try {
         const scenario = await runWorker(source, runtimePath, Math.min(remaining, 8000), {
           ...runOptions, exploreIndex: i + 1, exploreFingerprint: candidates[i], executor,
-        });
+        }, options.onStage);
         trace = scenario.scenario || '-- Arena Env: no synthetic trace available';
         if (trace.includes('-- Arena Env: synthetic callback skipped: replay registration changed')) status = 'skipped';
         else if (trace.includes('-- Arena Env: synthetic callback error:')) status = 'callback_error';
@@ -237,7 +267,7 @@ async function dumpLuau(source, options = {}) {
       try {
         const run = await runWorker(source, runtimePath, Math.min(remaining, 15000), {
           ...runOptions, executor, entryCall: true,
-        });
+        }, options.onStage);
         trace = run.scenario || '';
         if (trace.includes('-- Arena Env: synthetic entry error:')) status = 'error';
       } catch (error) {

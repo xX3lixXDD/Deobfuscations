@@ -90,6 +90,114 @@ class WalkerTests(unittest.TestCase):
         self.assertTrue(lf.walk_incomplete)
         self.assertEqual(sum(bool(getattr(node,'error',None)) for _,node in order), 2)
 
+    def test_respecialization_discovers_carried_local_and_restarts(self):
+        prog, lf, vm = context(False)
+        states = {i: State(i) for i in range(3)}
+        calls = []
+        class Stepper:
+            new_carry = False
+            def initial(self): return states[0]
+            def step(self, state, _):
+                calls.append(state.pc)
+                if state.pc == 1 and calls.count(1) == 2:
+                    self.new_carry = True
+                return D.Node([])
+        def propagate(node, facts, succ, lifter):
+            pc = calls[-1]
+            if pc == 0:
+                succ.extend([(states[2], {}), (states[1], {'a': ('c', 1)})])
+            elif pc == 2:
+                succ.append((states[1], {'a': ('c', 2)}))
+            return None
+        stepper = Stepper()
+        with patch.object(D, 'propagate', side_effect=propagate), \
+             patch.object(D, 'meet', side_effect=lambda _old, new: new):
+            _, _, restart = prog._walk(vm, lf, stepper, 100)
+        self.assertTrue(restart)
+        self.assertFalse(stepper.new_carry)
+        self.assertEqual(calls.count(1), 2)
+        self.assertEqual(lf.instruction_facts, {})
+
+    def test_missing_successor_does_not_link_to_a_different_state_at_same_pc(self):
+        # A VM may reach the same pc with different carried state. Matching by
+        # pc alone would silently execute the wrong branch.
+        class Variant:
+            def __init__(self, pc, variant): self.pc, self.variant = pc, variant
+            def key(self, _link): return (0, self.pc, self.variant, (), (), ())
+        entry, other, missing = Variant(1, 0), Variant(524, 1), Variant(524, 2)
+        order = [(entry.key(None), D.Node([], outcome=D.Next(missing))),
+                 (other.key(None), D.Node([], outcome=D.Ret(D.Multi([]))))]
+        start, blocks = structure.build_cfg(entry.key(None), order, D, None)
+        self.assertEqual(blocks[start].kind, 'error')
+        self.assertEqual(blocks[start].error, 'unexplored successor 0:524')
+
+    def test_mutated_queued_state_is_not_stepped_under_its_old_key(self):
+        prog, lf, vm = context(False)
+        class MutableState:
+            def __init__(self, pc): self.mode, self.pc, self.locs, self.version = 0, pc, (), 0
+            def key(self, _link): return (0, self.pc, self.version, (), (), ())
+        states = {i: MutableState(i) for i in range(3)}
+        calls = []
+        class Stepper:
+            def initial(self): return states[0]
+            def step(self, state, _):
+                calls.append(state.pc)
+                if state.pc == 2:
+                    states[1].version = 1
+                return D.Node([])
+        def propagate(node, facts, succ, lifter):
+            if calls[-1] == 0:
+                succ.extend([(states[1], {}), (states[2], {})])
+            return None
+        with patch.object(D, 'propagate', side_effect=propagate):
+            _, order, restart = prog._walk(vm, lf, Stepper(), 100)
+        self.assertFalse(restart)
+        self.assertTrue(lf.walk_incomplete)
+        self.assertEqual(calls, [0, 2])
+        nodes = {key[1]: node for key, node in order}
+        self.assertEqual(nodes[1].error, 'VM state changed after it was queued')
+
+    def test_state_mutated_by_stepping_does_not_propagate(self):
+        prog, lf, vm = context(False)
+        class MutableState:
+            def __init__(self): self.mode, self.pc, self.locs, self.version = 0, 5, (), 0
+            def key(self, _link): return (0, self.pc, self.version, (), (), ())
+        state = MutableState()
+        class Stepper:
+            def initial(self): return state
+            def step(self, state, _):
+                state.version = 1
+                return D.Node([], outcome=D.Ret(D.Multi([])))
+        with patch.object(D, 'propagate') as propagate:
+            _, order, restart = prog._walk(vm, lf, Stepper(), 100)
+        self.assertFalse(restart)
+        self.assertTrue(lf.walk_incomplete)
+        self.assertEqual(order[0][1].error, 'VM state changed while stepping')
+        propagate.assert_not_called()
+
+    def test_timeout_marks_queued_successors_without_dropping_branches(self):
+        prog, lf, vm = context(False)
+        prog.walk_seconds = 1
+        states = {i: State(i) for i in range(3)}
+        class Stepper:
+            def initial(self): return states[0]
+            def step(self, state, _):
+                if state.pc == 0:
+                    return D.Node([], cond=D.Reg(1),
+                                  then=D.Node([], outcome=D.Next(states[1])),
+                                  els=D.Node([], outcome=D.Next(states[2])))
+                return D.Node([], outcome=D.Ret(D.Multi([])))
+        clock = iter([0, 0, 2])
+        with patch.object(D.time, 'monotonic', side_effect=lambda: next(clock)):
+            entry, order, restart = prog._walk(vm, lf, Stepper(), 100)
+        self.assertFalse(restart)
+        self.assertTrue(lf.walk_incomplete)
+        self.assertEqual({key[1] for key, _ in order}, {0, 1, 2})
+        start, blocks = structure.build_cfg(entry.key(None), order, D, None)
+        self.assertEqual(blocks[start].kind, 'cond')
+        self.assertEqual(sum(b.kind == 'error' for b in blocks.values()), 2)
+        self.assertTrue(all('budget exhausted' in b.error for b in blocks.values() if b.kind == 'error'))
+
     def test_step_budget_marks_current_state_even_if_queue_is_empty(self):
         prog, lf, vm = context(False)
         vm.info = {'external_vm':False}

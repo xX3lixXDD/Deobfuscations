@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const luaparse = require('luaparse');
 const { runProcess } = require('./process-runner');
@@ -20,6 +21,7 @@ const { repairSiblingElseLabels } = require('./f77-sibling-label');
 const { simplifySingleIterationLoops } = require('./f77-single-iteration');
 const { simplifyRegisterReads } = require('./f77-register-reads');
 const { refineF77Temporaries } = require('./f77-temporary-flow');
+const { renameSourceFile, MAX_SOURCE_BYTES: MAX_RENAME_SOURCE_BYTES } = require('./rename-stage');
 const { inlineRegisterArguments } = require('./f77-inline-arguments');
 const { simplifyDeadReturns } = require('./f77-dead-returns');
 const { needsF77Cleanup, tryF77Cleanup } = require('./f77-external-cleaner');
@@ -46,7 +48,7 @@ function paths() {
     luaObfuscatorDir: path.join(TOOLS_ROOT, 'LuaObfuscator-Deobfuscator'),
     weAreDevsDir: process.env.WEAREDEVS_DIR || path.join(TOOLS_ROOT, 'WeAreDevs-Deobfuscator'),
     ironveilCli: path.join(TOOLS_ROOT, 'IronVeil', 'deobfuscator', 'index.js'),
-    herculesAdapter: process.env.HERCULES_ADAPTER || path.join(TOOLS_ROOT, 'Hercules', 'deobfuscator', 'bot_adapter.py'),
+    herculesAdapter: path.join(TOOLS_ROOT, 'Hercules', 'deobfuscator', 'bot_adapter.py'),
     luastAdapter: process.env.LUAST_ADAPTER || path.join(TOOLS_ROOT, 'Luast', 'deobfuscator', 'bot_adapter.py'),
   };
 }
@@ -60,6 +62,26 @@ function warnOptionalTool(options, hook, message, error) {
   const warning = `[MoonSec] ${message} ${detail}`;
   if (typeof options[hook] === 'function') options[hook](warning);
   else console.warn(warning);
+}
+
+function reportToolProgress(options, stage) {
+  if (typeof options.onProgress !== 'function') return;
+  try { options.onProgress(stage); } catch { /* progress cannot fail the engine run */ }
+}
+
+const DUMP_PROGRESS_STAGES = Object.freeze({
+  'Starting sandbox': 'dump-starting-sandbox',
+  'Hooking environment': 'dump-hooking-environment',
+  'Executing script': 'dump-executing-script',
+  'Capturing dumped output': 'dump-capturing-output',
+  'Cleaning dumped output': 'dump-cleaning-output',
+  'Verifying reconstructed source': 'dump-verifying-output',
+});
+
+function reportDumpStage(options, stage) {
+  try { options.onStage?.(stage); } catch { /* observers cannot affect a dump */ }
+  const progressStage = DUMP_PROGRESS_STAGES[stage];
+  if (progressStage) reportToolProgress(options, progressStage);
 }
 
 async function tryJteDecompiler(bytecodePath, options, locations, startedAt, maxOutputBytes) {
@@ -231,12 +253,15 @@ function childEnvironment(tmpDir, invocation) {
 
 function processOptions(tmpDir, invocation, options) {
   const env = childEnvironment(tmpDir, invocation);
-  if (options.skipHerculesDecompiler) env.HERCULES_SKIP_DECOMPILER = '1';
+  if (options.progressProtocol === true && typeof options.onProgress === 'function') env.WEAREDEVS_PROGRESS = '1';
   return {
     cwd: invocation.cwd,
     env,
     timeoutMs: options.timeoutMs || 90000,
     maxOutputBytes: options.maxOutputBytes || 1024 * 1024,
+    ...(options.progressProtocol === true && typeof options.onProgress === 'function'
+      ? { progressProtocol: true, onProgress: options.onProgress }
+      : {}),
   };
 }
 
@@ -245,21 +270,55 @@ const GEMINI_RENAME_ENGINES = new Set();
 // Set to true to restore the previous behavior.
 const GEMINI_RENAME_ENABLED = false;
 
-async function applyGeminiRename(inputPath, outputPath, options = {}, engineKey = 'rename') {
-  const source = await fs.promises.readFile(inputPath, 'utf8');
-  if (!GEMINI_RENAME_ENABLED) {
-    const finalized = await finalizeLuauSource(source, options, engineKey);
-    await fs.promises.writeFile(outputPath, finalized.source, { encoding: 'utf8', mode: 0o600 });
-    return { ...finalized, provider: 'local', used: false, engineKey };
+async function runRepositoryRenamerOnText(source, options = {}, tempRoot = os.tmpdir()) {
+  let workDir;
+  try {
+    if (Buffer.byteLength(source, 'utf8') > Math.min(options.maxInputBytes || MAX_RENAME_SOURCE_BYTES, MAX_RENAME_SOURCE_BYTES)) {
+      return { source, renameStage: null };
+    }
+    workDir = await fs.promises.mkdtemp(path.join(tempRoot, 'rename-cli-'));
+    const inputPath = path.join(workDir, 'input.lua');
+    await fs.promises.writeFile(inputPath, source, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+    const renameStage = await renameSourceFile(inputPath, {
+      toolsRoot: TOOLS_ROOT,
+      maxInputBytes: options.maxInputBytes,
+      maxOutputBytes: options.maxOutputBytes,
+      timeoutMs: Math.min(options.renameTimeoutMs || 8000, options.timeoutMs || 90000),
+      runProcess: options.runRenameProcess,
+    });
+    if (renameStage.status !== 'applied') return { source, renameStage: null };
+    return { source: await fs.promises.readFile(inputPath, 'utf8'), renameStage };
+  } catch {
+    return { source, renameStage: null };
+  } finally {
+    if (workDir) await fs.promises.rm(workDir, { recursive: true, force: true }).catch(() => {});
   }
-  const result = await renameWithGemini(source, {
-    ...options,
-    timeoutMs: options.timeoutMs || 30000,
-    onWarning: options.onGeminiWarning,
-  });
-  const finalized = await finalizeLuauSource(String(result.source || ''), options, engineKey);
+}
+
+async function applyGeminiRename(inputPath, outputPath, options = {}, engineKey = 'rename') {
+  let source = await fs.promises.readFile(inputPath, 'utf8');
+  if (engineKey === 'rename') reportToolProgress(options, 'rename-reading');
+  let provider = 'local';
+  let used = false;
+  if (GEMINI_RENAME_ENABLED) {
+    const result = await renameWithGemini(source, {
+      ...options,
+      timeoutMs: options.timeoutMs || 30000,
+      onWarning: options.onGeminiWarning,
+    });
+    source = String(result.source || '');
+    provider = result.provider;
+    used = result.used;
+  }
+  let renameStage = null;
+  if (engineKey === 'rename') {
+    const renamed = await runRepositoryRenamerOnText(source, options, options.tmpDir || path.dirname(outputPath));
+    source = renamed.source;
+    renameStage = renamed.renameStage;
+  }
+  const finalized = await finalizeLuauSource(source, options, engineKey);
   await fs.promises.writeFile(outputPath, finalized.source, { encoding: 'utf8', mode: 0o600 });
-  return { ...finalized, provider: result.provider, used: result.used, engineKey };
+  return { ...finalized, provider, used, engineKey, ...(renameStage ? { renameStage } : {}) };
 }
 
 async function finalizeLuauSource(source, options = {}, engineKey = 'deobfuscator') {
@@ -267,7 +326,9 @@ async function finalizeLuauSource(source, options = {}, engineKey = 'deobfuscato
   if (typeof source !== 'string' || !source.trim()) {
     throw Object.assign(new Error('The deobfuscator did not produce Lua/Luau source.'), { code: 'INVALID_SOURCE' });
   }
+  if (engineKey === 'rename') reportToolProgress(options, 'rename-transforming');
   const renamed = renameRegistersSemantically(source, { includeDecompilerNames: engineKey === 'rbxlol', luauDecompilerNames: engineKey === 'rename' });
+  if (engineKey === 'rename') reportToolProgress(options, 'rename-formatting');
   let formatted;
   try {
     formatted = await formatSource(renamed, options);
@@ -619,6 +680,7 @@ async function runMoonsec(inputPath, outputPath, options, locations) {
   try {
     const invocation = buildInvocation('moonsec', inputPath, bytecodePath, locations);
     let firstStage;
+    reportToolProgress(options, 'moonsec-lifting');
     try {
       firstStage = await run(invocation.command, invocation.args, processOptions(tmpDir, invocation, options));
     } catch (error) {
@@ -633,6 +695,7 @@ async function runMoonsec(inputPath, outputPath, options, locations) {
     if (bytecodeStat.size > maxOutputBytes) throw Object.assign(new Error('The output exceeds the size limit.'), { code: 'OUTPUT_LIMIT' });
     let secondStage;
     let decompiledSource = '';
+    reportToolProgress(options, 'moonsec-decompiling');
     const jteResult = await tryJteDecompiler(bytecodePath, options, locations, startedAt, maxOutputBytes);
     if (jteResult) {
       secondStage = jteResult.result;
@@ -659,6 +722,7 @@ async function runMoonsec(inputPath, outputPath, options, locations) {
       const detail = String(secondStage.stderr || '').trim().slice(0, 800);
       throw Object.assign(new Error(detail || 'Could not decompile the MoonSec bytecode into readable Lua.'), { code: 'MOONSEC_DECOMPILE_FAILED' });
     }
+    reportToolProgress(options, 'moonsec-simplifying');
     const { source: simplifiedSource } = simplifyLua(decompiledSource);
     const darkLuaSource = await tryDarkLua(simplifiedSource, options, locations, tmpDir, startedAt, maxOutputBytes);
     const localSource = improveLuaReadability(darkLuaSource);
@@ -704,16 +768,17 @@ async function runDump(inputPath, outputPath, options = {}) {
           // which only impersonates when the decoder asks about its client.
           executor: options.executor === undefined ? 'auto' : options.executor,
           executorVersion: options.executorVersion,
+          onStage: stage => reportDumpStage(options, stage),
         })
           .then(result => result.source);
       },
     });
-    try { options.onStage?.('Cleaning dumped output'); } catch {}
+    reportDumpStage(options, 'Cleaning dumped output');
     require('./sensitive-output').rejectSensitiveOutput(outcome.source);
     // A token that fell out of the wrapper's decoded payload is a credential
     // too: it is removed from the report and from the decoded stream below.
     outcome.source = require('./credential-scrub').scrubCredentials(outcome.source);
-    try { options.onStage?.('Verifying reconstructed source'); } catch {}
+    reportDumpStage(options, 'Verifying reconstructed source');
     await fs.promises.writeFile(outputPath, outcome.source, { encoding: 'utf8', mode: 0o600 });
     // The decoder's own text is attached separately when it is large enough to be
     // useful: the report only carries a short excerpt.
@@ -757,7 +822,7 @@ async function runDump(inputPath, outputPath, options = {}) {
     simulationIdentity: options.simulationIdentity,
     // The pipeline's own phases are reported from inside the dumper, so the card shows
     // the step that is running rather than the step the caller guessed.
-    onStage: options.onStage,
+    onStage: stage => reportDumpStage(options, stage),
   });
   } catch (error) {
     if (error.code !== 'ETIMEDOUT' || options.staticTamperFallback !== true || options.trace || options.snowveilClean || options.exploreEvents || options.exploreCallbacks) throw error;
@@ -772,7 +837,7 @@ async function runDump(inputPath, outputPath, options = {}) {
   let snowveilCleaner;
   if (options.snowveilClean === true) {
     try {
-      try { options.onStage?.('Cleaning dumped output'); } catch {}
+      reportDumpStage(options, 'Cleaning dumped output');
       const remaining = timeoutMs - (Date.now() - started);
       if (remaining <= 0) throw new Error('No time left for cleaning');
       result.source = await require('./snowveil-trace-cleaner').cleanSnowveilTrace(result.source, {
@@ -781,7 +846,7 @@ async function runDump(inputPath, outputPath, options = {}) {
       snowveilCleaner = 'completed';
     } catch (cause) { throw Object.assign(new Error('Unable to produce a comment-free SnowVeil trace.'), {code:'SNV_CLEAN_FAILED', cause}); }
   }
-  try { options.onStage?.('Verifying reconstructed source'); } catch {}
+  reportDumpStage(options, 'Verifying reconstructed source');
   require('./sensitive-output').rejectSensitiveOutput(result.source);
   // Deferred: a chunk whose only content is an anti-tamper guard produces no
   // runtime trace, yet the guard itself is observable. The emptiness rule is
@@ -854,6 +919,7 @@ async function runDump(inputPath, outputPath, options = {}) {
   // `loadstring` echo and a decoded byte array all end up in the same trace, and
   // the configured-secret check above has already had its chance to withhold the
   // whole result instead of masking one match in it.
+  reportDumpStage(options, 'Cleaning dumped output');
   result.source = require('./credential-scrub').scrubCredentials(result.source);
   await fs.promises.writeFile(outputPath, result.source, { encoding: 'utf8', mode: 0o600 });
   return { stdout: require('./credential-scrub').scrubCredentials(result.log.join('\n')), stderr: '', size: Buffer.byteLength(result.source), stats: result.stats, recoveredFrom: result.recoveredFrom, layers: result.layers, provider: 'local', ...(result.antiTamper ? { antiTamper: { found: true, name: result.antiTamper.name, bytes: result.antiTamper.bytes, hiddenNames: result.antiTamper.hiddenNames, steps: result.antiTamper.steps.length, observed: result.antiTamper.observed?.length || 0, completed: result.antiTamper.completed === true } } : {}), ...(result.globalLookups ? { globalLookups: { key: result.globalLookups.key, count: result.globalLookups.names.length, names: result.globalLookups.names.slice(0, 16) } } : {}), ...(snowveilCleaner ? {snowveilCleaner, existingTrace} : {}) };
@@ -905,12 +971,23 @@ async function validateHerculesSource(source, outputPath, options = {}) {
       return { syntax: 'lua54', validator: 'luac5.4' };
     } catch (error) {
       if (error.code === 'ETIMEDOUT') throw error;
-      if (['ENOENT', 'EACCES'].includes(error.code)) {
-        throw Object.assign(new Error('Lua 5.4 syntax checker is unavailable.'), { code: 'HERCULES_UNAVAILABLE', cause: error });
-      }
+      // An output may use valid Luau extensions, or the Lua 5.4 checker may
+      // be absent on a developer host. Try the Luau parser before refusing it.
     }
   }
-  throw Object.assign(new Error('Hercules output did not pass standard Lua syntax validation.'), { code: 'HERCULES_INVALID_OUTPUT' });
+
+  try {
+    const validation = await validateLuau(source, { ...options, tmpDir: path.dirname(outputPath) });
+    return { syntax: 'luau', validator: validation.validator };
+  } catch (error) {
+    if (error.code === 'ETIMEDOUT') throw error;
+    if (['ENOENT', 'EACCES'].includes(error.code) && compiler) {
+      throw Object.assign(new Error('Lua and Luau syntax checkers are unavailable.'), { code: 'HERCULES_UNAVAILABLE', cause: error });
+    }
+    throw Object.assign(new Error('Hercules output did not pass Lua, Luau, or Lua 5.4 syntax validation.'), {
+      code: 'HERCULES_INVALID_OUTPUT', cause: error,
+    });
+  }
 }
 
 // Static first-layer unwrap: evaluate `loadstring(<expr>)` with our own bounded
@@ -928,9 +1005,24 @@ async function runToolRaw(toolKey, inputPath, outputPath, options = {}) {
   if (toolKey === 'luau-bytecode') return require('./luau-bytecode').decompileLuauBytecode(inputPath, outputPath, options);
   if (toolKey === 'luac') return require('./luac').decompileBytecode(inputPath, outputPath, options);
   if (toolKey === '25ms') {
-    const result = await require('./twentyfive-ms').reconstruct25ms(inputPath, outputPath, options);
-    if (!result) throw Object.assign(new Error('25ms macro reconstruction unavailable.'), { code: 'ENGINE_FAILED' });
-    return result;
+    // One canonical path: static Prometheus25 adapter. Keep exactly the raw
+    // engine output; syntax status is reported separately and no Renamer,
+    // anti-tamper stripping, runtime tracer, or fallback edits the file.
+    const toolsRoot = process.env.TOOLS_ROOT || path.resolve(__dirname, '../..');
+    const adapter = require(path.join(toolsRoot, '25ms', 'Prometheus25', 'adapter.js'));
+    reportToolProgress(options, '25ms-inspecting');
+    reportToolProgress(options, '25ms-prometheus');
+    const result = await adapter.deobfuscateFile(inputPath, outputPath);
+    reportToolProgress(options, '25ms-validating');
+    const stat = await fs.promises.stat(outputPath);
+    return {
+      outputPath,
+      size: stat.size,
+      method: 'prometheus25-static',
+      staticOnly: true,
+      syntax: result.report.syntax,
+      prometheus25: result.report,
+    };
   }
   if (toolKey === 'obscura') return require('./obscura-vm').analyzeToFile(inputPath, outputPath, options);
   if (toolKey === 'psu') return require('./psu').runPsu(inputPath, outputPath, options, locations);
@@ -964,6 +1056,7 @@ async function runToolRaw(toolKey, inputPath, outputPath, options = {}) {
   if (toolKey === 'dump') return runDump(inputPath, outputPath, options);
   if (toolKey === 'exfenv') return require(path.join(TOOLS_ROOT, 'ExFuscatorEnv', 'index.js')).runExfuscatorEnv(inputPath, outputPath, options);
   if (toolKey === 'goofyenv') return require('./goofy-env').runGoofyEnv(inputPath, outputPath, options, locations);
+  if (toolKey === 'namelogger') return require('./name-logger').runNameLogger(inputPath, outputPath, options, locations);
   if (toolKey === 'goofy') return require('./goofy').runGoofy(inputPath, outputPath, options);
   if (toolKey === 'exfuscator') {
     const result = options.exfEnv === true
@@ -983,24 +1076,18 @@ async function runToolRaw(toolKey, inputPath, outputPath, options = {}) {
 
   const baseInvocation = buildInvocation(selectedToolKey, inputPath, outputPath, locations);
   const invocation = baseInvocation;
-  const processRunOptions = options;
-  const herculesReportPath = `${outputPath}.partial.txt`;
+  const processRunOptions = selectedToolKey === 'wearedevs'
+    ? { ...options, progressProtocol: true }
+    : options;
   const luaReportPath = `${outputPath}.partial.txt`;
-  const herculesIsolatedPath = `${herculesReportPath}.isolated.txt`;
   if (selectedToolKey === 'luaobfuscator') {
     if ([luaReportPath,outputPath].some(p=>path.resolve(p) === path.resolve(inputPath))) throw Object.assign(new Error('LuaObfuscator output path conflicts with input.'), {code:'LUAOBF_FAILED'});
     await fs.promises.rm(luaReportPath, {force:true});
     await fs.promises.rm(outputPath, {force:true});
   }
-  if (selectedToolKey === 'hercules') {
-    if ([herculesReportPath, herculesIsolatedPath].some(p => path.resolve(p) === path.resolve(inputPath))) {
-      throw Object.assign(new Error('Hercules report path conflicts with input.'), { code: 'HERCULES_FAILED' });
-    }
-    await fs.promises.rm(herculesReportPath, { force: true });
-    await fs.promises.rm(herculesIsolatedPath, { force: true });
-  }
   let result;
   try {
+    if (selectedToolKey === 'luaobfuscator') reportToolProgress(options, 'chaoticgood-reconstruction');
     result = await (options.runProcess || runProcess)(invocation.command, invocation.args, processOptions(options.tmpDir || path.dirname(inputPath), invocation, processRunOptions));
   } catch (error) {
     if (selectedToolKey === 'ironveil' && error.code === 'ENGINE_EXIT') {
@@ -1026,35 +1113,6 @@ async function runToolRaw(toolKey, inputPath, outputPath, options = {}) {
       throw Object.assign(new Error('Luast deobfuscator could not be started.'), { code: 'LUAST_UNAVAILABLE', cause: error });
     }
     if (selectedToolKey === 'hercules' && error.code === 'ENGINE_EXIT') {
-      const partialMarker = error.exitCode === 2 ? /^HERCULES_V1:ERROR=(CONSTANTS|CANDIDATE)$/.exec(String(error.stderr || '').trim()) : null;
-      if (partialMarker) {
-        // This is a diagnostic, never a source-mode success. Require a fresh,
-        // bounded regular file and our fixed header before exposing it as .txt.
-        try {
-          const stat = await fs.promises.lstat(herculesReportPath);
-          if (!stat.isFile() || !stat.size || stat.size > (options.maxOutputBytes || 8 * 1024 * 1024)) throw new Error('invalid report size');
-          const text = new TextDecoder('utf-8', { fatal: true }).decode(await fs.promises.readFile(herculesReportPath));
-          const match = partialMarker[1] === 'CANDIDATE'
-            ? /^-- PARTIAL, UNVERIFIED CODE CANDIDATE; NOT THE ORIGINAL PROGRAM\.\n-- Status: (PARTIAL_SUCCESS|UNSUPPORTED_OPCODE|RECONSTRUCTION_ERROR)\n/.exec(text)
-            : /^HERCULES CONSTANTS ONLY — NOT A DECOMPILED PROGRAM\nStatus: (PARTIAL_SUCCESS|UNSUPPORTED_OPCODE|RECONSTRUCTION_ERROR)\n/.exec(text);
-          if (!match) throw new Error('invalid report marker');
-          let isolated;
-          if (partialMarker[1] === 'CONSTANTS') {
-            try {
-              const info = await fs.promises.lstat(herculesIsolatedPath);
-              if (!info.isFile() || !info.size || info.size > Math.min(options.maxOutputBytes || 8 * 1024 * 1024, 2 * 1024 * 1024)) throw new Error('invalid isolated candidate size');
-              const candidate = new TextDecoder('utf-8', { fatal: true }).decode(await fs.promises.readFile(herculesIsolatedPath));
-              if (!candidate.startsWith('-- HERCULES ISOLATED CANDIDATES — NOT THE RECOVERED PROGRAM\n')
-                  || !candidate.includes('-- OMITTED: unresolved or unsupported prototypes')) throw new Error('invalid candidate');
-              isolated = { outputPath: herculesIsolatedPath, size: info.size };
-            } catch { await fs.promises.rm(herculesIsolatedPath, { force: true }).catch(() => {}); }
-          }
-          return { partialAnalysis: true, partialKind: partialMarker[1] === 'CANDIDATE' ? 'candidate' : 'constants', analysisStatus: match[1], outputPath: herculesReportPath, size: stat.size,
-            ...(isolated ? { herculesIsolatedCandidates: isolated } : {}) };
-        } catch {
-          await fs.promises.rm(herculesReportPath, { force: true }).catch(() => {});
-        }
-      }
       const marker = error.exitCode === 2 ? /^HERCULES_V1:ERROR=(ANALYSIS_REPORT|UNSUPPORTED_FORMAT|NO_PAYLOAD|MALFORMED_VM|MALFORMED_BYTECODE|TRUNCATED_PAYLOAD|INTERNAL_ERROR|INCOMPLETE)$/.exec(String(error.stderr || '').trim()) : null;
       const code = marker ? `HERCULES_${marker[1]}` : 'HERCULES_FAILED';
       throw Object.assign(new Error('Hercules analysis failed.'), { code, cause: error });
@@ -1153,6 +1211,18 @@ async function runToolRaw(toolKey, inputPath, outputPath, options = {}) {
       return { ...result, size: stat.size, validator: validation.validator, syntax: validation.syntax,
         luauValidation, formattingWarning: false };
     } catch (error) {
+      // The primary static Hercules decompiler can recover useful code while
+      // still emitting unresolved VM artifacts. Keep that file as an
+      // inspection-only candidate when the adapter explicitly identifies its
+      // Renamer output, so Discord can attach it instead of reporting no file.
+      // Synthetic or third-party invalid outputs without this marker still
+      // fail closed and are removed as before.
+      const adapterCandidate = /HERCULES_V1:RENAMER=automatic;names=\d+/.test(String(result.stdout || ''));
+      if (error.code === 'HERCULES_INVALID_OUTPUT' && adapterCandidate) {
+        return { ...result, outputPath, size: stat.size, partialAnalysis: true,
+          partialKind: 'candidate', analysisStatus: 'syntax-invalid-candidate',
+          formattingWarning: true };
+      }
       await fs.promises.rm(outputPath, { force: true }).catch(() => {});
       throw error;
     }
@@ -1188,6 +1258,7 @@ async function runToolRaw(toolKey, inputPath, outputPath, options = {}) {
     return { ...result, ...processed, engineReview: parseEngineReview(result.stdout, selectedToolKey) };
   }
   if (selectedToolKey === 'luaobfuscator') {
+    reportToolProgress(options, 'chaoticgood-validation');
     const processed = await applyLuaObfuscatorPostprocess(outputPath, options);
     return { ...result, ...processed, assumedSerializer: /^LUAOBF_V1:MODE=ASSUMED_SERIALIZER$/m.test(String(result.stdout || '')) };
   }
@@ -1219,6 +1290,96 @@ async function runToolRaw(toolKey, inputPath, outputPath, options = {}) {
   }
 }
 
+// Hercules uses the scope-aware semantic Renamer from the standalone ZigZag
+// `.rename` tool. Keep the decoder's raw file intact and hand downstream code a
+// separately validated renamed copy; inferred vN/tN labels and local-call links
+// are reading aids, never claims about original identifiers.
+async function renameHerculesOutput(candidatePath, result, options, startedAt) {
+  const renamedPath = `${candidatePath}.renamed.lua`;
+  const reportPath = `${renamedPath}.report.json`;
+  const skipped = status => ({
+    ...result,
+    renameStage: { status, renamedNames: 0, renamedOccurrences: 0, staticCallSites: 0 },
+  });
+  try {
+    const remaining = (options.timeoutMs || 90000) - (Date.now() - startedAt);
+    if (remaining <= 0 || !/\.lua$/i.test(candidatePath)) return skipped('skipped');
+    if (path.resolve(candidatePath) === path.resolve(renamedPath)) return skipped('skipped');
+    await fs.promises.rm(renamedPath, { force: true });
+    await fs.promises.rm(reportPath, { force: true });
+    const { renameFile } = require(path.join(TOOLS_ROOT, '25ms', 'Prometheus25', 'renamer.js'));
+    const renamed = await renameFile(candidatePath, renamedPath, reportPath);
+    const report = renamed.report;
+    const renamedNames = Number(report?.renameMapCount || 0);
+    const bindings = Array.isArray(report?.staticHookMap) ? report.staticHookMap : [];
+    const renamedOccurrences = bindings.reduce((sum, entry) => sum + (Number(entry?.occurrenceCount) || 0), 0);
+    const staticCallSites = Array.isArray(report?.staticCallHooks) ? report.staticCallHooks.length : 0;
+    if (!report?.changed || renamedNames <= 0) {
+      await fs.promises.rm(renamedPath, { force: true });
+      return {
+        ...result,
+        renameStage: { status: 'unchanged', renamedNames: 0, renamedOccurrences: 0, staticCallSites: 0 },
+      };
+    }
+    const stat = await fs.promises.lstat(renamedPath);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.size < 1
+      || stat.size > (options.maxOutputBytes || 8 * 1024 * 1024)) throw new Error('invalid renamed file');
+    const source = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await fs.promises.readFile(renamedPath));
+    const validation = await validateHerculesSource(source, renamedPath, options);
+    return {
+      ...result,
+      outputPath: renamedPath,
+      size: stat.size,
+      validator: validation.validator,
+      syntax: validation.syntax,
+      renameStage: { status: 'applied', renamedNames, renamedOccurrences, staticCallSites },
+    };
+  } catch {
+    await fs.promises.rm(renamedPath, { force: true }).catch(() => {});
+    return skipped('skipped');
+  } finally {
+    await fs.promises.rm(reportPath, { force: true }).catch(() => {});
+  }
+}
+
+// Apply the repository-local Renamer after source-producing engines converge
+// here. It only mutates Lua/Luau files after its own identifier/binding checks;
+// reports, bytecode, inspection-only output, and the dedicated formatter/rename
+// commands are left untouched.
+async function renameEngineOutput(toolKey, inputPath, outputPath, result, options, startedAt) {
+  if (toolKey === 'hercules') {
+    if (options.renameOutput === false || result?.partialAnalysis === true || result?.inspectionOnly === true) return result;
+    const candidatePath = path.resolve(result?.outputPath || outputPath);
+    if (candidatePath === path.resolve(inputPath) || !/\.(?:lua|luau)$/i.test(candidatePath)) return result;
+    return renameHerculesOutput(candidatePath, result, options, startedAt);
+  }
+  if (options.renameOutput === false || ['hook', 'goofyenv', 'format', 'rename', '25ms', 'clyde', 'moonsecv2'].includes(toolKey)
+    || result?.partialAnalysis === true || result?.inspectionOnly === true) return result;
+  const candidatePath = path.resolve(result?.outputPath || outputPath);
+  if (candidatePath === path.resolve(inputPath) || !/\.(?:lua|luau)$/i.test(candidatePath)) return result;
+  const remaining = (options.timeoutMs || 90000) - (Date.now() - startedAt);
+  if (remaining <= 0) return result;
+  const renamed = await renameSourceFile(candidatePath, {
+    toolsRoot: TOOLS_ROOT,
+    maxInputBytes: options.maxInputBytes,
+    maxOutputBytes: options.maxOutputBytes,
+    timeoutMs: Math.min(remaining, options.renameTimeoutMs || 8000),
+    runProcess: options.runRenameProcess,
+    onProgress: stage => reportToolProgress(options, stage),
+  });
+  if (renamed.status !== 'applied') return result;
+  return {
+    ...result,
+    outputPath: candidatePath,
+    size: renamed.size,
+    renameStage: {
+      status: 'applied',
+      renamedNames: renamed.renamedNames,
+      renamedOccurrences: renamed.renamedOccurrences,
+    },
+  };
+}
+
 // One bounded final static scan for source output of the eight independent engines.
 async function runTool(toolKey, inputPath, outputPath, options = {}) {
   // Safe mode stops anything that would execute the submission before the file is
@@ -1228,8 +1389,11 @@ async function runTool(toolKey, inputPath, outputPath, options = {}) {
   let result = await runToolRaw(toolKey, inputPath, outputPath, options);
   // A hook build is a copy of the input with a logger in front: it must leave here
   // exactly as it was assembled, so no final scan or formatter touches it.
-  if (toolKey === 'hook') return result;
-  if (toolKey === 'goofyenv' || toolKey === 'luac' || toolKey === 'luau-bytecode' || toolKey === 'mnv' || toolKey === 'mnv2' || toolKey === 'eat' || toolKey === 'xhider' || toolKey === 'luraph' || toolKey === 'obscura') return result;
+  if (toolKey === 'hook' || toolKey === 'goofyenv') return result;
+  if (toolKey === 'luac' || toolKey === 'luau-bytecode' || toolKey === 'mnv' || toolKey === 'mnv2'
+    || toolKey === 'eat' || toolKey === 'xhider' || toolKey === 'luraph' || toolKey === 'obscura') {
+    return renameEngineOutput(toolKey, inputPath, outputPath, result, options, startedAt);
+  }
   // Binary engine results must bypass text-only final scans.
   const candidatePath = result.outputPath || outputPath;
   try {
@@ -1239,26 +1403,6 @@ async function runTool(toolKey, inputPath, outputPath, options = {}) {
     finally { await handle.close(); }
     if (require('./luac').isLuaBytecode(signature)) return result;
   } catch {}
-  // A partial Hercules candidate is not source. Keep it intact, and offer the
-  // existing conservative decompiler's reading aid as a second attachment.
-  // .decomplier runs its own plugin later and must not process it twice.
-  if (toolKey === 'hercules' && result.partialAnalysis && result.partialKind === 'candidate'
-      && result.outputPath && !options.skipHerculesDecompiler) {
-    const readable = result.outputPath + '.readable.txt';
-    if (![inputPath, outputPath, result.outputPath].some(p => path.resolve(p) === path.resolve(readable))) {
-      try {
-        const { decompile } = require('./decomplier');
-        const budget = Math.min(15000, Math.max(1, (options.timeoutMs || 90000) - (Date.now() - startedAt)));
-        const processed = await decompile(result.outputPath, readable, { tmpDir: options.tmpDir,
-          timeoutMs: budget, maxOutputBytes: options.maxOutputBytes });
-        if (processed.family.toLowerCase() !== 'hercules' || processed.mode !== 'candidate') throw new Error('unexpected plugin output');
-        result = { ...result, herculesReadableCandidate: { outputPath: readable, size: processed.size } };
-      } catch {
-        await fs.promises.rm(readable, { force: true }).catch(() => {});
-        // The raw partial candidate is still returned if optional polishing fails.
-      }
-    }
-  }
   const scanner = require('./universal-final-scan');
   const scanned = await scanner.finalScan(toolKey, outputPath, result, options);
   result = await scanner.recoverStringsCandidate(toolKey, inputPath, outputPath, scanned, options);
@@ -1334,8 +1478,10 @@ async function runTool(toolKey, inputPath, outputPath, options = {}) {
       }
     }
   }
+  const renameOptions = toolKey === 'wearedevs' ? { ...options, renameOutput: false } : options;
+  result = await renameEngineOutput(toolKey, inputPath, outputPath, result, renameOptions, startedAt);
   return result;
 }
 
 module.exports = {
-  REPO_ROOT, TOOLS_ROOT, applyFormat, applyGeminiRename, applyReconstruction, buildInvocation, childEnvironment, parseClydeReview, parseEngineReview, paths, runDump, runTool };
+  REPO_ROOT, TOOLS_ROOT, applyFormat, applyGeminiRename, applyReconstruction, buildInvocation, childEnvironment, parseClydeReview, parseEngineReview, paths, renameEngineOutput, runDump, runTool };

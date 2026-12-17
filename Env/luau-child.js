@@ -18,7 +18,16 @@ process.once('message', data => {
     if (process.connected) process.send(message, () => process.exit(0));
     else process.exit(1);
   }
-  worker.once('message', send);
+  worker.on('message', message => {
+    if (message?.progress === true) {
+      if (['Hooking environment', 'Executing script', 'Capturing dumped output'].includes(message.stage)
+          && process.connected && !sent) {
+        try { process.send({ progress: true, stage: message.stage }); } catch { /* parent may be shutting down */ }
+      }
+      return;
+    }
+    send(message);
+  });
   worker.once('error', () => send({ok: false, code: 'DUMPER_LUAU_FAILED', message: 'Luau worker failed.'}));
   worker.once('exit', code => send({ok: false, code: 'DUMPER_LUAU_FAILED', message: `Luau worker exited (${code}).`}));
 });

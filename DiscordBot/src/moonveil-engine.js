@@ -24,6 +24,11 @@ const ENGINE_DIR = path.join(TOOLS_ROOT, 'MoonVeil');
 
 const fail = (code, message) => Object.assign(new Error(message || code), { code });
 
+function reportProgress(options, stage) {
+  if (typeof options.onProgress !== 'function') return;
+  try { options.onProgress(stage); } catch { /* progress cannot affect the engine */ }
+}
+
 /** One bounded line of whatever the CLI said, with run paths removed. */
 function sanitizeCli(text) {
   return String(text)
@@ -443,6 +448,7 @@ async function runConstantsPass(data, outputPath, version, options = {}) {
       if (code && code !== source && refused?.stage !== 'dump') {
         const machineBytes = Buffer.from(`${code.trimEnd()}\n`, 'utf8');
         if (machineBytes.length <= maxOutput) {
+          reportProgress(options, 'moonveil-writing-output');
           const handle = await fs.promises.open(outputPath, 'wx', 0o600);
           try {
             await handle.writeFile(machineBytes);
@@ -507,6 +513,7 @@ async function runConstantsPass(data, outputPath, version, options = {}) {
       }
       const sourceBytes = Buffer.from(`${delivered.trimEnd()}\n`, 'utf8');
       if (sourceBytes.length > maxOutput) throw fail('OUTPUT_LIMIT');
+      reportProgress(options, 'moonveil-writing-output');
       const handle = await fs.promises.open(outputPath, 'wx', 0o600);
       try {
         await handle.writeFile(sourceBytes);
@@ -577,6 +584,7 @@ async function runConstantsPass(data, outputPath, version, options = {}) {
   }
   const bytes = Buffer.from(`${code.trimEnd()}\n`, 'utf8');
   if (bytes.length > maxOutput) throw fail('OUTPUT_LIMIT');
+  reportProgress(options, 'moonveil-writing-output');
   const handle = await fs.promises.open(outputPath, 'wx', 0o600);
   try {
     await handle.writeFile(bytes);
@@ -721,6 +729,7 @@ async function runMoonVeilRuntimeLocked(inputPath, outputPath, options = {}) {
     const source = await fs.promises.readFile(target);
     if (source.length > maxOutput) throw fail('OUTPUT_LIMIT');
     if (source.equals(data)) throw fail('MNV_RUNTIME_FAILED', 'The engine returned its input unchanged.');
+    reportProgress(options, 'moonveil-writing-output');
     const handle = await fs.promises.open(outputPath, 'wx', 0o600);
     created = true;
     try { await handle.writeFile(source); } finally { await handle.close(); }

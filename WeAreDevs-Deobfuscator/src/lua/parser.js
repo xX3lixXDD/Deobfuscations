@@ -26,6 +26,11 @@ const COMPOUND_OPS = {
 };
 
 const TERMINATORS = new Set(['end', 'else', 'elseif', 'until']);
+// The tokens that close a block. blockEnds() uses this to tell `return` (no
+// expressions) apart from `return <expr>` — it must be defined, or any return
+// whose next token is a keyword (return nil, return true, return function…)
+// crashes the parser with a ReferenceError.
+const BLOCK_TERMINATORS = new Set(['end', 'else', 'elseif', 'until']);
 
 class Parser {
   constructor(source) {

@@ -6,6 +6,11 @@ const {runIronBrew2:edition}=require('./ironbrew2-edition');
 const {cleanIronBrewSource}=require('./ironbrew2-cleaner');
 const root=path.resolve(process.env.TOOLS_ROOT||path.join(__dirname,'../..'));
 
+function reportProgress(options, stage) {
+  if (typeof options.onProgress !== 'function') return;
+  try { options.onProgress(stage); } catch { /* progress cannot affect reconstruction */ }
+}
+
 // Original first; the separate Editon engine handles cases Original rejects.
 // The optional cleaner is isolated and never changes an unresolved global.
 async function runIronBrew2(inputPath,outputPath,options={}) {
@@ -14,6 +19,7 @@ async function runIronBrew2(inputPath,outputPath,options={}) {
   const originalRun=options.originalRunner||original;
   const editionRun=options.editionRunner||edition;
   let result, engine='original';
+  reportProgress(options, 'ironbrew2-original');
   try {
     result=await originalRun(inputPath,outputPath,{...options,timeoutMs:Math.min(total,15000)});
   } catch(error) {
@@ -21,10 +27,12 @@ async function runIronBrew2(inputPath,outputPath,options={}) {
     const remaining=total-(Date.now()-started);
     if(remaining<=0) throw Object.assign(new Error('IronBrew timed out'),{code:'ETIMEDOUT'});
     engine='edition';
+    reportProgress(options, 'ironbrew2-edition-fallback');
     result=await editionRun(inputPath,outputPath,{...options,timeoutMs:remaining});
   }
   const left=total-(Date.now()-started);
   if(left>0) {
+    reportProgress(options, 'ironbrew2-cleanup');
     try {
       const data=await fs.promises.readFile(outputPath);
       const clean=await (options.cleaner||cleanIronBrewSource)(data,root,{timeoutMs:left,maxOutputBytes:options.maxOutputBytes});

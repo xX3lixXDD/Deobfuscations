@@ -122,12 +122,18 @@ function collectAllIdentifierNames(ast) {
 function renameRegistersSemantically(source, options = {}) {
   const includeDecompilerNames = options.includeDecompilerNames === true;
   const f77 = options.f77 === true;
+  const prometheus25 = options.prometheus25 === true;
   const luauDecompilerName = name => options.luauDecompilerNames === true && /^local_\d+$/.test(name);
   const f77Local = name => f77 && /^(?:L\d+(?:_\d+)?|L_\d+(?:_\d+)?|(?:Variable|Register)\d+)$/.test(name);
+  // The 25ms VM printer uses short alphabetic registers (u1, t2, v17) and pN
+  // parameters. Restrict these extra patterns to this explicitly selected
+  // mode; ordinary identifiers in other Lua sources remain untouched.
+  const prometheus25Local = name => prometheus25 && /^[ut]\d+$/.test(name);
+  const prometheus25Parameter = name => prometheus25 && /^p\d+$/.test(name);
   const ironbrewLocal = name => options.ironbrewNames === true && /^L(?:_\d+|\d+)(?:_\d+)?$/.test(name);
   const isGeneratedLocal = (name) => TEMP_NAME.test(name) || luauDecompilerName(name) || f77Local(name) || ironbrewLocal(name)
-    || (includeDecompilerNames && DECOMPILER_LOCAL_NAME.test(name));
-  const isGeneratedParameter = (name) => PARAMETER_TEMP_NAME.test(name) || luauDecompilerName(name)
+    || prometheus25Local(name) || (includeDecompilerNames && DECOMPILER_LOCAL_NAME.test(name));
+  const isGeneratedParameter = (name) => PARAMETER_TEMP_NAME.test(name) || luauDecompilerName(name) || prometheus25Parameter(name)
     || (f77 && (/^(?:A\d+_\d+|Argument\d*)$/.test(name) || f77Local(name)))
     || (options.ironbrewNames === true && (/^A\d+_\d+$/.test(name) || ironbrewLocal(name)))
     || (includeDecompilerNames && DECOMPILER_PARAMETER_NAME.test(name));
@@ -747,6 +753,17 @@ function renameRegistersSemantically(source, options = {}) {
 
   const usedNames = collectAllIdentifierNames(ast);
   const edits = [];
+  const renameMap = [];
+  const callSiteCounts = new Map();
+  walkAst(ast, (node) => {
+    if (node.type !== 'CallExpression' || node.base?.type !== 'Identifier') return;
+    const binding = referenceBindings.get(node.base);
+    if (binding) callSiteCounts.set(binding, (callSiteCounts.get(binding) || 0) + 1);
+  });
+  const publishRenameMap = (entries) => {
+    if (typeof options.onRename !== 'function') return;
+    try { options.onRename(entries); } catch { /* diagnostics must not affect transformed source */ }
+  };
   let variableIndex = 1;
   function uniqueName(proposed) {
     let base = IDENTIFIER.test(proposed) && !RESERVED.has(proposed) ? proposed : `Variable${variableIndex++}`;
@@ -762,19 +779,37 @@ function renameRegistersSemantically(source, options = {}) {
     const inferred = inferSemanticName(binding);
     let fallback = null;
     if (!inferred) {
-      do { fallback = `${f77 ? 'Register' : 'Variable'}${variableIndex++}`; } while (f77 && usedNames.has(fallback));
+      const fallbackPrefix = prometheus25 ? 'Temporary' : f77 ? 'Register' : 'Variable';
+      do { fallback = `${fallbackPrefix}${variableIndex++}`; } while ((f77 || prometheus25) && usedNames.has(fallback));
     }
     const chosen = uniqueName(inferred || fallback);
+    renameMap.push({
+      from: binding.name,
+      to: chosen,
+      bindingKind: binding.kind,
+      nameSource: inferred ? 'semantic-hint' : 'temporary-placeholder',
+      occurrenceCount: binding.references.length,
+      localCallSites: callSiteCounts.get(binding) || 0,
+    });
     for (const reference of binding.references) {
       edits.push({ start: reference.range[0], end: reference.range[1], replacement: chosen });
     }
   }
 
-  if (!edits.length) return source;
+  if (!edits.length) {
+    publishRenameMap(renameMap);
+    return source;
+  }
   let result = source;
   for (const edit of edits.sort((a, b) => b.start - a.start)) result = `${result.slice(0, edit.start)}${edit.replacement}${result.slice(edit.end)}`;
-  try { luaparse.parse(result, { luaVersion, scope: luaVersion === '5.2' }); return result; }
-  catch { return source; }
+  try {
+    luaparse.parse(result, { luaVersion, scope: luaVersion === '5.2' });
+    publishRenameMap(renameMap);
+    return result;
+  } catch {
+    publishRenameMap([]);
+    return source;
+  }
 }
 
 module.exports = { renameRegistersSemantically };

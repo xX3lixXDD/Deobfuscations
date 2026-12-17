@@ -190,18 +190,23 @@ test('.mnv rethrows its own refusal when the fallback is off or has nothing', as
   const dir = tmp();
   const output = path.join(dir, 'out.lua');
   const input = hasSample ? sample210 : path.join(dir, 'missing.lua');
-  // No flag: the runtime's own answer is the answer.
+  // No flag: the runtime's own answer is the answer, and there is no static
+  // attempt to explain.
   await assert.rejects(
     runVmp('mnv2', input, output, { env: {} }),
-    error => error.code === 'MNV_RUNTIME_DISABLED',
+    error => error.code === 'MNV_RUNTIME_DISABLED' && error.external === undefined,
   );
   assert.equal(fs.existsSync(output), false, 'a refusal writes nothing');
-  // Flag on, but no interpreter to run anything: still the runtime's answer.
+  // Flag on, but no interpreter to run anything: still the runtime's answer —
+  // now carrying why the static path produced nothing, so the operator is not
+  // told to set a flag that was already on.
   await assert.rejects(
     runVmp('mnv2', input, output, {
       env: { MOONVEIL_EXTERNAL_ANALYSIS: '1', MOONVEIL_PYTHON: path.join(dir, 'no-python') },
     }),
-    error => error.code === 'MNV_RUNTIME_DISABLED',
+    error => error.code === 'MNV_RUNTIME_DISABLED'
+      && ['EXT_NO_RESULT', 'EXT_UNSUPPORTED_VERSION'].includes(error.external?.code)
+      && Boolean(error.external.message),
   );
   fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -249,13 +254,15 @@ test('a build no vendored tool claims still reaches the old reader', async () =>
   const output = path.join(dir, 'out.lua');
   const input = hasSample ? sample226 : path.join(dir, 'missing.lua');
   // 2.0.26 is axom's, and axom is unavailable here, so the chain has to fall
-  // through to the reader — which is switched off — and say so.
+  // through to the reader — which is switched off — and say so, carrying axom's
+  // own reason on the refusal.
   await assert.rejects(
     runVmp('mnv2', input, output, {
       env: { MOONVEIL_EXTERNAL_ANALYSIS: '1', MOONVEIL_PYTHON: 'python3', MOONVEIL_AXOM_PYTHON: path.join(dir, 'no-python') },
       externalTools: ['axom'],
     }),
-    error => error.code === 'MNV_RUNTIME_DISABLED',
+    error => error.code === 'MNV_RUNTIME_DISABLED'
+      && ['EXT_NO_RESULT', 'EXT_UNSUPPORTED_VERSION'].includes(error.external?.code),
   );
   fs.rmSync(dir, { recursive: true, force: true });
 });
