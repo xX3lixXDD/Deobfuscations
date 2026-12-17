@@ -56,6 +56,12 @@ async function main() {
     ? [...new Set(warnings.map(w => String(w?.message || '').startsWith('step failed:') ? 'step-failed' : 'warning'))]
     : ['ok'];
   process.stdout.write(`WRD_REVIEW_V1:${codes.join(',')}\n`);
+  // Fixed numeric review for callers that must distinguish a lifted VM from
+  // merely parseable (and possibly still virtualized) output. Never print
+  // source text or arbitrary warnings on this protocol.
+  const lifted = Number(result.stats?.['devirtualize.functions'] || 0);
+  const missing = Number(result.stats?.['lift.missing-entry'] || 0);
+  process.stdout.write(`ZZ_VM_REVIEW_V1:lifted=${Number.isSafeInteger(lifted) ? lifted : 0},missing=${Number.isSafeInteger(missing) ? missing : 0}\n`);
 }
 
 main().catch(() => {

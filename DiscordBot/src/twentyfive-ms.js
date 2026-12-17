@@ -7,6 +7,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { runProcess } = require('./process-runner');
+const { removeTerminalBranchGotos } = require('./terminal-gotos');
 
 const MAX_INPUT = 2 * 1024 * 1024;
 const HEADER = '-- 25ms macro reconstruction only: the operator macros were rewritten, the program is still a VM.\n' +
@@ -15,16 +16,6 @@ const RECOVERED_HEADER = '-- 25ms recovered source: operator macros normalized, 
   '-- folded and restructured the VM (the Strong preset\'s AntiTamper prelude is removed when present).\n' +
   '-- Static analysis only — the payload was never executed, and behavior is not proven equivalent.\n' +
   '-- Verify before use; do not execute untrusted output.\n';
-
-const STRING_TABLE_HEADER = '-- 25ms recovered source: static string-table decode (table lookups\n'
-  + '-- inlined, split strings joined, cipher strings decrypted) by the bundled\n'
-  + '-- Python decoder. Static analysis only — the payload was never executed,\n'
-  + '-- and behavior is not proven equivalent. Verify before use.\n';
-const NORMALIZED_HEADER = '-- 25ms normalized source: operator macros rewritten by the static\n'
-  + '-- rewriter; the vendored engine declined this variant, so this is its\n'
-  + '-- rewriter output rather than an engine decompilation.\n'
-  + '-- Static analysis only — the payload was never executed, and behavior is\n'
-  + '-- not proven equivalent. Verify before use.\n';
 
 function reportProgress(options, stage) {
   if (typeof options.onProgress !== 'function') return;
@@ -154,7 +145,7 @@ async function runEngineAdapter(inputPath, destinationDir, noDetect, options = {
     // The adapter refuses to overwrite (flag 'wx'), so it gets a fresh path.
     const args = [adapter, absoluteInput, engineOut];
     if (noDetect) args.push('--no-detect');
-    await runProcess(process.execPath, args, {
+    const processResult = await runProcess(process.execPath, args, {
       cwd: workDir,
       timeoutMs: Math.min(Number(options.timeoutMs) || 20000, 30000),
       maxOutputBytes: 16384,
@@ -167,7 +158,29 @@ async function runEngineAdapter(inputPath, destinationDir, noDetect, options = {
     });
     const text = await fs.readFile(engineOut, 'latin1');
     if (!text.trim() || text.includes('\0') || Buffer.byteLength(text, 'latin1') > MAX_INPUT * 4) return null;
-    return text;
+    const review = /(?:^|\n)ZZ_VM_REVIEW_V1:lifted=(\d+),missing=(\d+)(?:\r?\n|$)/.exec(String(processResult.stdout || ''));
+    if (!review) return null;
+    return { text, liftedFunctions: Number(review[1]), missingEntries: Number(review[2]) };
+  } catch {
+    return null;
+  } finally {
+    if (workDir) await fs.rm(workDir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+function hasCompleteStaticLift(result) {
+  return !!result && result.liftedFunctions > 0 && result.missingEntries === 0;
+}
+
+async function runEngineOnText(text, destinationDir, options = {}) {
+  if (typeof text !== 'string' || !text.trim()) return null;
+  let workDir;
+  try {
+    workDir = await fs.mkdtemp(path.join(destinationDir, '25ms-python-candidate-'));
+    const candidate = path.join(workDir, 'candidate.lua');
+    await fs.writeFile(candidate, text, { encoding: 'latin1', mode: 0o600, flag: 'wx' });
+    const runner = options.engineAdapter || runEngineAdapter;
+    return await runner(candidate, workDir, true, options);
   } catch {
     return null;
   } finally {
@@ -181,14 +194,23 @@ async function runEngineAdapter(inputPath, destinationDir, noDetect, options = {
 function gateRecovered(engineText, header = RECOVERED_HEADER) {
   const stripped = stripAntitamperPrelude(engineText);
   if (!stripped.trim() || stripped.includes('\0')) return null;
-  const final = header + stripped;
+  // Repair only proven terminal branch joins, then require the ordinary Lua
+  // parser and its goto-scope checks to accept the final candidate.
+  const controlFlow = removeTerminalBranchGotos(stripped);
+  const recovered = controlFlow.source;
+  const final = header + recovered;
   const luaparse = require('luaparse');
   for (const luaVersion of ['5.1', '5.3']) {
     try { luaparse.parse(final, { luaVersion }); break; } catch (error) {
       if (luaVersion === '5.3') return null;
     }
   }
-  return { final, stripped, antitamperStripped: stripped.length !== engineText.length };
+  return {
+    final,
+    stripped: recovered,
+    antitamperStripped: stripped.length !== engineText.length,
+    terminalGotosRemoved: controlFlow.changed,
+  };
 }
 
 // The bundled Python string-table decoder (25ms/deob-src): inlines table
@@ -225,16 +247,6 @@ async function runPythonDeob(inputPath, destinationDir, options = {}) {
   }
 }
 
-// The bundled decoder exposes this phrase both in ordinary protected samples
-// and in Strong's VM dispatch table. Only the Strong fingerprint stores the
-// error function and tripwire as separate constants before an indirect call;
-// matching the phrase alone incorrectly diverted ordinary samples to the
-// weaker engine path. Keep that specific variant on the engine path so its
-// AntiTamper prelude can be stripped and checked.
-function hasStrongAntiTamper(source) {
-  return /\b\w+\s*=\s*["']error["']\s*;?\s*\n\s*\w+\s*=\s*["']I meow a lot!["']\s*;?[\s\S]{0,160}\b\w+\s*=\s*\w+\s*\(\s*\w+\s*\)/.test(source);
-}
-
 function codedRefusal(refusal) {
   // Fixed codes only — each maps to a specific, safe user-facing message
   // in the bot and in ZigZag instead of the generic engine failure.
@@ -243,6 +255,7 @@ function codedRefusal(refusal) {
     'no-macros': 'TWENTYFIVE_MS_NO_MACROS',
     'unsupported-macro': 'TWENTYFIVE_MS_UNSUPPORTED',
     'rewriter-failed': 'TWENTYFIVE_MS_UNSUPPORTED',
+    'devirtualization-incomplete': 'TWENTYFIVE_MS_UNSUPPORTED',
     'timeout': 'ETIMEDOUT',
   };
   const error = new Error('25ms reconstruction unavailable.');
@@ -267,75 +280,60 @@ async function recoverSourceFile(input, destination, options = {}) {
     onRefusal: (reason) => { refusal = reason; },
   });
   const destinationDir = path.dirname(destination);
-  const decodePython = options.pythonDeob || runPythonDeob;
-  if (!base) {
-    if (['banner-missing', 'no-macros', 'unsupported-macro', 'rewriter-failed'].includes(refusal)) {
-      // The Python string-table decoder first: it decrypts strings the VM
-      // engine cannot, and its structure check is its own family filter.
-      const decoded = await decodePython(input, destinationDir, options);
-      const pyGated = decoded && !hasStrongAntiTamper(decoded) && gateRecovered(decoded, STRING_TABLE_HEADER);
-      if (pyGated) {
-        await fs.writeFile(destination, pyGated.final, { encoding: 'latin1', mode: 0o600 });
-        return {
-          outputPath: destination,
-          size: Buffer.byteLength(pyGated.final, 'latin1'),
-          method: 'string-table-recovery',
-          decoder: 'python25ms',
-        };
-      }
-      // One direct engine attempt with detection ON: the engine's detector
-      // is the family check. Skipping it would let any parseable banner'd
-      // file through, so a decline here is final — the refusal below stands.
-      const text = await runEngineAdapter(input, destinationDir, false, options);
-      const gated = text && gateRecovered(text);
-      if (gated) {
-        await fs.writeFile(destination, gated.final, { encoding: 'latin1', mode: 0o600 });
-        return {
-          outputPath: destination,
-          size: Buffer.byteLength(gated.final, 'latin1'),
-          method: 'static-source-recovery',
-          antitamperStripped: gated.antitamperStripped,
-          engineDirect: true,
-        };
-      }
-    }
-    throw codedRefusal(refusal);
-  }
-  if (base.method !== 'macro-reconstruction') return base;
-  // Normalized input: give the Python decoder the macro-free program too —
-  // it decrypts what the engine would leave as cipher calls.
-  const decoded = await decodePython(destination, destinationDir, options);
-  const pyGated = decoded && !hasStrongAntiTamper(decoded) && gateRecovered(decoded, STRING_TABLE_HEADER);
-  if (pyGated) {
-    await fs.writeFile(destination, pyGated.final, { encoding: 'latin1', mode: 0o600 });
+  const engineRunner = options.engineAdapter || runEngineAdapter;
+  const complete = async (engineResult, extra = {}) => {
+    if (!hasCompleteStaticLift(engineResult)) return null;
+    const gated = gateRecovered(engineResult.text);
+    if (!gated) return null;
+    await fs.writeFile(destination, gated.final, { encoding: 'latin1', mode: 0o600 });
     return {
-      ...base,
-      method: 'string-table-recovery',
-      size: Buffer.byteLength(pyGated.final, 'latin1'),
-      decoder: 'python25ms',
+      outputPath: destination,
+      size: Buffer.byteLength(gated.final, 'latin1'),
+      method: 'static-source-recovery',
+      antitamperStripped: gated.antitamperStripped,
+      devirtualizedFunctions: engineResult.liftedFunctions,
+      ...extra,
     };
-  }
-  const text = await runEngineAdapter(destination, destinationDir, false, options);
-  const gated = text && gateRecovered(text);
-  if (!gated) {
-    // The engine declined its own input: hand back the rewriter's output,
-    // but label it for what it is — a macro normalization, not a full
-    // recovery — so nothing on disk claims more than the chain achieved.
-    const normalized = await fs.readFile(destination, 'latin1');
-    if (!normalized.startsWith(NORMALIZED_HEADER)) {
-      const labeled = NORMALIZED_HEADER + normalized;
-      await fs.writeFile(destination, labeled, { encoding: 'latin1', mode: 0o600 });
-      return { ...base, size: Buffer.byteLength(labeled, 'latin1'), engineDeclined: true };
-    }
-    return { ...base, engineDeclined: true };
-  }
-  await fs.writeFile(destination, gated.final, { encoding: 'latin1', mode: 0o600 });
-  return {
-    ...base,
-    method: 'static-source-recovery',
-    size: Buffer.byteLength(gated.final, 'latin1'),
-    antitamperStripped: gated.antitamperStripped,
   };
+
+  if (!base) {
+    if (!['banner-missing', 'no-macros', 'unsupported-macro', 'rewriter-failed'].includes(refusal)) {
+      throw codedRefusal(refusal);
+    }
+    // The Prometheus engine is the devirtualizer. A parsed or decrypted string
+    // table is not enough: deliver only after its VM lifter reconstructed at
+    // least one function and resolved every entry block.
+    let engineResult = await engineRunner(input, destinationDir, refusal !== 'banner-missing', options);
+    let delivered = await complete(engineResult, { engineDirect: true });
+    if (delivered) return delivered;
+
+    // The Python component is a static string-table preprocessor, not a
+    // devirtualizer. Its output is offered back to the VM lifter; never ship
+    // that still-virtualized candidate as recovered source on its own.
+    const decoded = await (options.pythonDeob || runPythonDeob)(input, destinationDir, options);
+    if (decoded) {
+      engineResult = await runEngineOnText(decoded, destinationDir, options);
+      delivered = await complete(engineResult, { pythonPreprocessed: true });
+      if (delivered) return delivered;
+    }
+    throw codedRefusal('devirtualization-incomplete');
+  }
+
+  if (base.method !== 'macro-reconstruction') return base;
+  let engineResult = await engineRunner(destination, destinationDir, true, options);
+  let delivered = await complete(engineResult);
+  if (delivered) return { ...base, ...delivered };
+
+  const decoded = await (options.pythonDeob || runPythonDeob)(destination, destinationDir, options);
+  if (decoded) {
+    engineResult = await runEngineOnText(decoded, destinationDir, options);
+    delivered = await complete(engineResult, { pythonPreprocessed: true });
+    if (delivered) return { ...base, ...delivered };
+  }
+
+  // Do not label macro normalization or a decrypted VM as source recovery.
+  await fs.rm(destination, { force: true }).catch(() => {});
+  throw codedRefusal('devirtualization-incomplete');
 }
 
 module.exports = { reconstruct25ms, recoverSourceFile, stripAntitamperPrelude };

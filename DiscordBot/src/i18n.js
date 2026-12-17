@@ -70,6 +70,7 @@ const translations = {
     status_syntax_luau: "Output syntax: Luau.",
     status_syntax_lua52: "Output syntax: Lua 5.2 (not Luau).",
     status_format_warning: "Formatting or syntax validation failed; the original output is attached.",
+    status_rename_applied: "A local static Renamer pass changed {names} obfuscated local callable/binding name(s) across {occurrences} declaration/reference occurrence(s). These are inferred reading names, not recovered original identifiers.",
     help_cmd_ib2: "`.ib2 <attachment|HTTPS URL>` — Static IronBrew 2.7 reconstruction for selected variants, targeting Lua 5.1.",
     err_ironbrew2_unsupported: "Unsupported, modified or invalid IronBrew 2 input; no source was attached.",
     err_ironbrew2_captured_scope: "This IronBrew 2 file uses captured-variable scope that is not supported yet. No source was attached.",

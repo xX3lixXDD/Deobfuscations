@@ -30,20 +30,19 @@ test('reconstructs a banner-prefixed 25ms program', async () => {
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('unsupported macro shapes fall through to the validated string-table decoder', async () => {
+test('Python string-table output is not delivered without a complete VM lift', async () => {
   const dir = workdir();
   try {
     const input = path.join(dir, 'unsupported.lua');
     const output = path.join(dir, 'out.lua');
     fs.writeFileSync(input, banner + 'local thunk=function() return true end\nreturn _25msAND(false, thunk)\n');
     let called = false;
-    const result = await recoverSourceFile(input, output, {
+    await assert.rejects(recoverSourceFile(input, output, {
       env: { SAFE_MODE: '1' },
       pythonDeob: async () => { called = true; return 'return 42\n'; },
-    });
+    }), (error) => error.code === 'TWENTYFIVE_MS_UNSUPPORTED');
     assert.equal(called, true, 'the decoder gets a chance after the macro rewriter refuses');
-    assert.equal(result.method, 'string-table-recovery');
-    assert.match(fs.readFileSync(output, 'utf8'), /return 42/);
+    assert.equal(fs.existsSync(output), false, 'decrypted VM data is not source recovery');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -319,13 +318,13 @@ test('recoverSourceFile names the refusal instead of a generic failure', async (
     fs.writeFileSync(noMacros, banner + 'print("no macros here")\n');
     await assert.rejects(
       recoverSourceFile(noMacros, path.join(dir, 'out1.lua'), { env: { SAFE_MODE: '1' } }),
-      (error) => error.code === 'TWENTYFIVE_MS_NO_MACROS');
+      (error) => error.code === 'TWENTYFIVE_MS_UNSUPPORTED');
     // no banner at all: not a 25ms file
     const noBanner = path.join(dir, 'no-banner.lua');
     fs.writeFileSync(noBanner, 'local _25msEQ = function(a,b) return a == b end\nreturn _25msEQ(1, 2)\n');
     await assert.rejects(
       recoverSourceFile(noBanner, path.join(dir, 'out2.lua'), { env: { SAFE_MODE: '1' } }),
-      (error) => error.code === 'TWENTYFIVE_MS_BANNER');
+      (error) => error.code === 'TWENTYFIVE_MS_UNSUPPORTED');
     assert.equal(fs.existsSync(path.join(dir, 'out1.lua')), false);
     assert.equal(fs.existsSync(path.join(dir, 'out2.lua')), false);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }

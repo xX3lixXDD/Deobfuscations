@@ -18,12 +18,14 @@ class LuauTests(unittest.TestCase):
         self.assertEqual(result.analysis.symbols[0].inferred_type, "Table")
         self.assertIn("User", result.analysis.type_aliases)
 
-    def test_generic_function_and_function_scope(self):
-        src = "local function L0_1<T>(arg: T): T\n return arg\nend\n"
+    def test_generic_function_and_all_invocations_are_renamed(self):
+        src = "local function L0_1<T>(arg: T): T\n return arg\nend\nlocal value = L0_1(3)\n"
         result = rename_source(src)
-        self.assertIn("local function L0_1<T>(arg: T): T", result.source)
+        self.assertTrue(result.validated)
+        self.assertIn("local function Helper<T>(arg: T): T", result.source)
+        self.assertIn("local value = Helper(3)", result.source)
         self.assertIn("return arg", result.source)
-        function, parameter = result.analysis.symbols
+        function, parameter, _ = result.analysis.symbols
         self.assertEqual(function.type_parameters, ["T"])
         self.assertEqual(parameter.declared_type, "T")
 

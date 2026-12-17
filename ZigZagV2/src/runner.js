@@ -282,14 +282,20 @@ async function runEngine(engineId, input, options = {}) {
       buffer: outputBuffer,
       durationMs,
       inspectionOnly,
-      extraNote: dumper?.note || moonveilResultNote(toolResult) || (inspectionOnly
-        ? moonveilInspectionNote(inspectionAnalysis)
-        : toolResult?.partialAnalysis ? 'The engine marked this result as a partial analysis.' : null),
+      extraNote: [
+        dumper?.note || moonveilResultNote(toolResult) || (inspectionOnly
+          ? moonveilInspectionNote(inspectionAnalysis)
+          : toolResult?.partialAnalysis ? 'The engine marked this result as a partial analysis.' : null),
+        toolResult?.renameStage?.status === 'applied'
+          ? `A local static Renamer pass changed ${toolResult.renameStage.renamedNames} obfuscated binding name(s) across ${toolResult.renameStage.renamedOccurrences} declaration/reference occurrence(s). These are inferred reading names, not recovered original identifiers.`
+          : null,
+      ].filter(Boolean).join('\n\n') || null,
       metadata: {
         syntax: toolResult?.syntax || null,
         partialAnalysis: toolResult?.partialAnalysis === true,
         inspectionOnly,
         staticOnly,
+        renameStage: toolResult?.renameStage || null,
       },
     };
   } finally {

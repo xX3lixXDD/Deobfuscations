@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const luaparse = require('luaparse');
 const { runProcess } = require('./process-runner');
@@ -20,6 +21,7 @@ const { repairSiblingElseLabels } = require('./f77-sibling-label');
 const { simplifySingleIterationLoops } = require('./f77-single-iteration');
 const { simplifyRegisterReads } = require('./f77-register-reads');
 const { refineF77Temporaries } = require('./f77-temporary-flow');
+const { renameSourceFile, MAX_SOURCE_BYTES: MAX_RENAME_SOURCE_BYTES } = require('./rename-stage');
 const { inlineRegisterArguments } = require('./f77-inline-arguments');
 const { simplifyDeadReturns } = require('./f77-dead-returns');
 const { needsF77Cleanup, tryF77Cleanup } = require('./f77-external-cleaner');
@@ -269,22 +271,55 @@ const GEMINI_RENAME_ENGINES = new Set();
 // Set to true to restore the previous behavior.
 const GEMINI_RENAME_ENABLED = false;
 
-async function applyGeminiRename(inputPath, outputPath, options = {}, engineKey = 'rename') {
-  const source = await fs.promises.readFile(inputPath, 'utf8');
-  if (engineKey === 'rename') reportToolProgress(options, 'rename-reading');
-  if (!GEMINI_RENAME_ENABLED) {
-    const finalized = await finalizeLuauSource(source, options, engineKey);
-    await fs.promises.writeFile(outputPath, finalized.source, { encoding: 'utf8', mode: 0o600 });
-    return { ...finalized, provider: 'local', used: false, engineKey };
+async function runRepositoryRenamerOnText(source, options = {}, tempRoot = os.tmpdir()) {
+  let workDir;
+  try {
+    if (Buffer.byteLength(source, 'utf8') > Math.min(options.maxInputBytes || MAX_RENAME_SOURCE_BYTES, MAX_RENAME_SOURCE_BYTES)) {
+      return { source, renameStage: null };
+    }
+    workDir = await fs.promises.mkdtemp(path.join(tempRoot, 'rename-cli-'));
+    const inputPath = path.join(workDir, 'input.lua');
+    await fs.promises.writeFile(inputPath, source, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+    const renameStage = await renameSourceFile(inputPath, {
+      toolsRoot: TOOLS_ROOT,
+      maxInputBytes: options.maxInputBytes,
+      maxOutputBytes: options.maxOutputBytes,
+      timeoutMs: Math.min(options.renameTimeoutMs || 8000, options.timeoutMs || 90000),
+      runProcess: options.runRenameProcess,
+    });
+    if (renameStage.status !== 'applied') return { source, renameStage: null };
+    return { source: await fs.promises.readFile(inputPath, 'utf8'), renameStage };
+  } catch {
+    return { source, renameStage: null };
+  } finally {
+    if (workDir) await fs.promises.rm(workDir, { recursive: true, force: true }).catch(() => {});
   }
-  const result = await renameWithGemini(source, {
-    ...options,
-    timeoutMs: options.timeoutMs || 30000,
-    onWarning: options.onGeminiWarning,
-  });
-  const finalized = await finalizeLuauSource(String(result.source || ''), options, engineKey);
+}
+
+async function applyGeminiRename(inputPath, outputPath, options = {}, engineKey = 'rename') {
+  let source = await fs.promises.readFile(inputPath, 'utf8');
+  if (engineKey === 'rename') reportToolProgress(options, 'rename-reading');
+  let provider = 'local';
+  let used = false;
+  if (GEMINI_RENAME_ENABLED) {
+    const result = await renameWithGemini(source, {
+      ...options,
+      timeoutMs: options.timeoutMs || 30000,
+      onWarning: options.onGeminiWarning,
+    });
+    source = String(result.source || '');
+    provider = result.provider;
+    used = result.used;
+  }
+  let renameStage = null;
+  if (engineKey === 'rename') {
+    const renamed = await runRepositoryRenamerOnText(source, options, options.tmpDir || path.dirname(outputPath));
+    source = renamed.source;
+    renameStage = renamed.renameStage;
+  }
+  const finalized = await finalizeLuauSource(source, options, engineKey);
   await fs.promises.writeFile(outputPath, finalized.source, { encoding: 'utf8', mode: 0o600 });
-  return { ...finalized, provider: result.provider, used: result.used, engineKey };
+  return { ...finalized, provider, used, engineKey, ...(renameStage ? { renameStage } : {}) };
 }
 
 async function finalizeLuauSource(source, options = {}, engineKey = 'deobfuscator') {
@@ -1259,6 +1294,38 @@ async function runToolRaw(toolKey, inputPath, outputPath, options = {}) {
   }
 }
 
+// Apply the repository-local Renamer after source-producing engines converge
+// here. It only mutates Lua/Luau files after its own identifier/binding checks;
+// reports, bytecode, inspection-only output, and the dedicated formatter/rename
+// commands are left untouched.
+async function renameEngineOutput(toolKey, inputPath, outputPath, result, options, startedAt) {
+  if (options.renameOutput === false || ['hook', 'goofyenv', 'format', 'rename'].includes(toolKey)
+    || result?.partialAnalysis === true || result?.inspectionOnly === true) return result;
+  const candidatePath = path.resolve(result?.outputPath || outputPath);
+  if (candidatePath === path.resolve(inputPath) || !/\.(?:lua|luau)$/i.test(candidatePath)) return result;
+  const remaining = (options.timeoutMs || 90000) - (Date.now() - startedAt);
+  if (remaining <= 0) return result;
+  const renamed = await renameSourceFile(candidatePath, {
+    toolsRoot: TOOLS_ROOT,
+    maxInputBytes: options.maxInputBytes,
+    maxOutputBytes: options.maxOutputBytes,
+    timeoutMs: Math.min(remaining, options.renameTimeoutMs || 8000),
+    runProcess: options.runRenameProcess,
+    onProgress: stage => reportToolProgress(options, stage),
+  });
+  if (renamed.status !== 'applied') return result;
+  return {
+    ...result,
+    outputPath: candidatePath,
+    size: renamed.size,
+    renameStage: {
+      status: 'applied',
+      renamedNames: renamed.renamedNames,
+      renamedOccurrences: renamed.renamedOccurrences,
+    },
+  };
+}
+
 // One bounded final static scan for source output of the eight independent engines.
 async function runTool(toolKey, inputPath, outputPath, options = {}) {
   // Safe mode stops anything that would execute the submission before the file is
@@ -1268,8 +1335,11 @@ async function runTool(toolKey, inputPath, outputPath, options = {}) {
   let result = await runToolRaw(toolKey, inputPath, outputPath, options);
   // A hook build is a copy of the input with a logger in front: it must leave here
   // exactly as it was assembled, so no final scan or formatter touches it.
-  if (toolKey === 'hook') return result;
-  if (toolKey === 'goofyenv' || toolKey === 'luac' || toolKey === 'luau-bytecode' || toolKey === 'mnv' || toolKey === 'mnv2' || toolKey === 'eat' || toolKey === 'xhider' || toolKey === 'luraph' || toolKey === 'obscura') return result;
+  if (toolKey === 'hook' || toolKey === 'goofyenv') return result;
+  if (toolKey === 'luac' || toolKey === 'luau-bytecode' || toolKey === 'mnv' || toolKey === 'mnv2'
+    || toolKey === 'eat' || toolKey === 'xhider' || toolKey === 'luraph' || toolKey === 'obscura') {
+    return renameEngineOutput(toolKey, inputPath, outputPath, result, options, startedAt);
+  }
   // Binary engine results must bypass text-only final scans.
   const candidatePath = result.outputPath || outputPath;
   try {
@@ -1374,8 +1444,9 @@ async function runTool(toolKey, inputPath, outputPath, options = {}) {
       }
     }
   }
+  result = await renameEngineOutput(toolKey, inputPath, outputPath, result, options, startedAt);
   return result;
 }
 
 module.exports = {
-  REPO_ROOT, TOOLS_ROOT, applyFormat, applyGeminiRename, applyReconstruction, buildInvocation, childEnvironment, parseClydeReview, parseEngineReview, paths, runDump, runTool };
+  REPO_ROOT, TOOLS_ROOT, applyFormat, applyGeminiRename, applyReconstruction, buildInvocation, childEnvironment, parseClydeReview, parseEngineReview, paths, renameEngineOutput, runDump, runTool };

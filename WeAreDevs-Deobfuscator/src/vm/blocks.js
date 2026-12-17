@@ -5,24 +5,54 @@ const { unparen, bindingOf } = require('./detect');
 
 const FLIP = { '<': '>', '>': '<', '<=': '>=', '>=': '<=' };
 
+function affine(node, pos, depth = 0) {
+  const value = unparen(node);
+  if (!value || depth > 32) return null;
+  if (value.kind === Kind.Number && Number.isFinite(value.value)) {
+    return { coefficient: 0, constant: value.value };
+  }
+  if (value.kind === Kind.Name) {
+    return bindingOf(value) === pos ? { coefficient: 1, constant: 0 } : null;
+  }
+  if (value.kind !== Kind.Binary || (value.operator !== '+' && value.operator !== '-')) return null;
+  const left = affine(value.lhs, pos, depth + 1);
+  const right = affine(value.rhs, pos, depth + 1);
+  if (!left || !right) return null;
+  const sign = value.operator === '+' ? 1 : -1;
+  const coefficient = left.coefficient + sign * right.coefficient;
+  const constant = left.constant + sign * right.constant;
+  if (!Number.isFinite(coefficient) || !Number.isFinite(constant)) return null;
+  return { coefficient, constant };
+}
+
 function cutOf(condition, pos) {
   const node = unparen(condition);
   if (!node || node.kind !== Kind.Binary || !FLIP[node.operator]) return null;
+  const left = affine(node.lhs, pos);
+  const right = affine(node.rhs, pos);
+  if (!left || !right) return null;
+
+  // Normalize an affine comparison to `pos operator threshold`. This handles
+  // dispatchers emitted as either `pos < n` or equivalent forms such as
+  // `0 > pos - n`, without evaluating or rewriting the source expression.
+  let coefficient = left.coefficient - right.coefficient;
+  let constant = left.constant - right.constant;
   let operator = node.operator;
-  let side = unparen(node.lhs);
-  let bound = unparen(node.rhs);
-  if (bindingOf(side) !== pos) {
-    if (bindingOf(bound) !== pos) return null;
+  if (!coefficient || !Number.isFinite(coefficient) || !Number.isFinite(constant)) return null;
+  if (coefficient < 0) {
+    coefficient = -coefficient;
+    constant = -constant;
     operator = FLIP[operator];
-    const swap = side;
-    side = bound;
-    bound = swap;
   }
-  if (!bound || bound.kind !== Kind.Number) return null;
-  if (operator === '<') return { lo: null, hi: bound.value };
-  if (operator === '<=') return { lo: null, hi: bound.value + 1 };
-  if (operator === '>') return { lo: bound.value + 1, hi: null };
-  return { lo: bound.value, hi: null };
+  const threshold = -constant / coefficient;
+  if (!Number.isFinite(threshold)) return null;
+
+  // Block IDs are integers, while a normalized comparison can have a
+  // fractional boundary. Convert to an exact half-open integer interval.
+  if (operator === '<') return { lo: null, hi: Math.ceil(threshold) };
+  if (operator === '<=') return { lo: null, hi: Math.floor(threshold) + 1 };
+  if (operator === '>') return { lo: Math.floor(threshold) + 1, hi: null };
+  return { lo: Math.ceil(threshold), hi: null };
 }
 
 function extractLeaves(vm) {

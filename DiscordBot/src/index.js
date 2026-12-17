@@ -2403,13 +2403,13 @@ async function handleMessage(message) {
       durationMs,
       size: stat.size,
       syntax: ['lua51', 'lua52', 'lua53', 'lua54', 'luau'].includes(toolResult?.syntax) ? toolResult.syntax : undefined,
+      renameStage: toolResult?.renameStage?.status === 'applied' ? toolResult.renameStage : undefined,
     };
 
     if (toolResult?.formattingWarning) {
       result.formattingWarning = true;
       result.note = t('status_format_warning', lang);
     }
-
     if (moonveilMachine) {
       // The note is the refusal: what stopped the source, and what the file that
       // did arrive actually is.
@@ -2793,6 +2793,11 @@ async function handleMessage(message) {
       result.reviewWarning = true;
       result.engine = 'MoonVeil';
       result.note = `${toolResult.routed ? `${t('note_mnv_routed_v1', lang)} ` : ''}${t('status_mnv_runtime', lang)}`;
+    }
+    if (toolResult?.renameStage?.status === 'applied') {
+      const names = Number.isSafeInteger(toolResult.renameStage.renamedNames) ? toolResult.renameStage.renamedNames : 0;
+      const occurrences = Number.isSafeInteger(toolResult.renameStage.renamedOccurrences) ? toolResult.renameStage.renamedOccurrences : 0;
+      result.note = [result.note, t('status_rename_applied', lang, { names, occurrences })].filter(Boolean).join('\n\n');
     }
     const { prepareSourceAttachment } = require('./output-branding');
     const outgoing = await Promise.all([{path: resultPath, name: resultName}, ...extraFiles].map((item, i) =>

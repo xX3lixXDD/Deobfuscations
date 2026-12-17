@@ -132,11 +132,18 @@ def _proposal(analysis: Analysis, symbol: Symbol,
             if returned_type and returned_type not in {"string", "number", "boolean", "nil", "any", "unknown", "T", "K", "V", "("}:
                 return NameProposal(returned_type, "high", ("function-call", "explicit-return-type"), "typed result")
 
-    if symbol.kind == "local-function" and symbol.return_type:
+    if (symbol.kind == "local-function" or symbol.function_like) and symbol.return_type:
         return_type = _type_head(symbol.return_type)
         if return_type and return_type not in {"string", "number", "boolean", "nil", "any", "unknown", "T", "K", "V"}:
             base_name = return_type[0].upper() + return_type[1:]
             return NameProposal("Get" + base_name, "high", ("explicit-function-return-type",), "typed function")
+
+    # Even when a local callable has no useful return annotation, replacing
+    # an unmistakable register-style binding with a neutral role name makes
+    # both its declaration and every resolved invocation readable. This does
+    # not infer a behavioral name; global functions remain out of scope.
+    if (symbol.kind == "local-function" or symbol.function_like) and _is_obfuscated(symbol.original_name):
+        return NameProposal("Helper", "medium", ("obfuscated-callable-binding", "function-value"), "local callable")
 
     if len(tokens) == 1 and tokens[0].kind == "IDENT":
         source = analysis.reference_tokens.get(tokens[0].start)

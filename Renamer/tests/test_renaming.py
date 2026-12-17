@@ -72,6 +72,28 @@ class RenamingTests(unittest.TestCase):
         result = rename_source(src)
         self.assertIn("function inspect(Player: Player)", result.source)
 
+    def test_obfuscated_local_function_and_its_call_sites_are_renamed_together(self):
+        src = "local function v123() return true end\nlocal result = v123()\nreturn result\n"
+        result = rename_source(src)
+        self.assertTrue(result.validated)
+        self.assertIn("local function Helper()", result.source)
+        self.assertIn("local result = Helper()", result.source)
+        self.assertEqual(set(result.renames.values()), {"Helper"})
+        self.assertEqual(len(result.renames), 2, "the declaration and invocation both need the same binding rename")
+
+    def test_function_valued_local_and_invocations_are_renamed_together(self):
+        src = "local v21 = function() return true end\nreturn v21()\n"
+        result = rename_source(src)
+        self.assertTrue(result.validated)
+        self.assertIn("local Helper = function()", result.source)
+        self.assertIn("return Helper()", result.source)
+
+    def test_global_function_names_are_not_guessed_or_renamed(self):
+        src = "function v123() return true end\nreturn v123()\n"
+        result = rename_source(src)
+        self.assertEqual(result.source, src)
+        self.assertFalse(result.renames)
+
 
 if __name__ == "__main__":
     unittest.main()
