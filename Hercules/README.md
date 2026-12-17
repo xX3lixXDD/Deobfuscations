@@ -7,7 +7,7 @@ The production Hercules adapter now uses the implementation in [`deobfuscator/pr
 - `.hec` invokes the primary decoder directly.
 - ZigZag `.deobf` routes a detected Hercules file to the same adapter.
 - The adapter only accepts source-mode results; diagnostic/disassembly text is not attached as Lua.
-- Reconstructed source passes the existing syntax validation and then the repository's scope-aware Renamer. It can suggest readable replacements for temporary identifiers such as `vN` / `tN` and updates bound local-function call sites together. These names are inferred reading aids, not recovered original names.
+- Reconstructed source is checked as Lua 5.1, Lua 5.3, Lua 5.4, or (when it uses Luau extensions) Luau before the repository's scope-aware Renamer runs. The Renamer can suggest readable replacements for temporary identifiers such as `vN` / `tN` and updates bound local-function call sites together. These names are inferred reading aids, not recovered original names.
 - The Renamer is static and conservative. It leaves ambiguous bindings alone; unchanged names do not imply source recovery.
 
 ## Supported formats

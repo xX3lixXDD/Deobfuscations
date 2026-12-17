@@ -41,6 +41,37 @@ test('primary uploaded package statically decodes its synthetic VM fixture throu
   assert.equal(fs.existsSync(output + '.partial.txt'), false);
 });
 
+test('Hercules accepts valid Luau output when the primary decoder emits Luau syntax', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hercules-luau-output-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const input = path.join(dir, 'input.lua');
+  const output = path.join(dir, 'output.lua');
+  fs.writeFileSync(input, '-- mocked Hercules wrapper\n');
+  const source = '--!strict\nlocal value: number = 1\nreturn value\n';
+  const result = await runTool('hercules', input, output, {
+    paths: { herculesAdapter: adapter }, tmpDir: dir,
+    timeoutMs: 30000, maxInputBytes: 1024 * 1024, maxOutputBytes: 1024 * 1024,
+    runProcess: async (_command, args) => {
+      fs.writeFileSync(args[2], source);
+      return { stdout: 'HERCULES_V1:MODE=decompiled\n', stderr: '', code: 0 };
+    },
+  });
+  assert.equal(result.syntax, 'luau');
+  assert.equal(result.validator, 'stylua-parser');
+  assert.equal(fs.readFileSync(result.outputPath || output, 'utf8'), source);
+
+  const invalidOutput = path.join(dir, 'invalid.lua');
+  await assert.rejects(runTool('hercules', input, invalidOutput, {
+    paths: { herculesAdapter: adapter }, tmpDir: dir,
+    timeoutMs: 30000, maxInputBytes: 1024 * 1024, maxOutputBytes: 1024 * 1024,
+    runProcess: async (_command, args) => {
+      fs.writeFileSync(args[2], 'local value: number =\nreturn value\n');
+      return { stdout: 'HERCULES_V1:MODE=decompiled\n', stderr: '', code: 0 };
+    },
+  }), { code: 'HERCULES_INVALID_OUTPUT' });
+  assert.equal(fs.existsSync(invalidOutput), false, 'invalid source is removed and never passed downstream');
+});
+
 test('primary adapter rejects a non-Hercules synthetic source without writing an output', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hercules-primary-reject-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));

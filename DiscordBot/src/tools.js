@@ -971,12 +971,23 @@ async function validateHerculesSource(source, outputPath, options = {}) {
       return { syntax: 'lua54', validator: 'luac5.4' };
     } catch (error) {
       if (error.code === 'ETIMEDOUT') throw error;
-      if (['ENOENT', 'EACCES'].includes(error.code)) {
-        throw Object.assign(new Error('Lua 5.4 syntax checker is unavailable.'), { code: 'HERCULES_UNAVAILABLE', cause: error });
-      }
+      // An output may use valid Luau extensions, or the Lua 5.4 checker may
+      // be absent on a developer host. Try the Luau parser before refusing it.
     }
   }
-  throw Object.assign(new Error('Hercules output did not pass standard Lua syntax validation.'), { code: 'HERCULES_INVALID_OUTPUT' });
+
+  try {
+    const validation = await validateLuau(source, { ...options, tmpDir: path.dirname(outputPath) });
+    return { syntax: 'luau', validator: validation.validator };
+  } catch (error) {
+    if (error.code === 'ETIMEDOUT') throw error;
+    if (['ENOENT', 'EACCES'].includes(error.code) && compiler) {
+      throw Object.assign(new Error('Lua and Luau syntax checkers are unavailable.'), { code: 'HERCULES_UNAVAILABLE', cause: error });
+    }
+    throw Object.assign(new Error('Hercules output did not pass Lua, Luau, or Lua 5.4 syntax validation.'), {
+      code: 'HERCULES_INVALID_OUTPUT', cause: error,
+    });
+  }
 }
 
 // Static first-layer unwrap: evaluate `loadstring(<expr>)` with our own bounded

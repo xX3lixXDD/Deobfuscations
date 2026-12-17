@@ -139,7 +139,7 @@ function publicError(error) {
     HERCULES_MALFORMED_BYTECODE: 'The Hercules bytecode payload is malformed or inconsistent. No output file was attached.',
     HERCULES_TRUNCATED_PAYLOAD: 'The Hercules payload appears incomplete or truncated. No output file was attached.',
     HERCULES_INCOMPLETE: 'The bundled Hercules decoder could not produce a complete source file. No output file was attached.',
-    HERCULES_INVALID_OUTPUT: 'The bundled Hercules decoder output did not pass Lua syntax validation. No output file was attached.',
+    HERCULES_INVALID_OUTPUT: 'The bundled Hercules decoder output did not pass Lua or Luau syntax validation. No output file was attached.',
     HERCULES_INTERNAL_ERROR: 'The bundled Hercules decoder encountered an internal analysis error. No output file was attached.',
     HERCULES_FAILED: 'The bundled Hercules decoder could not process this input. No output file was attached.',
     CHAOTIC_GOOD_ONLY: 'The selected engine accepts ChaoticGood LuaObfuscator files only; this input did not match that family.',
