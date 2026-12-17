@@ -41,6 +41,24 @@ test('primary uploaded package statically decodes its synthetic VM fixture throu
   assert.equal(fs.existsSync(output + '.partial.txt'), false);
 });
 
+test('public Hercules 1.6.2 Medium sample yields a syntax-valid source through the production pipeline', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hercules-0348-regression-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const input = path.join(__dirname, 'fixtures', 'hercules-0348a2b633398b80.lua');
+  const output = path.join(dir, 'decoded.lua');
+  const result = await runTool('hercules', input, output, {
+    paths: { herculesAdapter: adapter }, tmpDir: dir,
+    timeoutMs: 30000, maxInputBytes: 1024 * 1024, maxOutputBytes: 1024 * 1024,
+  });
+  const delivered = result.outputPath || output;
+  const text = fs.readFileSync(delivered, 'utf8');
+  assert.equal(result.syntax, 'lua51');
+  assert.equal(result.validator, 'luaparse-lua5.1');
+  assert.match(text, /Static reconstruction; behavior and source equivalence are unverified/);
+  assert.doesNotMatch(text, /\)\s*=/, 'a function-call expression must never be emitted as an assignment target');
+  assert.ok(result.renameStage?.status === 'applied' || result.renameStage?.status === 'unchanged');
+});
+
 test('Hercules accepts valid Luau output when the primary decoder emits Luau syntax', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hercules-luau-output-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
