@@ -27,3 +27,20 @@ parser try the original text. Inputs that do not meet the 25ms banner gate are
 rejected. Lua output that fails syntax/scope validation is still retained as
 raw engine output with `syntax.valid: false`, so its real result can be
 inspected without disguising it as successful source recovery.
+
+## Optional semantic Renamer (separate copy only)
+
+```sh
+node 25ms/Prometheus25/renamer.js input.lua renamed-copy.lua report.json
+```
+
+This is not called by the Prometheus adapter. It uses the repository's
+scope-aware semantic-renaming stage, with conservative register/parameter
+patterns and evidence-based hints. It targets bound identifier references;
+not globals, property/table keys, strings, comments, expressions, or control
+flow. Names are best-effort labels inferred from observable usage, never claims
+about the original source names. The renamer creates a *new* output file using
+exclusive-create semantics and refuses input/output path collisions or existing
+outputs. It does not rewrite the raw Prometheus result unless someone explicitly
+runs it with that file as input and a different destination. The historical
+`*.prometheus25.raw.lua` artifacts are intentionally not passed through it.
