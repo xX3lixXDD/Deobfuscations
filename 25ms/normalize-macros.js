@@ -30,7 +30,7 @@ function parseLua(source, options) {
 
 function normalize(source) {
   if (Buffer.byteLength(source, 'utf8') > 2 * 1024 * 1024) throw new Error('Input exceeds 2 MiB');
-  if (!/^\s*--\[\[\s*discord\.gg\/25ms\s*--\]\]/.test(source)) throw new Error('Missing expected 25ms CLI banner');
+  if (!/^\s*--\[\[[^\]]{0,256}discord\.gg\/25ms[^\]]{0,256}(?:--)?\]\]/i.test(source)) throw new Error('Missing expected 25ms CLI banner');
   const tree = parseLua(source, { ranges: true });
   const calls = [];
   // The emitter's own CLI writes a helper definition ahead of the program, so a

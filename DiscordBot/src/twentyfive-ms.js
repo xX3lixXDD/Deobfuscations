@@ -16,6 +16,10 @@ const RECOVERED_HEADER = '-- 25ms recovered source: operator macros normalized, 
   '-- Static analysis only — the payload was never executed, and behavior is not proven equivalent.\n' +
   '-- Verify before use; do not execute untrusted output.\n';
 
+const STRING_TABLE_HEADER = '-- 25ms recovered source: static string-table decode (table lookups\n'
+  + '-- inlined, split strings joined, cipher strings decrypted) by the bundled\n'
+  + '-- Python decoder. Static analysis only — the payload was never executed,\n'
+  + '-- and behavior is not proven equivalent. Verify before use.\n';
 const NORMALIZED_HEADER = '-- 25ms normalized source: operator macros rewritten by the static\n'
   + '-- rewriter; the vendored engine declined this variant, so this is its\n'
   + '-- rewriter output rather than an engine decompilation.\n'
@@ -52,7 +56,7 @@ async function reconstruct25ms(input, destination, options = {}) {
     const source = await fs.readFile(input, 'utf8');
     // The tool itself checks the banner, but rejecting early keeps the refusal
     // cost at zero for inputs of other families.
-    if (!/^\s*--\[\[\s*discord\.gg\/25ms\s*--\]\]/.test(source)) return refuse('banner-missing');
+    if (!/^\s*--\[\[[^\]]{0,256}discord\.gg\/25ms[^\]]{0,256}(?:--)?\]\]/i.test(source)) return refuse('banner-missing');
     // Runtime opt-in: only with SAFE_MODE off and ZIGZAG_25MS_RUNTIME=1 does the
     // vendored tracer execute the upload (under a Luau CLI with no io or network
     // libraries) to recover the program. A dump that did not pass its compile
@@ -174,10 +178,10 @@ async function runEngineAdapter(inputPath, destinationDir, noDetect, options = {
 // Gate engine output: drop the Strong AntiTamper prelude, prepend the honest
 // caveat header, and require an independent parse before anything replaces
 // the file on disk. Returns null when the output does not survive the gate.
-function gateRecovered(engineText) {
+function gateRecovered(engineText, header = RECOVERED_HEADER) {
   const stripped = stripAntitamperPrelude(engineText);
   if (!stripped.trim() || stripped.includes('\0')) return null;
-  const final = RECOVERED_HEADER + stripped;
+  const final = header + stripped;
   const luaparse = require('luaparse');
   for (const luaVersion of ['5.1', '5.3']) {
     try { luaparse.parse(final, { luaVersion }); break; } catch (error) {
@@ -185,6 +189,47 @@ function gateRecovered(engineText) {
     }
   }
   return { final, stripped, antitamperStripped: stripped.length !== engineText.length };
+}
+
+// The bundled Python string-table decoder (25ms/deob-src): inlines table
+// lookups, joins split strings and decrypts cipher strings — statically.
+// Returns the .deob.lua text or null (missing python3, other variant, or a
+// structure this decoder does not know); the caller falls back to the engine.
+async function runPythonDeob(inputPath, destinationDir, options = {}) {
+  const script = path.resolve(__dirname, '../../25ms/deob-src/deob.py');
+  let workDir;
+  try {
+    workDir = await fs.mkdtemp(path.join(destinationDir, '25mspy-'));
+    // Run on a neutral copy: the decoder echoes the input path on stdout,
+    // and the sandbox output scan refuses any text carrying repo paths.
+    const localInput = path.join(workDir, 'input.lua');
+    await fs.copyFile(path.resolve(inputPath), localInput);
+    await runProcess('python3', ['-I', script, 'input.lua', '-o', '.'], {
+      cwd: workDir,
+      timeoutMs: Math.min(Number(options.timeoutMs) || 20000, 30000),
+      maxOutputBytes: 65536,
+      env: {
+        PATH: process.env.PATH || '/usr/bin:/bin',
+        HOME: workDir,
+        TMPDIR: workDir,
+        LANG: 'C.UTF-8',
+      },
+    });
+    const text = await fs.readFile(path.join(workDir, 'input.deob.lua'), 'latin1');
+    if (!text.trim() || text.includes('\0') || Buffer.byteLength(text, 'latin1') > MAX_INPUT * 4) return null;
+    return text;
+  } catch {
+    return null;
+  } finally {
+    if (workDir) await fs.rm(workDir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+// The bundled decoder can expose string literals from the Strong AntiTamper
+// prelude without removing the prelude itself. Keep that variant on the engine
+// path, whose dedicated gate strips it and verifies the output behavior.
+function hasStrongAntiTamper(source) {
+  return source.includes('I meow a lot!');
 }
 
 function codedRefusal(refusal) {
@@ -221,9 +266,22 @@ async function recoverSourceFile(input, destination, options = {}) {
   const destinationDir = path.dirname(destination);
   if (!base) {
     if (refusal === 'banner-missing' || refusal === 'no-macros') {
-      // One direct attempt with detection ON: the engine's detector is the
-      // family check. Skipping it would let any parseable banner'd file
-      // through, so a decline here is final — the refusal below stands.
+      // The Python string-table decoder first: it decrypts strings the VM
+      // engine cannot, and its structure check is its own family filter.
+      const decoded = await runPythonDeob(input, destinationDir, options);
+      const pyGated = decoded && !hasStrongAntiTamper(decoded) && gateRecovered(decoded, STRING_TABLE_HEADER);
+      if (pyGated) {
+        await fs.writeFile(destination, pyGated.final, { encoding: 'latin1', mode: 0o600 });
+        return {
+          outputPath: destination,
+          size: Buffer.byteLength(pyGated.final, 'latin1'),
+          method: 'string-table-recovery',
+          decoder: 'python25ms',
+        };
+      }
+      // One direct engine attempt with detection ON: the engine's detector
+      // is the family check. Skipping it would let any parseable banner'd
+      // file through, so a decline here is final — the refusal below stands.
       const text = await runEngineAdapter(input, destinationDir, false, options);
       const gated = text && gateRecovered(text);
       if (gated) {
@@ -240,6 +298,19 @@ async function recoverSourceFile(input, destination, options = {}) {
     throw codedRefusal(refusal);
   }
   if (base.method !== 'macro-reconstruction') return base;
+  // Normalized input: give the Python decoder the macro-free program too —
+  // it decrypts what the engine would leave as cipher calls.
+  const decoded = await runPythonDeob(destination, destinationDir, options);
+  const pyGated = decoded && !hasStrongAntiTamper(decoded) && gateRecovered(decoded, STRING_TABLE_HEADER);
+  if (pyGated) {
+    await fs.writeFile(destination, pyGated.final, { encoding: 'latin1', mode: 0o600 });
+    return {
+      ...base,
+      method: 'string-table-recovery',
+      size: Buffer.byteLength(pyGated.final, 'latin1'),
+      decoder: 'python25ms',
+    };
+  }
   const text = await runEngineAdapter(destination, destinationDir, false, options);
   const gated = text && gateRecovered(text);
   if (!gated) {

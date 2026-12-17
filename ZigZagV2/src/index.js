@@ -357,10 +357,8 @@ function createBot(options = {}) {
     };
     try {
       if (command.name === 'get') {
-        status = await message.reply(buildProcessingCard('Fetching URL', 'Working on your sample.', {
-          stage: 'Fetching sample',
-          meta: elapsedText(analysisStartedAt),
-        }));
+        // No intermediate "Fetching" card: reply once with the fetched
+        // result. Errors fall through to sendError, which replies fresh.
         const startedAt = performance.now();
         const fetched = await queue.enqueue(() => fetchReader(message, command.args, botConfig.maxInputBytes));
         const durationMs = Math.max(0, Math.round(performance.now() - startedAt));
@@ -373,7 +371,7 @@ function createBot(options = {}) {
         } catch {
           detectionReport = { status: 'unavailable', candidates: [] };
         }
-        await editStatus(status, buildFetchedCard({
+        status = await message.reply(buildFetchedCard({
           name: fetched.name,
           size: fetched.buffer.length,
           durationMs,

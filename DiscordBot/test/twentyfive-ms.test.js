@@ -6,6 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { reconstruct25ms, recoverSourceFile } = require('../src/twentyfive-ms');
+const { normalize } = require('../../25ms/normalize-macros');
 
 const banner = '--[[\n\ndiscord.gg/25ms\n\n--]]\n';
 const helper = 'local _25msEQ=function(a,b)\n    print(a,b)\n    return a==b\nend\n';
@@ -27,6 +28,13 @@ test('reconstructs a banner-prefixed 25ms program', async () => {
     assert.doesNotMatch(text, /_25msEQ\(/);
     assert.match(text, /\(\(t\[1\]\)==\(2\)\)/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('normalizer accepts 25ms banner metadata before the Discord invite', () => {
+  const source = '--[[ obfuscated @ discord.gg/25ms ]]\n' + helper + 'return _25msEQ(1,2)\n';
+  const result = normalize(source);
+  assert.ok(result.count > 0);
+  assert.doesNotMatch(result.output, /_25msEQ\(/);
 });
 
 test('refuses input without the 25ms banner', async () => {

@@ -341,12 +341,26 @@ function analyze(source) {
   // mean inconclusive, never that some other engine is implied.
   try {
     const { identify, parse } = require(path.join(process.env.WEAREDEVS_DIR || path.join(root, 'WeAreDevs-Deobfuscator'), 'src'));
-    const chunk = parse(source, { name: 'input.lua' });
-    const report = identify(source, chunk);
-    if (report.prometheus && report.weight >= Math.max(4, report.required)) {
-      const family = findings.has('Prometheus / WeAreDevs') ? 'Prometheus / WeAreDevs' : 'Prometheus';
-      add(family, 'prometheusShape', 'medium');
-      if (family !== 'Prometheus') findings.delete('Prometheus');
+    // The emitter's banner names the family outright: a file carrying
+    // discord.gg/25ms is 25ms, not a generic Prometheus/WeAreDevs sample.
+    // The banner alone is forgeable, so this stays medium confidence.
+    if (/discord\.gg\/25ms/.test(source)) {
+      add('25ms', 'banner25ms', 'medium');
+    } else {
+      // The exact IronBrew alias preamble (six fixed statements ending in
+      // math.ldexp) is a specific family claim and outranks the generic
+      // Prometheus shape, which single-letter names alone can satisfy.
+      const ironbrewClaimed = ['IronBrew', 'IronBrew 1', 'IronBrew 2', 'IronBrew 3', 'IronBrew-like']
+        .some(name => findings.has(name));
+      if (!ironbrewClaimed) {
+        const chunk = parse(source, { name: 'input.lua' });
+        const report = identify(source, chunk);
+        if (report.prometheus && report.weight >= Math.max(4, report.required)) {
+          const family = findings.has('Prometheus / WeAreDevs') ? 'Prometheus / WeAreDevs' : 'Prometheus';
+          add(family, 'prometheusShape', 'medium');
+          if (family !== 'Prometheus') findings.delete('Prometheus');
+        }
+      }
     }
   } catch { /* unsupported syntax or parser; don't guess */ }
   try {

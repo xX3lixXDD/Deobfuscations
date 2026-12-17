@@ -140,6 +140,7 @@ const translations = {
     detect_banner: "Leading family banner (can be forged)",
     detect_moonsecV2: "MoonSec V2 wrapper signature",
     detect_moonsecV3: "MoonSec V3 marker in wrapper (unverified claim)",
+    detect_banner25ms: "The discord.gg/25ms emitter banner (family named by the file itself)",
     detect_prometheusShape: "Prometheus parser and structural signatures",
     detect_luaobfuscatorShape: "LuaObfuscator static bootstrap/VM shape",
     detect_ironbrewShape: "IronBrew-like initial alias sequence; shared by forks",

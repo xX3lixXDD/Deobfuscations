@@ -24,15 +24,10 @@ const NORMALIZED_HEADER = '-- 25ms normalized source:';
 // Known refusals: the engine cannot deliver these three, and each must fail
 // with TWENTYFIVE_MS_BANNER (family gate after both direct attempts declined)
 // rather than a generic error or a broken file.
-const KNOWN_REFUSALS = {
-  // Engine decompiles them but the output does not parse (goto/label and
-  // method-call artifacts), so the parse gate refuses — correctly.
-  '0003d9e06049f5ed.lua': 'TWENTYFIVE_MS_BANNER',
-  '0039837c35cd5b41.lua': 'TWENTYFIVE_MS_BANNER',
-  // Prettified Prometheus output: the detector's whitespace/semicolon style
-  // signatures reject it before the engine runs.
-  '00f10f7b28a78031.lua': 'TWENTYFIVE_MS_BANNER',
-};
+// Known refusals: samples nothing in the chain can honestly recover.
+// The Python string-table decoder now recovers 0003d9, 003983 and
+// 00f10f7b with decrypted strings, so they left this map.
+const KNOWN_REFUSALS = {};
 
 const KNOWN_CODES = new Set([
   'TWENTYFIVE_MS_BANNER',
@@ -56,14 +51,16 @@ function assertDelivered(result, outputPath, label) {
   const bytes = fs.statSync(outputPath).size;
   assert.ok(bytes > 0, `${label}: output file must not be empty`);
   const text = fs.readFileSync(outputPath, 'latin1');
-  const expectedHeader = result.method === 'static-source-recovery' ? RECOVERED_HEADER : NORMALIZED_HEADER;
+  const expectedHeader = result.method === 'macro-reconstruction' ? NORMALIZED_HEADER : RECOVERED_HEADER;
   assert.ok(
     text.startsWith(expectedHeader),
     `${label}: output must open with its honest header (${expectedHeader})`
   );
   assert.ok(!text.includes('\0'), `${label}: output must be text, not binary`);
   assert.ok(
-    result.method === 'static-source-recovery' || result.method === 'macro-reconstruction',
+    result.method === 'static-source-recovery'
+      || result.method === 'macro-reconstruction'
+      || result.method === 'string-table-recovery',
     `${label}: unexpected method ${result.method}`
   );
 }

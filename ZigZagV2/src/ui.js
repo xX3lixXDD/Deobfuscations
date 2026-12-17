@@ -169,15 +169,15 @@ function selectionDescription(report) {
     return `Status: This Obfuscator Is Supported\nClick Button To Deobf (${cleanText(engineButtonLabel(engine), 60)})`;
   }
   if (result.kind === 'identified') {
-    return `Status: This Obfuscator Isn't Supported Yet\nDetected **${cleanText(result.family, 100)}** version **${cleanText(result.version, 40)}** at **${result.confidence}**. All engine buttons are disabled.`;
+    return `Status: This Obfuscator Isn't Supported Yet\nDetected **${cleanText(result.family, 100)}** version **${cleanText(result.version, 40)}** at **${result.confidence}**.`;
   }
   if (result.kind === 'plain') {
-    return 'Status: Plain Lua / Open Source Code\nNo deobfuscator is needed; all engine buttons are disabled.';
+    return 'Status: Plain Lua / Open Source Code\nNo deobfuscator is needed.';
   }
   if (result.reason === 'conflict') {
-    return 'Status: Conflicting detection signals\nAll engine buttons are disabled until a supported family is identified.';
+    return 'Status: Conflicting detection signals';
   }
-  return 'Status: Unknown / unsupported\nA reliable obfuscator match is not available; all engine buttons are disabled.';
+  return 'Status: Unknown / unsupported\nA reliable obfuscator match is not available.';
 }
 
 function buildPickerRows(token, enabledEngineIds = []) {

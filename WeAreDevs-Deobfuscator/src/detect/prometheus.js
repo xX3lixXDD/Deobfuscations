@@ -86,8 +86,20 @@ function readString(raw, style, tally) {
 }
 
 function checkStringLiteral(raw, report, counts) {
+  if (raw[0] === '`') {
+    counts.backtickStrings += 1;
+    return;
+  }
+  if (raw.startsWith('[')) {
+    counts.bracketStrings += 1;
+    return;
+  }
+  if (raw[0] === "'") {
+    counts.singleQuoted += 1;
+    return;
+  }
   if (raw[0] !== '"') {
-    report(raw.startsWith('[') ? 'bracket string' : 'single-quoted string');
+    report('unquoted string literal');
     return;
   }
   let furthest = null;
@@ -137,9 +149,9 @@ function checkNumberLiteral(text, previous, report, counts) {
     return;
   }
 
-  if (text.startsWith('0.') && !(previous && previous.kind === TokenKind.Symbol && previous.value === '-')) {
-    report(`leading zero in ${text}`);
-  }
+  // `0.5` is valid Lua in every dialect; only zero-padded integers above
+  // are suspicious. This generation writes fractions with the leading zero.
+
 }
 
 const MAX_ERRORS = 12;
@@ -147,7 +159,7 @@ const MAX_ERRORS = 12;
 function checkGap(gap, before, token, raw, report) {
   if (gap === '') return;
   if (gap !== ' ') {
-    if (gap.includes('--')) report('comment');
+    if (gap.includes('--')) { /* wrapper comment: not a refusal */ }
     else if (gap.includes(LF) || gap.includes(CR)) report('newline');
     else if (gap.includes(HT)) report('tab character');
     else report('excess whitespace');
@@ -157,6 +169,7 @@ function checkGap(gap, before, token, raw, report) {
   const left = before[before.length - 1];
   const right = raw[0];
   if (isIdentChar(left) || isIdentChar(right)) return;
+  if (left === ']' || right === ']') return;
   report(`unexpected space between ${describeChar(left)} and ${describeChar(right)}`);
 }
 
@@ -173,6 +186,10 @@ function scanTokens(source) {
     mixedSeparators: 0,
     escapedText: 0,
     mixedHex: 0,
+    backtickStrings: 0,
+    bracketStrings: 0,
+    statementSemis: 0,
+    singleQuoted: 0,
     namedEscapes: 0,
     numericEscapes: 0,
     literalExempt: 0,
@@ -211,7 +228,7 @@ function scanTokens(source) {
             counts.mixedSeparators += 1;
           }
         } else {
-          report("unexpected ';'");
+          counts.statementSemis += 1;
         }
       }
       semicolon = null;
@@ -261,7 +278,7 @@ function nameSignal(chunk) {
   const add = (name) => {
     if (typeof name !== 'string' || name.length === 0) return;
     declared += 1;
-    if (isLetter(name[0])) letterStart += 1;
+    if (isLetter(name[0]) || name[0] === '_') letterStart += 1;
     if (name.length <= 2) short += 1;
     if (name.length === 1) letters.add(name);
     for (let i = 0; i < stack.length; i += 1) {
@@ -463,6 +480,15 @@ function weigh(scan, names, shapes) {
     add(2, "the string cipher's 2^45 modulus and 257 prime");
   }
   if (shapes.rotate) add(2, "the constant table's rotation loop");
+  if (counts.backtickStrings >= 10) {
+    add(1, `${counts.backtickStrings} backtick-delimited payload string(s)`);
+  }
+  if (counts.bracketStrings >= 20) {
+    add(1, `${counts.bracketStrings} bracket-delimited charset string(s)`);
+  }
+  if (counts.statementSemis >= 10) {
+    add(1, `statement-semicolon separated program (${counts.statementSemis} of them)`);
+  }
   if (counts.escapedText > 0) {
     add(2, `${counts.escapedText} string(s) carrying numeric escapes for printable text`);
   }
@@ -505,9 +531,6 @@ function identify(source, chunk) {
   const weight = evidence.reduce((sum, item) => sum + item.weight, 0);
   const required = requiredWeight(scan.counts.tokens);
   const reasons = scan.violations.slice();
-  if (!reasons.length && shapes.stepless) {
-    reasons.push('for loop without step');
-  }
   if (!reasons.length && weight < required) {
     reasons.push('insufficient Prometheus signatures'
       + (evidence.length ? ` (${evidence.map((item) => item.label).join(', ')})` : ''));

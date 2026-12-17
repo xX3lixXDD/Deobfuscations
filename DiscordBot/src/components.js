@@ -437,7 +437,7 @@ function helpSections(lang, t) {
       line('help_cmd_obs'), line('help_cmd_obsc'), line('help_cmd_flc'),
     ] },
     { title: t('help_category_modern', lang) || 'Modern', icon: 'shield', lines: [
-      line('help_cmd_wrd'), line('help_cmd_25ms'), line('help_cmd_wyn'), line('help_cmd_77'), line('help_cmd_clyd'),
+      line('help_cmd_wrd'), line('help_cmd_25ms'), line('help_cmd_wyn'), line('help_cmd_77'), line('help_cmd_clyd'), line('help_cmd_loader'),
       line('help_cmd_ms2'), line('help_cmd_ms3'), line('help_cmd_msc'), line('help_cmd_rbx'), line('help_cmd_dump'), line('help_cmd_snv'),
       line('help_cmd_hook'),
     ] },
