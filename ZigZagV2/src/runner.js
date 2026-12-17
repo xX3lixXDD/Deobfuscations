@@ -303,8 +303,15 @@ async function runEngine(engineId, input, options = {}) {
           : null,
         selectedTool.id === 'rename'
           ? (toolResult.renameReport.changed
-            ? 'The scope-aware Renamer wrote a distinct copy using inferred role names. Original identifiers are not recovered, and the input was not overwritten.'
-            : 'The scope-aware Renamer left the source unchanged; it found no safe rename or could not parse this syntax. The input was not overwritten.')
+            ? (() => {
+              const report = toolResult.renameReport;
+              const hooks = report.staticCallHooks || [];
+              const examples = hooks.slice(0, 5).map(entry => `${entry.from} → ${entry.to} (${entry.localCallSites})`).join(', ');
+              return `The scope-aware Renamer wrote a distinct copy. Static call map: ${hooks.length} bound local-call symbol(s); ${report.temporaryPlaceholders?.length || 0} ambiguous name(s) use temporary labels.`
+                + (examples ? ` Examples: ${examples}.` : '')
+                + ' No code was executed; names are inferred labels, not recovered originals.';
+            })()
+            : 'The scope-aware Renamer left the source unchanged; it found no safe rename or could not parse this syntax. No code was executed.')
           : null,
         toolResult?.renameStage?.status === 'applied'
           ? `A local static Renamer pass changed ${toolResult.renameStage.renamedNames} obfuscated binding name(s) across ${toolResult.renameStage.renamedOccurrences} declaration/reference occurrence(s). These are inferred reading names, not recovered original identifiers.`

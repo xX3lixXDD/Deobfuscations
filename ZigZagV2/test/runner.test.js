@@ -10,7 +10,15 @@ const { ENGINES } = require('../src/catalog');
 const config = require('../src/config');
 
 test('Rename uses the new scope-aware Prometheus25 Renamer on a separate copy', { timeout: 30000 }, async () => {
-  const source = 'local L0_1 = game:GetService("Players")\nreturn L0_1\n';
+  const source = `local L0_1 = game:GetService("Players")
+local t1 = nil
+if math.random() then t1 = {} else t1 = game end
+local function L2_1(A0_2)
+  if A0_2 then return L0_1 end
+  return L2_1(false)
+end
+return L2_1(true), t1
+`;
   const result = await runEngine('rename', {
     name: 'small-sample.lua',
     buffer: Buffer.from(source),
@@ -18,9 +26,14 @@ test('Rename uses the new scope-aware Prometheus25 Renamer on a separate copy', 
   assert.equal(result.engine.id, 'rename');
   assert.equal(result.outputName, 'small-sample.zigzag-rename.lua');
   assert.match(result.buffer.toString('utf8'), /local Players = game:GetService\("Players"\)/);
-  assert.doesNotMatch(result.buffer.toString('utf8'), /return L0_1/);
-  assert.match(result.extraNote, /inferred role names/);
+  assert.match(result.buffer.toString('utf8'), /local Temporary1 = nil/);
+  assert.match(result.buffer.toString('utf8'), /return FunctionValue\(false\)/);
+  assert.doesNotMatch(result.buffer.toString('utf8'), /\b(?:L0_1|t1|L2_1|A0_2)\b/);
+  assert.match(result.extraNote, /Static call map: 1 bound local-call symbol/);
+  assert.match(result.extraNote, /L2_1 → FunctionValue \(2\)/);
   assert.equal(result.metadata.renameReport.changed, true);
+  assert.equal(result.metadata.renameReport.staticCallHooks[0].localCallSites, 2);
+  assert.equal(result.metadata.renameReport.temporaryPlaceholders[0].to, 'Temporary1');
 });
 
 test('IronBrew 2 selection routes to the existing reader and reports its real cleanup path', { timeout: 90000 }, async () => {

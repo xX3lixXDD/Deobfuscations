@@ -88,6 +88,19 @@ test('CLI library writes a distinct copy and report without touching the input',
     assert.equal(report.mode, 'separate-copy; source and Prometheus raw outputs are never overwritten');
     assert.equal(report.inputSha256, crypto.createHash('sha256').update(original).digest('hex'));
     assert.equal(result.report.outputSha256, crypto.createHash('sha256').update(Buffer.from(renamed)).digest('hex'));
+    assert.equal(report.execution, 'none; input was parsed statically only');
+    const localCallHook = report.staticCallHooks.find(entry => entry.from === 'L2_1');
+    assert.equal(localCallHook.to, 'FunctionValue');
+    assert.equal(localCallHook.localCallSites, 1);
+
+    const ambiguousInput = path.join(dir, 'ambiguous.lua');
+    const ambiguousOutput = path.join(dir, 'ambiguous-renamed.lua');
+    const ambiguousReport = path.join(dir, 'ambiguous-report.json');
+    await fs.writeFile(ambiguousInput, `local t1 = nil\nif math.random() then t1 = {} else t1 = game end\nlocal function v2(p1) if p1 then return t1 end return v2(true) end\nreturn v2(false)\n`);
+    await renameFile(ambiguousInput, ambiguousOutput, ambiguousReport);
+    const fallbackReport = JSON.parse(await fs.readFile(ambiguousReport, 'utf8'));
+    assert.ok(fallbackReport.temporaryPlaceholders.some(entry => entry.from === 't1' && entry.to === 'Temporary1'));
+    assert.ok(fallbackReport.staticCallHooks.some(entry => entry.from === 'v2' && entry.to === 'FunctionValue'));
     await assert.rejects(renameFile(input, output), { code: 'EEXIST' });
   } finally {
     await fs.rm(dir, { recursive: true, force: true });

@@ -10,6 +10,7 @@ const botSrc = process.env.ZIGZAG_DISCORD_BOT_SRC || path.resolve(__dirname, '..
 const { renameRegistersSemantically } = require(path.join(botSrc, 'semantic-renamer.js'));
 
 const MAX_INPUT_BYTES = 2 * 1024 * 1024;
+const MAX_RENAME_MAP_ENTRIES = 5000;
 
 async function renameFile(inputPath, outputPath, reportPath) {
   inputPath = path.resolve(inputPath);
@@ -28,8 +29,18 @@ async function renameFile(inputPath, outputPath, reportPath) {
   // `f77` enables the existing semantic renamer's register/parameter naming
   // rules and flow-sensitive hints. It edits identifier tokens bound to the
   // same lexical symbol only; it does not change keys, strings, comments,
-  // globals, expressions, or control flow.
-  const renamed = renameRegistersSemantically(source, { f77: true, prometheus25: true });
+  // globals, expressions, or control flow. The map is a static call-site
+  // manifest, not a runtime hook or execution trace.
+  let renameMap = [];
+  let renameMapCount = 0;
+  const renamed = renameRegistersSemantically(source, {
+    f77: true,
+    prometheus25: true,
+    onRename(entries) {
+      renameMapCount = entries.length;
+      renameMap = entries.slice(0, MAX_RENAME_MAP_ENTRIES);
+    },
+  });
   const outputBuffer = Buffer.from(renamed, 'utf8');
   const report = {
     tool: 'Prometheus25 optional semantic renamer',
@@ -39,7 +50,13 @@ async function renameFile(inputPath, outputPath, reportPath) {
     changed: renamed !== source,
     mode: 'separate-copy; source and Prometheus raw outputs are never overwritten',
     strategy: 'scope-aware lexical binding analysis with conservative semantic hints',
-    limitation: 'suggested names describe observed roles; they are not claims about original identifiers or recovered behavior',
+    execution: 'none; input was parsed statically only',
+    staticHookMap: renameMap,
+    staticCallHooks: renameMap.filter(entry => entry.localCallSites > 0),
+    temporaryPlaceholders: renameMap.filter(entry => entry.nameSource === 'temporary-placeholder'),
+    renameMapCount,
+    renameMapTruncated: renameMapCount > renameMap.length,
+    limitation: 'call hooks are resolved local call-site counts only, not runtime traces; suggested names describe observed roles and are not recovered original identifiers or behavior',
   };
 
   await fs.mkdir(path.dirname(outputPath), { recursive: true });
