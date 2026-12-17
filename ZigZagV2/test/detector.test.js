@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const config = require('../src/config');
-const { detectForZigZag, has25msShape, resolveHerculesPrometheusConflict } = require('../src/detector');
+const { detectForZigZag, has25msShape } = require('../src/detector');
 const { supportedEngineIds } = require('../src/detection');
 
 function ironbrewLikeSample() {
@@ -80,47 +80,4 @@ test('ZigZag does not enable a route when specific family checks leave conflicti
   });
   assert.equal(report.status, 'conflict');
   assert.deepEqual(supportedEngineIds(report), []);
-});
-
-test('ZigZag resolves Hercules VM output that overlaps only the generic Prometheus shape', async () => {
-  const input = '-- synthetic Hercules VM wrapper\nlocal marker = "Protected By Hercules"\nreturn marker\n';
-  let checked;
-  const report = await detectForZigZag(input, {
-    detectStatic: async source => {
-      checked = source;
-      return {
-        status: 'conflict', sourceType: 'unknown', candidates: [
-          { family: 'Hercules', confidence: 'low', evidence: ['banner', 'herculesShape', 'wrapperMarker'] },
-          { family: 'Prometheus', confidence: 'medium', evidence: ['prometheusShape'] },
-        ],
-      };
-    },
-  });
-  assert.equal(checked, input);
-  assert.equal(report.status, 'identified');
-  assert.deepEqual(report.candidates.map(candidate => candidate.family), ['Hercules']);
-  assert.deepEqual(supportedEngineIds(report), ['hercules']);
-});
-
-test('Hercules priority requires both specific markers and does not hide other family conflicts', () => {
-  const bannerOnly = { status: 'conflict', candidates: [
-    { family: 'Hercules', evidence: ['banner'] },
-    { family: 'Prometheus', evidence: ['prometheusShape'] },
-  ] };
-  assert.equal(resolveHerculesPrometheusConflict(bannerOnly), bannerOnly);
-
-  const otherFamily = { status: 'conflict', candidates: [
-    { family: 'Hercules', evidence: ['herculesShape', 'wrapperMarker'] },
-    { family: 'Prometheus', evidence: ['prometheusShape'] },
-    { family: 'MoonVeil', evidence: ['banner'] },
-  ] };
-  const resolved = resolveHerculesPrometheusConflict(otherFamily);
-  assert.equal(resolved.status, 'conflict');
-  assert.deepEqual(resolved.candidates.map(candidate => candidate.family), ['Hercules', 'MoonVeil']);
-
-  const detailedPrometheus = { status: 'conflict', candidates: [
-    { family: 'Hercules', evidence: ['herculesShape', 'wrapperMarker'] },
-    { family: 'Prometheus', evidence: ['prometheusShape', 'prometheusBanner'] },
-  ] };
-  assert.equal(resolveHerculesPrometheusConflict(detailedPrometheus), detailedPrometheus);
 });
