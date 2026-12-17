@@ -439,12 +439,8 @@ function userError(error, lang) {
   if (code === 'DUMPER_SENSITIVE_OUTPUT') return 'Output withheld by the configured-secret safety check. No file was attached.';
   if (code === 'SNV_CLEAN_FAILED') return t('err_snv_clean_failed', resolvedLang);
   if (code === 'ETIMEDOUT') return t('err_timeout', resolvedLang);
-  // 25ms refusals carry a fixed reason from reconstruct25ms so the user sees
-  // which gate rejected the file instead of a generic engine failure. Both
-  // family refusals already include a direct engine attempt before they fire.
-  if (code === 'TWENTYFIVE_MS_BANNER') return 'This file is not recognized as 25ms/Prometheus: it has no discord.gg/25ms banner and the static engine does not recognize it either. Run .detect first to identify which engine matches it.';
-  if (code === 'TWENTYFIVE_MS_NO_MACROS') return 'The file carries the 25ms banner but has no operator macro calls, and the static engine could not recover this variant. No output file was attached.';
-  if (code === 'TWENTYFIVE_MS_UNSUPPORTED') return 'This file uses a 25ms macro variant the static rewriter does not support yet. No output was produced instead of a broken one.';
+  if (code === 'NOT_25MS') return 'The Prometheus25 adapter requires the 25ms discord.gg/25ms banner. No output file was created.';
+  if (code === 'ENGINE_EMPTY') return 'The Prometheus25 engine returned no raw output. No file was attached.';
   // The input could not be fetched. These used to fall through to the generic
   // "internal error … Ref: … code: ENOTFOUND", which reported the bot's own
   // network as a bug in the deobfuscator. A name that will not resolve and a
@@ -2511,20 +2507,9 @@ async function handleMessage(message) {
     if (toolKey === 'goofy') { result.note = t(goofyFinalPartial ? 'status_goofy_final_partial_note' : goofyCandidate ? 'status_goofy_candidate' : 'status_goofy_note', lang); result.reviewWarning = true; }
     if (toolKey === 'luast') result.note = t(luastStaticData ? 'status_luast_constants_note' : 'status_luast_note', lang);
     if (toolKey === '25ms') {
-      // Three outcomes travel with the file itself so none can be mistaken
-      // for another: recovered source, a traced dump, or a repaired VM.
-      if (toolResult?.method === 'static-source-recovery') {
-        result.note = '25ms source recovered by static analysis: the emitter\'s operator macros were normalized, then the vendored Prometheus engine folded and restructured the VM'
-          + (toolResult.antitamperStripped ? ', and the Strong preset\'s AntiTamper prelude was removed' : '')
-          + '. Nothing was executed, and behavior is not proven equivalent — verify before use. Do not execute untrusted output.';
-      } else if (toolResult?.method === 'runtime-devirtualization') {
-        result.note = '25ms traced dump: the upload was executed under the opt-in Luau runtime and its statements were recorded. '
-          + 'This is a trace, not proven-equivalent source; verify behavior before use. Do not execute untrusted output.';
-      } else {
-        result.note = '25ms operator macros were reconstructed statically; the program is still a VM. '
-          + 'This is syntax repair, not devirtualization or original source, and behavior is not verified. '
-          + 'Do not execute untrusted output.';
-      }
+      const report = toolResult?.prometheus25 || {};
+      const syntax = report.syntax?.valid === true ? 'Lua syntax passed validation' : 'Lua syntax did not pass validation';
+      result.note = `Raw output from the static Prometheus25 pipeline; ${Number(report.vmFunctionsLifted || 0)} VM function(s) lifted, ${Number(report.missingEntries || 0)} missing entry block(s), and ${syntax}. This is the exact engine output: no Renamer, label repair, or post-processing was applied. Source recovery and behavioral equivalence are not established. Do not execute untrusted output.`;
       result.reviewWarning = true;
     }
     if (toolKey === 'wynfuscate') {

@@ -5,8 +5,7 @@ const defaultConfig = require('./config');
 
 const MAX_CHAOTIC_GOOD_BYTES = 1024 * 1024;
 const MAX_25MS_BYTES = 2 * 1024 * 1024;
-const MACRO_25MS = /\b_25ms(?:LE|GR|LEEQ|GREQ|UNEQ|EQ|NOT|LEN|OR|AND|WHILE|REPEAT|IF)\s*\(/;
-const HEADER_25MS = /^\s*--\[\[\s*discord\.gg\/25ms\s*--\]\]/;
+const HEADER_25MS = /^\s*--\[\[[^\]]{0,256}discord\.gg\/25ms[^\]]{0,256}(?:--)?\]\]/i;
 
 function familyOf(candidate) {
   if (typeof candidate === 'string') return candidate.replace(/^\s*\d+(?:\.\d+)?\s*%\s*/, '').trim().toLowerCase();
@@ -32,7 +31,7 @@ function withCandidate(report, candidate, { replaceFamilies = [] } = {}) {
 
 function has25msShape(source) {
   if (typeof source !== 'string' || Buffer.byteLength(source, 'utf8') > MAX_25MS_BYTES) return false;
-  return HEADER_25MS.test(source) && MACRO_25MS.test(source);
+  return HEADER_25MS.test(source);
 }
 
 async function detectChaoticGood(source, runtimeConfig, options = {}) {
@@ -88,7 +87,7 @@ async function detectForZigZag(source, options = {}) {
     report = withCandidate(report, {
       family: '25ms',
       confidence: 'medium',
-      evidence: ['zigzag25msBannerAndMacro'],
+      evidence: ['25msBanner'],
     });
     candidates = report.candidates;
   }

@@ -9,19 +9,18 @@ const { runEngine } = require('../src/runner');
 const { ENGINES } = require('../src/catalog');
 const config = require('../src/config');
 
-test('Rename runs the repository local rename/format path and reports its real phases', { timeout: 30000 }, async () => {
-  const stages = [];
+test('Rename uses the new scope-aware Prometheus25 Renamer on a separate copy', { timeout: 30000 }, async () => {
+  const source = 'local L0_1 = game:GetService("Players")\nreturn L0_1\n';
   const result = await runEngine('rename', {
-    name: 'small-sample.luau',
-    buffer: Buffer.from('local sampleValue = 1\nprint(sampleValue)\n'),
-  }, { onProgress: stage => stages.push(stage) });
+    name: 'small-sample.lua',
+    buffer: Buffer.from(source),
+  });
   assert.equal(result.engine.id, 'rename');
   assert.equal(result.outputName, 'small-sample.zigzag-rename.lua');
-  assert.match(result.buffer.toString('utf8'), /print\(sampleValue\)/);
-  assert.deepEqual(stages, [
-    'engine-preflight', 'engine-start', 'rename-reading', 'rename-transforming', 'rename-formatting',
-    'verifying-source', 'preparing-download',
-  ]);
+  assert.match(result.buffer.toString('utf8'), /local Players = game:GetService\("Players"\)/);
+  assert.doesNotMatch(result.buffer.toString('utf8'), /return L0_1/);
+  assert.match(result.extraNote, /inferred role names/);
+  assert.equal(result.metadata.renameReport.changed, true);
 });
 
 test('IronBrew 2 selection routes to the existing reader and reports its real cleanup path', { timeout: 90000 }, async () => {
@@ -39,7 +38,7 @@ test('IronBrew 2 selection routes to the existing reader and reports its real cl
   ]);
 });
 
-test('all six ZigZag engine selections dispatch to their registered backend keys', { timeout: 30000 }, async () => {
+test('other ZigZag engine selections dispatch to their registered backend keys', { timeout: 30000 }, async () => {
   const previousSafeMode = process.env.SAFE_MODE;
   process.env.SAFE_MODE = '0';
   const seen = [];
@@ -50,7 +49,7 @@ test('all six ZigZag engine selections dispatch to their registered backend keys
     'function v7(a,b) return string.char(bit32.bxor(a,b)%256) end', "print('ok')",
   ].join('\n');
   try {
-    for (const engine of ENGINES) {
+    for (const engine of ENGINES.filter(engine => engine.id !== '25ms')) {
       const result = await runEngine(engine.id, {
         name: `${engine.id}.lua`,
         buffer: Buffer.from(engine.id === 'chaoticgood' ? chaoticGood : 'return true\n'),
@@ -65,26 +64,28 @@ test('all six ZigZag engine selections dispatch to their registered backend keys
       assert.equal(result.engine.id, engine.id);
       assert.ok(result.buffer.length > 0);
     }
-    assert.deepEqual(seen, ENGINES.map(engine => engine.toolKey));
+    assert.deepEqual(seen, ENGINES.filter(engine => engine.id !== '25ms').map(engine => engine.toolKey));
   } finally {
     if (previousSafeMode === undefined) delete process.env.SAFE_MODE;
     else process.env.SAFE_MODE = previousSafeMode;
   }
 });
 
-test('25ms selection uses the static macro reconstruction and reports its real phases', { timeout: 30000 }, async () => {
-  const banner = '--[[\n\ndiscord.gg/25ms\n\n--]]\n';
-  const helper = 'local _25msEQ=function(a,b)\n    print(a,b)\n    return a==b\nend\n';
-  const source = banner + helper + 'local t={1,2}\nif _25msEQ(t[1],2)then t[1]=0 end\nreturn t[1]\n';
+test('25ms selection uses the Prometheus25 adapter and keeps its raw result unrenamed', { timeout: 30000 }, async () => {
+  const banner = '--[[ obfuscated @ discord.gg/25ms ]]\n';
+  const source = banner + 'local L0_1 = 4\nreturn L0_1\n';
   const stages = [];
   const result = await runEngine('25ms', { name: 'sample.lua', buffer: Buffer.from(source) }, {
     onProgress: stage => stages.push(stage),
   });
   assert.equal(result.engine.id, '25ms');
-  assert.match(result.buffer.toString('utf8'), /still a VM/);
-  assert.doesNotMatch(result.buffer.toString('utf8'), /_25msEQ\(/);
+  assert.ok(result.buffer.length > 0);
+  assert.equal(result.metadata.staticOnly, true);
+  assert.equal(result.metadata.prometheus25.recoveryClaim, 'not-established');
+  assert.equal(result.metadata.prometheus25.outputSha256, require('node:crypto').createHash('sha256').update(result.buffer).digest('hex'));
+  assert.match(result.extraNote, /Raw Prometheus25 engine output/);
   assert.deepEqual(stages, [
-    'engine-preflight', 'engine-start', '25ms-inspecting', '25ms-normalizing', '25ms-validating',
+    'engine-preflight', 'engine-start', '25ms-inspecting', '25ms-prometheus', '25ms-validating',
     'verifying-source', 'preparing-download',
   ]);
 });

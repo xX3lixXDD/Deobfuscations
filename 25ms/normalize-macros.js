@@ -4,7 +4,20 @@
 // Experimental reconstruction of the operator calls emitted by the uploaded
 // archive's unparser. This does not devirtualize the program. No Lua is run.
 const fs = require('node:fs');
-const luaparse = require('../DiscordBot/node_modules/luaparse');
+const path = require('node:path');
+function loadLuaParse() {
+  const searchRoots = [
+    process.env.ZIGZAG_DISCORD_BOT_SRC,
+    process.env.ZIGZAG_DISCORD_BOT_NODE_MODULES,
+    path.resolve(__dirname, '../DiscordBot'),
+    path.resolve(__dirname, '..'),
+  ].filter(Boolean);
+  for (const root of searchRoots) {
+    try { return require(require.resolve('luaparse', { paths: [root] })); } catch { /* try next deployment layout */ }
+  }
+  throw new Error('luaparse dependency is unavailable');
+}
+const luaparse = loadLuaParse();
 
 const binary = { _25msLE: '<', _25msGR: '>', _25msLEEQ: '<=', _25msGREQ: '>=', _25msUNEQ: '~=', _25msEQ: '==' };
 // ELSEIF and INDEX are identity macros too: the emitter writes

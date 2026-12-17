@@ -23,7 +23,7 @@ const ENGINES = Object.freeze([
   }),
   Object.freeze({
     id: '25ms', label: '25ms', toolKey: '25ms',
-    extension: '.lua', note: 'Static macro reconstruction by default; with SAFE_MODE=0 and ZIGZAG_25MS_RUNTIME=1 it traces the running VM instead. Output is a dump, not proven source.',
+    extension: '.lua', note: 'Uses the Prometheus25 static adapter and returns raw engine output unchanged. No runtime trace or automatic Renamer; full recovery is not established.',
   }),
 ]);
 
@@ -44,7 +44,7 @@ const SELECTABLE_BY_ID = new Map([...ENGINE_BY_ID, ...DUMPER_BY_ID]);
 
 const RENAME = Object.freeze({
   id: 'rename', label: 'Rename', toolKey: 'rename', extension: '.lua',
-  note: 'Conservative local renaming, formatting, and syntax validation; recovery is not established.',
+  note: 'Uses the scope-aware Prometheus25 semantic Renamer to create a separate copy; inferred role labels are not recovered original names.',
 });
 
 module.exports = { ENGINES, ENGINE_BY_ID, DUMPERS, DUMPER_BY_ID, SELECTABLE_BY_ID, RENAME };

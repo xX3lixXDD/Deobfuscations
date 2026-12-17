@@ -65,24 +65,14 @@ const MOONVEIL_STEPS = Object.freeze([
   Object.freeze({ id: 'verifying-source', label: 'Verifying output' }),
   Object.freeze({ id: 'preparing-download', label: 'Preparing download' }),
 ]);
-// 25ms has two paths: the default static macro repair, and the opted-in
-// runtime tracer (SAFE_MODE=0 + ZIGZAG_25MS_RUNTIME=1). engineProgressSteps
-// picks the list from the reported stage so each path shows only its own
-// phases instead of one generic loading step.
-const TWENTYFIVE_MS_STATIC_STEPS = Object.freeze([
+// One canonical 25ms route remains: the static Prometheus25 adapter. It
+// preserves the raw engine output and reports validation independently.
+const TWENTYFIVE_MS_STEPS = Object.freeze([
   Object.freeze({ id: 'engine-start', label: 'Inspecting 25ms sample' }),
-  Object.freeze({ id: '25ms-inspecting', label: 'Reading operator macros' }),
-  Object.freeze({ id: '25ms-normalizing', label: 'Reconstructing operator macros' }),
-  Object.freeze({ id: '25ms-validating', label: 'Verifying the reconstruction' }),
-  Object.freeze({ id: 'verifying-source', label: 'Verifying output' }),
-  Object.freeze({ id: 'preparing-download', label: 'Preparing download' }),
-]);
-const TWENTYFIVE_MS_RUNTIME_STEPS = Object.freeze([
-  Object.freeze({ id: 'engine-start', label: 'Inspecting 25ms sample' }),
-  Object.freeze({ id: '25ms-inspecting', label: 'Reading operator macros' }),
-  Object.freeze({ id: '25ms-devirtualizing', label: 'Dumping the VM program' }),
-  Object.freeze({ id: '25ms-validating', label: 'Verifying the reconstruction' }),
-  Object.freeze({ id: 'verifying-source', label: 'Verifying output' }),
+  Object.freeze({ id: '25ms-inspecting', label: 'Checking the 25ms banner' }),
+  Object.freeze({ id: '25ms-prometheus', label: 'Running static Prometheus analysis' }),
+  Object.freeze({ id: '25ms-validating', label: 'Checking syntax and lift report' }),
+  Object.freeze({ id: 'verifying-source', label: 'Verifying output file' }),
   Object.freeze({ id: 'preparing-download', label: 'Preparing download' }),
 ]);
 
@@ -366,9 +356,7 @@ function engineProgressSteps(engine, stage) {
   if (DUMPER_BY_ID.has(engine?.id)) return DUMPER_STEPS;
   if (engine?.id === 'prometheus') return PROMETHEUS_STEPS;
   if (engine?.id === 'moonveil') return MOONVEIL_STEPS;
-  if (engine?.id === '25ms') {
-    return stage === '25ms-devirtualizing' ? TWENTYFIVE_MS_RUNTIME_STEPS : TWENTYFIVE_MS_STATIC_STEPS;
-  }
+  if (engine?.id === '25ms') return TWENTYFIVE_MS_STEPS;
   return Object.freeze([
     Object.freeze({ id: 'engine-start', label: `Running ${engineName(engine)} engine` }),
     Object.freeze({ id: 'verifying-source', label: 'Verifying reconstructed source' }),
@@ -557,8 +545,7 @@ module.exports = {
   MOONVEIL_STEPS,
   PROMETHEUS_STEPS,
   SUCCESS_EMOJI,
-  TWENTYFIVE_MS_RUNTIME_STEPS,
-  TWENTYFIVE_MS_STATIC_STEPS,
+  TWENTYFIVE_MS_STEPS,
   WYNFUSCATE_DUMPER_STEPS,
   buildAnalysisProgressCard,
   buildDetectionCard,

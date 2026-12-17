@@ -233,7 +233,19 @@ async function runEngine(engineId, input, options = {}) {
         // cannot stall the run for minutes before the dump gets its turn.
         toolOptions.externalTimeoutMs = 15000;
       }
-      toolResult = await runTool(engine.toolKey, inputPath, outputPath, toolOptions);
+      if (engine.id === 'rename') {
+        const { renameFile } = require(path.join(config.toolsRoot, '25ms', 'Prometheus25', 'renamer.js'));
+        const renamed = await renameFile(inputPath, outputPath);
+        const stat = await fs.stat(outputPath);
+        toolResult = {
+          outputPath,
+          size: stat.size,
+          staticOnly: true,
+          renameReport: renamed.report,
+        };
+      } else {
+        toolResult = await runTool(engine.toolKey, inputPath, outputPath, toolOptions);
+      }
     }
     reportProgress(options, 'verifying-source');
 
@@ -286,6 +298,14 @@ async function runEngine(engineId, input, options = {}) {
         dumper?.note || moonveilResultNote(toolResult) || (inspectionOnly
           ? moonveilInspectionNote(inspectionAnalysis)
           : toolResult?.partialAnalysis ? 'The engine marked this result as a partial analysis.' : null),
+        selectedTool.id === '25ms'
+          ? `Raw Prometheus25 engine output; ${toolResult.prometheus25.vmFunctionsLifted} VM function(s) lifted, ${toolResult.prometheus25.missingEntries} missing entry block(s), syntax ${toolResult.prometheus25.syntax.valid ? 'valid' : 'invalid'}. No renaming or output rewriting was applied; source recovery is not established.`
+          : null,
+        selectedTool.id === 'rename'
+          ? (toolResult.renameReport.changed
+            ? 'The scope-aware Renamer wrote a distinct copy using inferred role names. Original identifiers are not recovered, and the input was not overwritten.'
+            : 'The scope-aware Renamer left the source unchanged; it found no safe rename or could not parse this syntax. The input was not overwritten.')
+          : null,
         toolResult?.renameStage?.status === 'applied'
           ? `A local static Renamer pass changed ${toolResult.renameStage.renamedNames} obfuscated binding name(s) across ${toolResult.renameStage.renamedOccurrences} declaration/reference occurrence(s). These are inferred reading names, not recovered original identifiers.`
           : null,
@@ -296,6 +316,8 @@ async function runEngine(engineId, input, options = {}) {
         inspectionOnly,
         staticOnly,
         renameStage: toolResult?.renameStage || null,
+        renameReport: toolResult?.renameReport || null,
+        prometheus25: toolResult?.prometheus25 || null,
       },
     };
   } finally {

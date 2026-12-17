@@ -6,7 +6,8 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { renameRegistersSemantically } = require('../../DiscordBot/src/semantic-renamer');
+const botSrc = process.env.ZIGZAG_DISCORD_BOT_SRC || path.resolve(__dirname, '../../DiscordBot/src');
+const { renameRegistersSemantically } = require(path.join(botSrc, 'semantic-renamer.js'));
 
 const MAX_INPUT_BYTES = 2 * 1024 * 1024;
 

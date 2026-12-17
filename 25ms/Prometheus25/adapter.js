@@ -9,7 +9,19 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { normalize } = require('../normalize-macros');
 const { deobfuscate } = require('../../WeAreDevs-Deobfuscator/src');
-const luaparse = require('../../DiscordBot/node_modules/luaparse');
+function loadLuaParse() {
+  const searchRoots = [
+    process.env.ZIGZAG_DISCORD_BOT_SRC,
+    process.env.ZIGZAG_DISCORD_BOT_NODE_MODULES,
+    path.resolve(__dirname, '../../DiscordBot'),
+    path.resolve(__dirname, '../../../..'),
+  ].filter(Boolean);
+  for (const root of searchRoots) {
+    try { return require(require.resolve('luaparse', { paths: [root] })); } catch { /* try the next installed layout */ }
+  }
+  throw new Error('luaparse dependency is unavailable');
+}
+const luaparse = loadLuaParse();
 
 const MAX_INPUT_BYTES = 2 * 1024 * 1024;
 const BANNER = /^\s*--\[\[[^\]]{0,256}discord\.gg\/25ms[^\]]{0,256}(?:--)?\]\]/i;

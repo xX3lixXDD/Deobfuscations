@@ -265,6 +265,8 @@ RUN set -eu; \
     test -s /app/ZigZagV2/assets/syncrypt-success.webp; \
     test -s /app/ZigZagV2/assets/syncrypt-loading.webp; \
     test -s /app/tools/25ms/normalize-macros.js; \
+    test -s /app/tools/25ms/Prometheus25/adapter.js; \
+    test -s /app/tools/25ms/Prometheus25/renamer.js; \
     test -s /app/tools/Renamer/Renamer.py; \
     test -s /app/tools/LuaObfuscator-Deobfuscator/Utils/io.js; \
     test -s /app/tools/WeAreDevs-Deobfuscator/bot-adapter.js; \

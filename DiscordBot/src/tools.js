@@ -995,13 +995,24 @@ async function runToolRaw(toolKey, inputPath, outputPath, options = {}) {
   if (toolKey === 'luau-bytecode') return require('./luau-bytecode').decompileLuauBytecode(inputPath, outputPath, options);
   if (toolKey === 'luac') return require('./luac').decompileBytecode(inputPath, outputPath, options);
   if (toolKey === '25ms') {
-    // Full static chain: macro normalization, then the vendored Prometheus
-    // engine, with the Strong AntiTamper prelude stripped. The engine step
-    // falls back to the normalized VM on any failure, so a result is only
-    // ever claimed after it parsed.
-    const result = await require('./twentyfive-ms').recoverSourceFile(inputPath, outputPath, options);
-    if (!result) throw Object.assign(new Error('25ms reconstruction unavailable.'), { code: 'ENGINE_FAILED' });
-    return result;
+    // One canonical path: static Prometheus25 adapter. Keep exactly the raw
+    // engine output; syntax status is reported separately and no Renamer,
+    // anti-tamper stripping, runtime tracer, or fallback edits the file.
+    const toolsRoot = process.env.TOOLS_ROOT || path.resolve(__dirname, '../..');
+    const adapter = require(path.join(toolsRoot, '25ms', 'Prometheus25', 'adapter.js'));
+    reportToolProgress(options, '25ms-inspecting');
+    reportToolProgress(options, '25ms-prometheus');
+    const result = await adapter.deobfuscateFile(inputPath, outputPath);
+    reportToolProgress(options, '25ms-validating');
+    const stat = await fs.promises.stat(outputPath);
+    return {
+      outputPath,
+      size: stat.size,
+      method: 'prometheus25-static',
+      staticOnly: true,
+      syntax: result.report.syntax,
+      prometheus25: result.report,
+    };
   }
   if (toolKey === 'obscura') return require('./obscura-vm').analyzeToFile(inputPath, outputPath, options);
   if (toolKey === 'psu') return require('./psu').runPsu(inputPath, outputPath, options, locations);
@@ -1299,7 +1310,7 @@ async function runToolRaw(toolKey, inputPath, outputPath, options = {}) {
 // reports, bytecode, inspection-only output, and the dedicated formatter/rename
 // commands are left untouched.
 async function renameEngineOutput(toolKey, inputPath, outputPath, result, options, startedAt) {
-  if (options.renameOutput === false || ['hook', 'goofyenv', 'format', 'rename'].includes(toolKey)
+  if (options.renameOutput === false || ['hook', 'goofyenv', 'format', 'rename', '25ms', 'clyde', 'moonsecv2'].includes(toolKey)
     || result?.partialAnalysis === true || result?.inspectionOnly === true) return result;
   const candidatePath = path.resolve(result?.outputPath || outputPath);
   if (candidatePath === path.resolve(inputPath) || !/\.(?:lua|luau)$/i.test(candidatePath)) return result;
@@ -1444,7 +1455,8 @@ async function runTool(toolKey, inputPath, outputPath, options = {}) {
       }
     }
   }
-  result = await renameEngineOutput(toolKey, inputPath, outputPath, result, options, startedAt);
+  const renameOptions = toolKey === 'wearedevs' ? { ...options, renameOutput: false } : options;
+  result = await renameEngineOutput(toolKey, inputPath, outputPath, result, renameOptions, startedAt);
   return result;
 }
 

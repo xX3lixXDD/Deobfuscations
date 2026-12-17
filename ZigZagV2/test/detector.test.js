@@ -39,13 +39,15 @@ test('ZigZag keeps the existing low-confidence IronBrew-like match selectable wi
   assert.deepEqual(supportedEngineIds(report), ['ironbrew2']);
 });
 
-test('ZigZag identifies the 25ms banner plus macro shape and routes its static repair engine', async () => {
+test('ZigZag identifies the 25ms banner and routes the canonical Prometheus25 adapter', async () => {
   const source = [
     '--[[', 'discord.gg/25ms', '--]]',
     'local _25msEQ=function(a,b) return a==b end',
     'if _25msEQ(1,1) then return true end',
   ].join('\n');
   assert.equal(has25msShape(source), true);
+  assert.equal(has25msShape('--[[ obfuscated @ discord.gg/25ms ]]\nreturn 7'), true,
+    'the Prometheus25 adapter also accepts banner-only files without operator macros');
   const report = await detectForZigZag(source, { config });
   assert.equal(report.status, 'identified');
   assert.equal(report.candidates[0].family, '25ms');
