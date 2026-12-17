@@ -83,7 +83,7 @@ class PayloadPipelineTests(unittest.TestCase):
         self.assertEqual(nested.stats['vm_dispatch_profile'], 'unverified')
         self.assertIn('opcode binding is not verified', nested.output)
 
-    def test_cli_and_adapter_do_not_publish_source_for_unverified_vm(self):
+    def test_cli_and_adapter_publish_v2_reconstruction_for_supported_vm(self):
         root = Path(__file__).resolve().parents[1] / 'deobfuscator'
         blob = chunk_bytes([abc('LOADBOOL', b=0), abc('RETURN', b=2)], stack=1)
         with tempfile.TemporaryDirectory() as tmp:
@@ -100,10 +100,12 @@ class PayloadPipelineTests(unittest.TestCase):
             self.assertIn('opcode binding is not verified', report.read_text())
             adapter = subprocess.run([sys.executable, str(root / 'bot_adapter.py'), str(source), str(output),
                                       '--partial-report', str(report)], capture_output=True, text=True, timeout=10)
-            self.assertEqual(adapter.returncode, 2, adapter.stderr)
-            self.assertIn('HERCULES_V1:ERROR=PARTIAL', adapter.stderr)
-            self.assertFalse(output.exists())
-            self.assertTrue(report.read_text().startswith('STATIC ANALYSIS ONLY'))
+            self.assertEqual(adapter.returncode, 0, adapter.stderr)
+            self.assertIn('HERCULES_V1:MODE=decompiled', adapter.stdout)
+            self.assertIn('HERCULES_V1:RENAMER=automatic;', adapter.stdout)
+            self.assertTrue(output.exists())
+            self.assertIn('Automatic Renamer:', output.read_text())
+            self.assertFalse(report.exists())
 
     def test_report_input_never_runs_detection_even_if_wrapper_quoted(self):
         source = wrap_vm(chunk_bytes([abc('RETURN', b=1)]))
@@ -162,7 +164,8 @@ class PayloadPipelineTests(unittest.TestCase):
             source = Path(d) / 'in.lua'; source.write_text('return 1')
             output, report = Path(d) / 'out.lua', Path(d) / 'report.txt'
             stderr = io.StringIO()
-            with patch.object(bot_adapter, 'deobfuscate', side_effect=RuntimeError('secret raw input')), contextlib.redirect_stderr(stderr):
+            with patch.object(bot_adapter, 'is_hercules', return_value=True), \
+                 patch.object(bot_adapter, 'deobfuscate', side_effect=RuntimeError('secret raw input')), contextlib.redirect_stderr(stderr):
                 code = bot_adapter.main([str(source), str(output), '--partial-report', str(report)])
             self.assertEqual(code, 2)
             self.assertEqual(stderr.getvalue(), 'HERCULES_V1:ERROR=INTERNAL_ERROR\n')

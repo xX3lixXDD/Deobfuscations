@@ -2,6 +2,10 @@
 
 const ENGINES = Object.freeze([
   Object.freeze({
+    id: 'hercules', label: 'Hercules V2 · Primary', toolKey: 'hercules',
+    extension: '.lua', note: 'Primary static engine. Uses Hercules VM Decompiler v2 by default, automatically normalizes synthetic names, and attaches a sandboxed Name Logger observation when SAFE_MODE=0.',
+  }),
+  Object.freeze({
     id: 'prometheus', label: 'Prometheus', toolKey: 'wearedevs',
     extension: '.lua', note: 'Uses the repository’s static Prometheus reconstruction pipeline.',
   }),

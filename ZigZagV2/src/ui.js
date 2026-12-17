@@ -75,6 +75,14 @@ const TWENTYFIVE_MS_STEPS = Object.freeze([
   Object.freeze({ id: 'verifying-source', label: 'Verifying output file' }),
   Object.freeze({ id: 'preparing-download', label: 'Preparing download' }),
 ]);
+const HERCULES_STEPS = Object.freeze([
+  Object.freeze({ id: 'engine-start', label: 'Starting the static engine' }),
+  Object.freeze({ id: 'hercules-v2-decompile', label: 'Running Hercules VM Decompiler v2' }),
+  Object.freeze({ id: 'hercules-auto-rename', label: 'Automatically normalizing synthetic names' }),
+  Object.freeze({ id: 'hercules-name-logger', label: 'Preparing the sandboxed Name Logger report' }),
+  Object.freeze({ id: 'verifying-source', label: 'Verifying reconstructed source' }),
+  Object.freeze({ id: 'preparing-download', label: 'Preparing source and observation files' }),
+]);
 
 const PROMETHEUS_STEPS = Object.freeze([
   Object.freeze({ id: 'prometheus-parsing', label: 'Parsing Prometheus source' }),
@@ -338,6 +346,7 @@ function engineName(engine) {
   const names = {
     prometheus: 'Prometheus',
     chaoticgood: 'ChaoticGood',
+    hercules: 'Hercules V2 · Primary',
     ironbrew2: 'IronBrew 2',
     moonveil: 'MoonVeil',
     '25ms': '25ms',
@@ -352,6 +361,7 @@ function engineProgressSteps(engine, stage) {
   if (engine?.id === 'wynfuscate-constants') return WYNFUSCATE_DUMPER_STEPS;
   if (DUMPER_BY_ID.has(engine?.id)) return DUMPER_STEPS;
   if (engine?.id === 'prometheus') return PROMETHEUS_STEPS;
+  if (engine?.id === 'hercules') return HERCULES_STEPS;
   if (engine?.id === 'moonveil') return MOONVEIL_STEPS;
   if (engine?.id === '25ms') return TWENTYFIVE_MS_STEPS;
   return Object.freeze([
@@ -416,9 +426,12 @@ function successTitle(engine, inspectionOnly = false) {
   return `${engineName(engine)} Deobfuscated!`;
 }
 
-function buildSuccessCard({ engine, durationMs, buffer, extraNote, inspectionOnly }, { attachmentName, file } = {}) {
+function buildSuccessCard({ engine, durationMs, buffer, extraNote, inspectionOnly }, {
+  attachmentName, file, additionalAttachments = [],
+} = {}) {
   const title = successTitle(engine, inspectionOnly);
   const duration = Number.isFinite(durationMs) ? `${(durationMs / 1000).toFixed(4)}s` : '—';
+  const extras = Array.isArray(additionalAttachments) ? additionalAttachments : [];
   return v2Payload({
     title: `${SUCCESS_EMOJI} ${title}`,
     accentColor: CARD_ACCENTS.success,
@@ -429,8 +442,11 @@ function buildSuccessCard({ engine, durationMs, buffer, extraNote, inspectionOnl
       ...(extraNote ? [block('Scope', cleanText(extraNote, 1000))] : []),
     ],
     footer: `This file was generated in ${duration}`,
-    files: attachmentName ? [fileComponent(attachmentName)] : [],
-  }, { files: file ? [file] : [] });
+    files: [
+      ...(attachmentName ? [fileComponent(attachmentName)] : []),
+      ...extras.filter(item => typeof item?.name === 'string' && item.name).map(item => fileComponent(item.name)),
+    ],
+  }, { files: [ ...(file ? [file] : []), ...extras ] });
 }
 
 function safeSourceLabel(value) {
@@ -559,6 +575,7 @@ module.exports = {
   ANALYSIS_STEPS,
   CARD_ACCENTS,
   DUMPER_STEPS,
+  HERCULES_STEPS,
   LOADING_EMOJI,
   MOONVEIL_STEPS,
   PROMETHEUS_STEPS,

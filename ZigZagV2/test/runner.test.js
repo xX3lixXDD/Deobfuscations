@@ -36,12 +36,64 @@ return L2_1(true), t1
   assert.equal(result.metadata.renameReport.temporaryPlaceholders[0].to, 'Temporary1');
 });
 
-test('the removed Hercules engine cannot be selected or dispatched by ZigZag', async () => {
-  let dispatched = false;
-  await assert.rejects(runEngine('hercules', {
-    name: 'old-hercules.lua', buffer: Buffer.from('return true\n'),
-  }, { runTool: async () => { dispatched = true; } }), error => error.code === 'UNKNOWN_ENGINE');
-  assert.equal(dispatched, false);
+test('Hercules V2 is the primary static route, renames automatically, and respects safe mode', { timeout: 30000 }, async () => {
+  const previous = process.env.SAFE_MODE;
+  process.env.SAFE_MODE = '1';
+  try {
+    const fixture = path.join(config.repoRoot, 'Hercules/deobfuscator/primary/test_samples/sample_calculator_maximum.lua');
+    const result = await runEngine('hercules', {
+      name: 'sample_calculator_maximum.lua', buffer: await fs.readFile(fixture),
+    }, { timeoutMs: 30000 });
+    assert.equal(result.engine.id, 'hercules');
+    assert.equal(result.outputName, 'sample_calculator_maximum.zigzag-hercules.lua');
+    assert.ok(result.buffer.length > 0);
+    assert.equal(result.metadata.syntax, 'lua51');
+    assert.match(result.buffer.toString('utf8'), /Hercules VM path, v2 primary/);
+    assert.match(result.buffer.toString('utf8'), /Automatic Renamer: synthetic identifiers normalized \(\d+ names/);
+    assert.equal(result.metadata.nameLogger.status, 'safe-mode-blocked');
+    assert.deepEqual(result.additionalFiles, []);
+    assert.match(result.extraNote, /SAFE_MODE is on/);
+  } finally {
+    if (previous === undefined) delete process.env.SAFE_MODE;
+    else process.env.SAFE_MODE = previous;
+  }
+});
+
+test('Hercules automatically attaches validated Name Logger names and call observations when safe mode is off', async () => {
+  const previous = process.env.SAFE_MODE;
+  process.env.SAFE_MODE = '0';
+  const seen = [];
+  const observation = {
+    schemaVersion: 1,
+    kind: 'arena-runtime-luau-names-observation',
+    partial: true,
+    names: [{ name: 'onClick', origin: 'input', line: 12, executions: 1 }],
+    calls: [{ kind: 'call', name: 'Players:GetPlayers', count: 1, example: '' }],
+  };
+  try {
+    const result = await runEngine('hercules', {
+      name: 'one.lua', buffer: Buffer.from('-- valid Hercules wrapper'),
+    }, {
+      runTool: async (toolKey, inputPath, outputPath) => {
+        seen.push(toolKey);
+        const contents = toolKey === 'namelogger' ? JSON.stringify(observation) : '-- Static test output\nreturn true\n';
+        await fs.writeFile(outputPath, contents, { encoding: 'utf8', mode: 0o600 });
+        return toolKey === 'namelogger'
+          ? { outputPath, logger: 'runtime-names', partialAnalysis: true, size: Buffer.byteLength(contents) }
+          : { outputPath, size: Buffer.byteLength(contents), syntax: 'lua51' };
+      },
+    });
+    assert.deepEqual(seen, ['hercules', 'namelogger']);
+    assert.equal(result.metadata.nameLogger.status, 'attached');
+    assert.equal(result.additionalFiles.length, 1);
+    assert.equal(result.additionalFiles[0].name, 'one.zigzag-hercules-names.json');
+    assert.equal(JSON.parse(result.additionalFiles[0].buffer.toString('utf8')).calls[0].name, 'Players:GetPlayers');
+    assert.match(result.extraNote, /partial sandbox observation/);
+    assert.match(result.extraNote, /correctness are not guaranteed/);
+  } finally {
+    if (previous === undefined) delete process.env.SAFE_MODE;
+    else process.env.SAFE_MODE = previous;
+  }
 });
 
 test('IronBrew 2 selection routes to the existing reader and reports its real cleanup path', { timeout: 90000 }, async () => {
@@ -76,6 +128,7 @@ test('other ZigZag engine selections dispatch to their registered backend keys',
         buffer: Buffer.from(engine.id === 'chaoticgood' ? chaoticGood : 'return true\n'),
       }, {
         tempRoot: os.tmpdir(),
+        nameLogger: false,
         runTool: async (toolKey, inputPath, outputPath) => {
           seen.push(toolKey);
           await fs.writeFile(outputPath, 'return true\n', { encoding: 'utf8', mode: 0o600 });

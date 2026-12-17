@@ -78,9 +78,6 @@ class RegState:
     # `self_args_skip` records how many leading args to skip in a CALL on
     # this register (1 for method calls).
     self_skip: Dict[int, int] = field(default_factory=dict)
-    # A C=0 call leaves an open result range. Preserve its expression so a
-    # following B=0 CALL can nest it as an argument instead of emitting `...`.
-    open_results: Dict[int, str] = field(default_factory=dict)
 
     def get(self, r: Optional[int]) -> str:
         if r is None:
@@ -95,7 +92,6 @@ class RegState:
         self.declared.discard(r)
         self.self_obj.pop(r, None)
         self.self_skip.pop(r, None)
-        self.open_results.pop(r, None)
 
     def kill_range(self, start: int, end: int) -> None:
         for r in range(start, end + 1):
@@ -241,12 +237,7 @@ class Decompiler:
         user_code_start = self._find_user_code_start(antitamper_proto_indices)
 
         reg = RegState()
-        reserved_suffix = 0
-        for upvalue_index in range(self.chunk.Upvals):
-            captured = self.uv_resolver.resolve(self.chunk_id, upvalue_index, f"<uv{upvalue_index}>")
-            if captured.startswith("v") and captured[1:].isdigit():
-                reserved_suffix = max(reserved_suffix, int(captured[1:]))
-        local_counter = [reserved_suffix]
+        local_counter = [0]
         i = user_code_start if self.parent is None else 0
         elided_any = False
         seen_return = False  # once we hit a top-level RETURN, stop (rest is junk)
@@ -664,19 +655,7 @@ class Decompiler:
 
     def _call_args(self, inst: Instruction, reg: RegState) -> str:
         if inst.B == 0:
-            start = inst.A + 1 + reg.self_skip.get(inst.A, 0)
-            open_call = reg.open_results.pop(start, None)
-            if open_call is not None:
-                return open_call
-            # A missing open-result marker is common in incomplete static
-            # reconstructions. Prefer the registers we can prove are present;
-            # never emit `...` outside a known vararg function (invalid Lua).
-            args = []
-            for register in range(start, start + 20):
-                if register not in reg.values:
-                    break
-                args.append(reg.get(register))
-            return ", ".join(args)
+            return "..."
         if inst.B == 1:
             return ""
         # If this register holds a method-call result (SELF was the previous
@@ -690,13 +669,11 @@ class Decompiler:
         fn = reg.get(inst.A)
         args_str = self._call_args(inst, reg)
         if inst.C == 0:
-            # Open/multi-return values are often consumed by an immediately
-            # following B=0 CALL. Keep the call as an expression so Lua's
-            # normal final-argument expansion preserves the result chain.
-            expr = f"{fn}({args_str})"
-            reg.set(inst.A, expr)
-            reg.open_results[inst.A] = expr
-            return None
+            # Multi-return: assign to a fresh local pack.
+            name = self._new_local(local_counter)
+            reg.set(inst.A, name)
+            reg.declared.add(inst.A)
+            return f"local {name} = {fn}({args_str})"
         if inst.C == 1:
             # Result discarded — statement form.
             return f"{fn}({args_str})"
@@ -745,50 +722,8 @@ class Decompiler:
         return f"if {cond} then"
 
 
-def _close_blocks_before_function_ends(source: str) -> str:
-    """Close rendered conditional/loop blocks before an emitted `end)`.
-
-    The v1 linear decompiler can emit an `if` from a VM comparison without
-    finding its control-flow join. If that happens inside an anonymous callback,
-    the callback's `end)` otherwise closes the `if` and leaves the function
-    unterminated. Close the outstanding blocks first so the candidate remains
-    parseable; it is still explicitly marked as an unverified reconstruction.
-    """
-    lines = source.splitlines()
-    blocks: List[str] = []
-    output: List[str] = []
-    for line in lines:
-        stripped = line.strip()
-        if stripped.startswith("end)"):
-            indent = line[:len(line) - len(line.lstrip())]
-            while blocks and blocks[-1] != "function":
-                blocks.pop()
-                output.append(f"{indent}end")
-            if blocks and blocks[-1] == "function":
-                blocks.pop()
-        elif stripped == "end":
-            if blocks:
-                blocks.pop()
-        elif stripped.startswith("until "):
-            if blocks and blocks[-1] == "repeat":
-                blocks.pop()
-
-        # These output forms are deliberately line-anchored to avoid mistaking
-        # keywords inside constants/comments for block openers.
-        if stripped.startswith("if ") and " then" in stripped:
-            blocks.append("if")
-        elif (stripped.startswith("for ") or stripped.startswith("while ")) and " do" in stripped:
-            blocks.append("loop")
-        elif "function(" in stripped or "function (" in stripped:
-            blocks.append("function")
-        elif stripped == "repeat":
-            blocks.append("repeat")
-        output.append(line)
-    return "\n".join(output)
-
-
 def decompile(chunk: Chunk) -> str:
     """Decompile a Chunk tree into Lua source code."""
     d = Decompiler(chunk)
     body = d.decompile()
-    return _close_blocks_before_function_ends(body)
+    return body

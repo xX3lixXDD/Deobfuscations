@@ -497,3 +497,30 @@ Tested variants:
   * 15.5 MB encoded 2.0.1 payload (100k instructions) → OK in ~2 s
   * `--mode both` → both `.lua` and `.asm` produced
   * `--batch` over mixed directory → 3/5 OK, 2/5 correctly skipped, 0 hung
+
+
+## v6 — Adaptive VM decompiler selection
+
+The Hercules VM path now runs both structural decompilers and selects the output with the better artifact score. The heuristic penalizes register-artifact patterns such as `R15 =`, repeated constructor assignments, and unresolved proto placeholders, while favoring recovered functions and Roblox-relevant calls. This preserves the cleaner legacy output for samples where the v2 decompiler over-reconstructs while retaining v2 as a fallback when it is better.
+
+The implementation remains static-only: it parses and decompiles the payload and never executes Lua or the recovered output.
+
+### Verification
+
+Five additional samples from `terrorlua/obfuscator-samples/Hercules/Medium` were processed successfully:
+
+- `0008c483db58a965.lua` — 0.04 s, 11,322 raw bytes
+- `000c87ab6b8e4047.lua` — 0.09 s, 20,492 raw bytes
+- `007340c4a50c5b60.lua` — 0.58 s, 154,766 raw bytes
+- `0122f99ff444ae05.lua` — 0.15 s, 34,561 raw bytes
+- `01bd8baa1861bb2a.lua` — 0.22 s, 56,298 raw bytes
+
+All five produced successful decompiled output. Python syntax compilation of all package modules also passed.
+
+## v7 — v2-first automatic mode
+
+The VM path now selects v2 by default. The legacy v1 decompiler remains available as an automatic fallback only when v2 shows a severe unresolved-register/upvalue burst and v1 is materially better. Each output records the selected path and both quality scores in its header.
+
+## v8 — Safe Renamer
+
+Added automatic synthetic-name normalization by default (no `--rename` required), with `--no-rename` as an explicit opt-out. The lexical renamer protects Lua strings and comments and only normalizes synthetic register/variable/argument identifiers. It does not rename globals or Roblox API names. v2 remains the default decompiler and its artifact reduction/quality selection remains enabled.

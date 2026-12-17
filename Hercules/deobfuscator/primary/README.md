@@ -227,3 +227,9 @@ deobfuscate correctly in under 2 seconds on a stock Python 3.12 interpreter.
 - The decompiler is single-pass and linear; full structural analysis
   (if/elseif/else chain lifting, while/for loop reconstruction) is left as
   future work — the disassembly view is authoritative for control flow.
+
+## Renamer وتحسين المخرجات
+
+يعمل Renamer تلقائيًا على الناتج المفكوك افتراضيًا، دون الحاجة إلى `--rename`. لتعطيله صراحةً استخدم `--no-rename`.
+
+يقوم Renamer بتحويل أسماء السجلات الاصطناعية مثل `R0` و`v12` و`a1` إلى أسماء أوضح مثل `reg_0` و`var_12` و`arg_1`. يحمي النصوص والتعليقات وأسماء globals وواجهات Roblox، ولا يغيّر disassembly. decompiler v2 هو المسار الأساسي، مع fallback تلقائي عند اكتشاف artifacts شديدة.

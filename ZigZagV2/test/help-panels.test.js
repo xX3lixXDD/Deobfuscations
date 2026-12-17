@@ -24,7 +24,8 @@ test('help sections give command-specific guidance and keep section buttons on t
     assert.doesNotMatch(text(payload),/Sponsored by|discord\.gg\/r6siege|Cheapest.*cheats/i);
   }
   const deobfuscation=text(buildHelpActionCard('deobfuscation','.'));
-  assert.doesNotMatch(deobfuscation,/Hercules/i);
+  assert.match(deobfuscation,/Hercules V2 · Primary/);
+  assert.match(deobfuscation,/Name Logger/);
   assert.match(deobfuscation,/IronBrew 2/);
   const tools=text(buildHelpActionCard('tools','.'));
   assert.match(tools,/scope-aware semantic Renamer/i);

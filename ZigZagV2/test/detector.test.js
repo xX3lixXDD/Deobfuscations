@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const config = require('../src/config');
-const { detectForZigZag, has25msShape } = require('../src/detector');
+const { detectForZigZag, has25msShape, resolveHerculesPrometheusConflict } = require('../src/detector');
 const { supportedEngineIds } = require('../src/detection');
 
 function ironbrewLikeSample() {
@@ -82,7 +82,7 @@ test('ZigZag does not enable a route when specific family checks leave conflicti
   assert.deepEqual(supportedEngineIds(report), []);
 });
 
-test('Hercules detections remain unsupported and do not enable a ZigZag engine route', async () => {
+test('Hercules detections route to the primary ZigZag engine', async () => {
   const report = await detectForZigZag('-- Hercules sample\nreturn true\n', {
     detectStatic: async () => ({
       status: 'identified', sourceType: 'unknown', candidates: [
@@ -91,5 +91,24 @@ test('Hercules detections remain unsupported and do not enable a ZigZag engine r
     }),
   });
   assert.equal(report.status, 'identified');
-  assert.deepEqual(supportedEngineIds(report), []);
+  assert.deepEqual(supportedEngineIds(report), ['hercules']);
+});
+
+test('Hercules VM shape resolves only a generic Prometheus conflict and preserves other families', () => {
+  const genericConflict = { status: 'conflict', candidates: [
+    { family: 'Hercules', evidence: ['herculesShape', 'wrapperMarker'] },
+    { family: 'Prometheus', evidence: ['prometheusShape'] },
+  ] };
+  const resolved = resolveHerculesPrometheusConflict(genericConflict);
+  assert.equal(resolved.status, 'identified');
+  assert.deepEqual(resolved.candidates.map(candidate => candidate.family), ['Hercules']);
+  assert.deepEqual(supportedEngineIds(resolved), ['hercules']);
+
+  const otherFamily = { status: 'conflict', candidates: [
+    ...genericConflict.candidates,
+    { family: 'MoonVeil', evidence: ['banner'] },
+  ] };
+  const stillConflict = resolveHerculesPrometheusConflict(otherFamily);
+  assert.equal(stillConflict.status, 'conflict');
+  assert.deepEqual(stillConflict.candidates.map(candidate => candidate.family), ['Hercules', 'MoonVeil']);
 });

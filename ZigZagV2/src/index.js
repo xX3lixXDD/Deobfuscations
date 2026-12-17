@@ -526,9 +526,15 @@ function createBot(options = {}) {
         allowedMentions: ALLOWED_MENTIONS,
       }));
       const attachmentName = safeFilename(result.outputName, dumper ? 'constants.json' : 'deobfuscated.lua');
+      const additionalAttachments = (Array.isArray(result.additionalFiles) ? result.additionalFiles : [])
+        .map(item => ({
+          attachment: item.buffer,
+          name: safeFilename(item.name, 'additional-output.json'),
+        }));
       await interaction.editReply(buildSuccessCard(result, {
         attachmentName,
         file: { attachment: result.buffer, name: attachmentName },
+        additionalAttachments,
       }));
     } catch (error) {
       const payload = buildErrorCard(publicError(error));

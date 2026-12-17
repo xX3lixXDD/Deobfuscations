@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sys
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -14,6 +15,14 @@ sys.path.insert(0, str(PRIMARY))
 
 try:
     from deobfhercules import deobfuscate, is_hercules  # noqa: E402
+    _renamer_spec = spec_from_file_location(
+        "_hercules_primary_renamer", PRIMARY / "deobfhercules" / "renamer.py"
+    )
+    if _renamer_spec is None or _renamer_spec.loader is None:
+        raise ImportError("primary Renamer is not installed")
+    _renamer_module = module_from_spec(_renamer_spec)
+    _renamer_spec.loader.exec_module(_renamer_module)
+    rename_synthetic = _renamer_module.rename_synthetic
 except Exception:
     print("HERCULES_V1:ERROR=INTERNAL_ERROR", file=sys.stderr)
     raise SystemExit(2)
@@ -92,13 +101,19 @@ def main(argv: list[str] | None = None) -> int:
     if not result.success or result.mode not in {"source", "decompiled"} or not str(result.output or "").strip():
         return fail(result_error_code(getattr(result, "error", None)))
 
-    recovered = BANNER + str(result.output).lstrip("\ufeff\r\n")
+    renamed, rename_map = rename_synthetic(str(result.output))
+    rename_note = (
+        "-- Automatic Renamer: synthetic identifiers normalized "
+        f"({len(rename_map)} names; strings and comments preserved).\n"
+    )
+    recovered = BANNER + rename_note + renamed.lstrip("\ufeff\r\n")
     if len(recovered.encode("utf-8")) > MAX_INPUT_BYTES:
         return fail("INCOMPLETE")
     if not write_output(output_path, recovered):
         return fail("OUTPUT")
 
     print(f"HERCULES_V1:MODE={result.mode}")
+    print(f"HERCULES_V1:RENAMER=automatic;names={len(rename_map)}")
     return 0
 
 

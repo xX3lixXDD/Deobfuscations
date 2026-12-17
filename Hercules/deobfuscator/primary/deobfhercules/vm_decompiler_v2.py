@@ -32,6 +32,7 @@ from typing import List, Any, Optional, Dict, Set, Tuple
 from dataclasses import dataclass, field
 
 from .deserializer import Chunk, Instruction
+from .decompiler import Decompiler as LegacyDecompiler
 from .hercules_opcode import OP_NAME_BY_NUM, OP_TYPES, is_k, indexk, BITRK
 
 
@@ -266,10 +267,6 @@ def _is_ident(s: str) -> bool:
 class RegState:
     values: Dict[int, str] = field(default_factory=dict)
     declared: Set[int] = field(default_factory=set)
-    # Stable local targets for registers that have been materialized in source.
-    # `values` may be an arbitrary expression (including a function call), so it
-    # must not also be used as an assignment target when the VM overwrites a reg.
-    bindings: Dict[int, str] = field(default_factory=dict)
 
     def get(self, r: Optional[int]) -> str:
         if r is None:
@@ -354,15 +351,26 @@ class DecompilerV2:
 
         # Name function parameters: a1, a2, ...
         for i in range(self.chunk.Parameters):
-            parameter = f"a{i + 1}"
             reg.declared.add(i)
-            reg.bindings[i] = parameter
-            reg.set(i, parameter)
+            reg.set(i, f"a{i + 1}")
 
         # If this is a main chunk with vararg, name the vararg as "..."
         # (already implicit in Lua).
 
+        # The Hercules VM places its anti-tamper prologue before the user
+        # program.  v2 used to start at instruction zero, so it encountered
+        # the prologue's RETURN and stopped before reaching the real payload.
+        # Reuse the battle-tested boundary finder from v1; it only inspects
+        # decoded instructions and never executes the input script.
         i = 0
+        if self.parent is None and any(
+            isinstance(c, str) and any(p in c for p in ANTITAMPER_PATTERNS)
+            for c in self.chunk.Constants
+        ):
+            try:
+                i = LegacyDecompiler(self.chunk)._find_user_code_start(elided_protos)
+            except Exception:
+                i = 0
         seen_return = False
 
         while i < n:
@@ -495,10 +503,9 @@ class DecompilerV2:
                 hint = f"v{counter[0]}"
                 counter[0] += 1
             reg.declared.add(A)
-            reg.bindings[A] = hint
             # Store the EXPRESSION (not the variable name) so that subsequent
-            # reads of this register get the expression. The stable binding is
-            # tracked separately for later register writes.
+            # reads of this register get the expression. This is critical for
+            # table-literal tracking and constant folding.
             reg.set(A, expr)
             return f"local {hint} = {expr}"
 
@@ -507,14 +514,10 @@ class DecompilerV2:
                 cur = reg.values.get(A, f"R{A}")
                 if cur == expr:
                     return ""
-                if cur.startswith("@"):
-                    reg.set(A, expr)
-                    return ""
-                binding = reg.bindings.get(A)
-                if binding:
-                    reg.set(A, expr)
-                    return f"{binding} = {expr}"
-                return decl(expr)
+                reg.set(A, expr)
+                # If the current register has a named local, use it
+                # Otherwise just update the expression silently
+                return f"{cur} = {expr}" if not cur.startswith("@") else ""
             return decl(expr)
 
         # ---- Moves and loads ----
@@ -728,7 +731,6 @@ class DecompilerV2:
                     hint = f"v{counter[0]}"
                     counter[0] += 1
                     reg.declared.add(A + j)
-                    reg.bindings[A + j] = hint
                     reg.set(A + j, hint)
                     names.append(hint)
                 return f"local {', '.join(names)} = {expr}"
@@ -760,14 +762,12 @@ class DecompilerV2:
             if sub_idx in elided_protos:
                 # Elided proto (antitamper or Caesar decoder) — bind a
                 # placeholder name so calls to it can still render.
-                fname = f"elided_proto_{sub_idx}"
+                fname = f"<elided_proto_{sub_idx}>"
                 reg.declared.add(A)
-                reg.bindings[A] = fname
                 reg.set(A, fname)
                 return f"-- proto {sub_idx} elided (antitamper/string-decoder)"
             fname = f"fn_{self.name.replace('.', '_')}_P{sub_idx}"
             reg.declared.add(A)
-            reg.bindings[A] = fname
             reg.set(A, fname)
             # NOTE: We do NOT decompile the child body here. The upvalue
             # binding (MOVE/GETUPVAL instructions after CLOSURE) happens

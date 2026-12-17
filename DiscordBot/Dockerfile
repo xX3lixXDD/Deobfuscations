@@ -310,11 +310,15 @@ RUN set -eu; \
     test -s /app/tools/AZT/candidate.py; test -s /app/tools/AZT/inspect_azt.py; \
     python3 -B -s -E /app/tools/AZT/candidate.py --help >/dev/null; \
     test -s /app/tools/Hercules/deobfuscator/bot_adapter.py; \
-    python3 -c "import sys; sys.path.insert(0, '/app/tools/Hercules/deobfuscator/primary'); import deobfhercules; assert callable(deobfhercules.deobfuscate)"; \
+    python3 -c "import sys; sys.path.insert(0, '/app/tools/Hercules/deobfuscator/primary'); import deobfhercules; from deobfhercules.renamer import rename_synthetic; assert callable(deobfhercules.deobfuscate) and callable(rename_synthetic)"; \
     python3 -B -s -E /app/tools/Hercules/deobfuscator/primary/gen_hercules_sample.py /tmp/hercules-synthetic.lua --seed 7 --watermark v2.0.1 >/dev/null; \
-    python3 -B -s -E /app/tools/Hercules/deobfuscator/bot_adapter.py /tmp/hercules-synthetic.lua /tmp/hercules-synthetic-output.lua --candidate-or-constants /tmp/hercules-synthetic-report.txt | grep -F 'HERCULES_V1:MODE=decompiled'; \
+    python3 -B -s -E /app/tools/Hercules/deobfuscator/bot_adapter.py /tmp/hercules-synthetic.lua /tmp/hercules-synthetic-output.lua --candidate-or-constants /tmp/hercules-synthetic-report.txt > /tmp/hercules-synthetic.log; \
+    grep -F 'HERCULES_V1:MODE=decompiled' /tmp/hercules-synthetic.log; \
+    grep -F 'HERCULES_V1:RENAMER=automatic' /tmp/hercules-synthetic.log; \
+    grep -F 'Automatic Renamer: synthetic identifiers normalized' /tmp/hercules-synthetic-output.lua; \
+    grep -F 'Hercules VM path, v2 primary' /tmp/hercules-synthetic-output.lua; \
     grep -F 'Hello from Hercules!' /tmp/hercules-synthetic-output.lua; \
-    rm -f /tmp/hercules-synthetic.lua /tmp/hercules-synthetic-output.lua /tmp/hercules-synthetic-report.txt; \
+    rm -f /tmp/hercules-synthetic.lua /tmp/hercules-synthetic-output.lua /tmp/hercules-synthetic-report.txt /tmp/hercules-synthetic.log; \
     python3 -B -s -E /app/tools/IronBrew2/bot_adapter.py /app/tools/IronBrew2/tests/fixtures/descriptor/trusted.obfuscated.lua > /tmp/ib2-smoke.lua; \
     grep -F 'print(' /tmp/ib2-smoke.lua; \
     ! grep -E '_unpack|_env' /tmp/ib2-smoke.lua; \

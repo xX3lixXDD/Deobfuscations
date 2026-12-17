@@ -10,6 +10,7 @@ const {
   ANALYSIS_STEPS,
   CARD_ACCENTS,
   DUMPER_STEPS,
+  HERCULES_STEPS,
   WYNFUSCATE_DUMPER_STEPS,
   LOADING_EMOJI,
   MOONVEIL_STEPS,
@@ -69,7 +70,7 @@ test('engine picker keeps every engine visible and enables only the supported ma
 
   const rows = container.components.filter(component => component.type === 1);
   const buttons = rows.flatMap(row => row.components);
-  assert.deepEqual(rows.map(row => row.components.length), [3, 3]);
+  assert.deepEqual(rows.map(row => row.components.length), [3, 4]);
   assert.deepEqual(buttons.map(button => button.custom_id.split(':').at(-1)), ENGINES.map(engine => engine.id));
   assert.deepEqual(buttons.map(button => button.disabled), ENGINES.map(engine => engine.id !== 'prometheus'));
   assert.ok(buttons.every(button => button.style === ButtonStyle.Secondary));
@@ -78,7 +79,7 @@ test('engine picker keeps every engine visible and enables only the supported ma
     const disabledContainer = assertComponentsV2(card);
     const disabledRows = disabledContainer.components.filter(component => component.type === 1);
     const disabledButtons = disabledRows.flatMap(row => row.components);
-    assert.deepEqual(disabledRows.map(row => row.components.length), [3, 3]);
+    assert.deepEqual(disabledRows.map(row => row.components.length), [3, 4]);
     assert.deepEqual(disabledButtons.map(button => button.custom_id.split(':').at(-1)), ENGINES.map(engine => engine.id));
     assert.ok(disabledButtons.every(button => button.disabled));
   };
@@ -107,8 +108,9 @@ test('engine picker keeps every engine visible and enables only the supported ma
   }, '0123456789abcdefabcd'));
 });
 
-test('all six ZigZag engines route their own single-family match even at low heuristic confidence', () => {
+test('all seven ZigZag engines route their own single-family match even at low heuristic confidence', () => {
   const cases = [
+    { family: 'Hercules', version: '2.0.1', engineId: 'hercules' },
     { family: 'Prometheus', engineId: 'prometheus' },
     { family: 'MoonSec V3', engineId: 'moonsec' },
     { family: 'ChaoticGood', engineId: 'chaoticgood' },
@@ -116,7 +118,7 @@ test('all six ZigZag engines route their own single-family match even at low heu
     { family: 'MoonVeil', version: 'v1.4.5', engineId: 'moonveil' },
     { family: '25ms', engineId: '25ms' },
   ];
-  assert.deepEqual(cases.map(item => item.engineId).sort(), ENGINES.map(engine => engine.id).sort());
+  assert.deepEqual(cases.map(item => item.engineId), ENGINES.map(engine => engine.id));
 
   for (const item of cases) {
     const report = {
@@ -130,12 +132,6 @@ test('all six ZigZag engines route their own single-family match even at low heu
     assert.deepEqual(buttons.map(button => button.disabled), ENGINES.map(engine => engine.id !== item.engineId), item.family);
   }
 
-
-  const herculesReport = { status: 'identified', candidates: [{ family: 'Hercules', version: '2.0.1', confidence: 'high' }] };
-  assert.deepEqual(supportedEngineIds(herculesReport), []);
-  const herculesButtons = assertComponentsV2(buildPickerCard(herculesReport, '0123456789abcdefabcd')).components
-    .filter(component => component.type === 1).flatMap(row => row.components);
-  assert.ok(herculesButtons.every(button => button.disabled));
 });
 
 test('IronBrew-like and generic IronBrew matches offer IB2, but explicit v1/v3 stay disabled', () => {
@@ -304,12 +300,14 @@ test('wYnFuscate dumper progress exposes its parsing, key-search, decoding, and 
 
 test('success card follows the inline bot title, preview, attachment, and ZigZag V2 footer', () => {
   const buffer = Buffer.from('one\ntwo\nthree\nfour\nfive\nsix');
+  const namesReport = Buffer.from('{"names":[],"calls":[]}');
   const payload = buildSuccessCard({
     engine: { id: 'prometheus', label: 'WeAreDevs / Prometheus', note: 'Static test result.' },
     inputName: 'sample.lua', outputName: 'sample.out.lua', durationMs: 900, buffer,
   }, {
     attachmentName: 'sample.out.lua',
     file: { attachment: buffer, name: 'sample.out.lua' },
+    additionalAttachments: [{ attachment: namesReport, name: 'sample.names.json' }],
   });
   const container = assertComponentsV2(payload);
   const text = displayText(container);
@@ -322,8 +320,11 @@ test('success card follows the inline bot title, preview, attachment, and ZigZag
   assert.ok(text.includes('ZigZag V2 · by `mrd.dev`'));
   assert.doesNotMatch(text, /SynCrypt|\.gg\/syncrypt|Sponsored by Veltrix|discord\.gg\/r6siege/);
   assert.equal(walk(container).some(component => component.type === 11), false, 'animated success emoji is inline, not a thumbnail');
-  assert.ok(container.components.some(component => component.type === 13 && component.file?.url === 'attachment://sample.out.lua'));
-  assert.equal(payload.files[0].name, 'sample.out.lua');
+  const attachedComponents = container.components.filter(component => component.type === 13);
+  assert.deepEqual(attachedComponents.map(component => component.file?.url), [
+    'attachment://sample.out.lua', 'attachment://sample.names.json',
+  ]);
+  assert.deepEqual(payload.files.map(item => item.name), ['sample.out.lua', 'sample.names.json']);
   assert.equal(SUCCESS_EMOJI, EMOJI_TOKENS.success);
   assert.equal(LOADING_EMOJI, EMOJI_TOKENS.loading);
   assert.equal(SUCCESS_EMOJI, '<a:43799:1582649832353304586>');
@@ -455,6 +456,18 @@ test('MoonVeil progress exposes its real engine phases instead of one loading st
   const text = displayText(assertComponentsV2(payload));
   assert.match(text, /Dumping the VM program/);
   assert.match(text, /Running static analyzers/);
+});
+
+test('Hercules progress names the V2 decompiler, automatic renamer, and conditional Name Logger', () => {
+  const engine = { id: 'hercules', label: 'Hercules V2 · Primary' };
+  assert.deepEqual(engineProgressSteps(engine).map(step => step.id), [
+    'engine-start', 'hercules-v2-decompile', 'hercules-auto-rename',
+    'hercules-name-logger', 'verifying-source', 'preparing-download',
+  ]);
+  assert.match(HERCULES_STEPS.find(step => step.id === 'hercules-v2-decompile').label, /Decompiler v2/);
+  assert.equal(engineProgressKey(engine, 'hercules-auto-rename'), 'hercules-auto-rename');
+  const payload = buildEngineProcessingCard(engine, { buffer: Buffer.alloc(80) }, 'hercules-name-logger', '1.0s elapsed');
+  assert.match(displayText(assertComponentsV2(payload)), /sandboxed Name Logger/);
 });
 
 test('25ms progress exposes only the canonical static Prometheus25 phases', () => {

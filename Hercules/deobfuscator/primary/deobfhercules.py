@@ -85,6 +85,7 @@ if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 
 from deobfhercules import deobfuscate, deobfuscate_file, DeobfResult
+from deobfhercules.renamer import rename_synthetic
 
 
 # ---------------------------------------------------------------------------
@@ -152,7 +153,8 @@ def _format_result(input_path: str, output_path: str, result: DeobfResult, elaps
     )
 
 
-def process_one(input_path: str, output_path: str, mode: str, timeout: float = 30.0) -> DeobfResult:
+def process_one(input_path: str, output_path: str, mode: str, timeout: float = 30.0,
+                rename: bool = True) -> DeobfResult:
     # Map CLI mode to the internal `prefer` value used by deobfuscate().
     #   decompiled / source / bytecode  -> "decompiled" (with extra handling below)
     #   disassembly                     -> "disassembly"
@@ -193,6 +195,10 @@ def process_one(input_path: str, output_path: str, mode: str, timeout: float = 3
                         error="No embedded source found in this payload (try --mode bytecode or decompiled).",
                     )
             if result.success and result.output:
+                if rename and mode != "disassembly":
+                    result.output, mapping = rename_synthetic(result.output)
+                    result.output = ("-- Renamer: synthetic identifiers normalized "
+                                     f"({len(mapping)} names)\n" + result.output)
                 with open(output_path, "w", encoding="utf-8") as f:
                     f.write(result.output)
         except _TimeoutError as e:
@@ -211,6 +217,12 @@ def process_one(input_path: str, output_path: str, mode: str, timeout: float = 3
         disarm = _arm_timeout(timeout)
         try:
             result = deobfuscate_file(input_path, output_path, prefer=prefer)
+            if result.success and rename and mode != "disassembly":
+                result.output, mapping = rename_synthetic(result.output)
+                result.output = ("-- Renamer: synthetic identifiers normalized "
+                                 f"({len(mapping)} names)\n" + result.output)
+                with open(output_path, "w", encoding="utf-8") as f:
+                    f.write(result.output)
         except _TimeoutError as e:
             result = DeobfResult(
                 success=False, mode="skipped", output="",
@@ -246,7 +258,8 @@ def process_one(input_path: str, output_path: str, mode: str, timeout: float = 3
     return result
 
 
-def process_batch(input_dir: str, output_dir: str, mode: str, timeout: float = 30.0) -> int:
+def process_batch(input_dir: str, output_dir: str, mode: str, timeout: float = 30.0,
+                  rename: bool = True) -> int:
     """Process every .lua file under `input_dir` (recursively) into `output_dir`."""
     in_root = Path(input_dir)
     out_root = Path(output_dir)
@@ -278,7 +291,7 @@ def process_batch(input_dir: str, output_dir: str, mode: str, timeout: float = 3
         out_path = out_subdir / out_name
 
         print(f"[{idx}/{total}] ", end="", flush=True)
-        result = process_one(str(fpath), str(out_path), mode, timeout=timeout)
+        result = process_one(str(fpath), str(out_path), mode, timeout=timeout, rename=rename)
         if result.success:
             success += 1
         elif result.mode == "skipped":
@@ -336,6 +349,19 @@ def main(argv=None) -> int:
              "Use 0 to disable. On Unix, a timeout is a catchable exception "
              "(batch continues). On Windows, a timeout force-exits the process.",
     )
+    parser.add_argument(
+        "--rename",
+        dest="rename",
+        action="store_true",
+        help="Compatibility flag; synthetic-name normalization is already automatic.",
+    )
+    parser.add_argument(
+        "--no-rename",
+        dest="rename",
+        action="store_false",
+        help="Explicitly disable automatic synthetic-name normalization.",
+    )
+    parser.set_defaults(rename=True)
     args = parser.parse_args(argv)
 
     if not args.input:
@@ -346,13 +372,15 @@ def main(argv=None) -> int:
         if not args.output:
             print("[ERROR] --batch requires an output directory")
             return 1
-        return process_batch(args.input, args.output, args.mode, timeout=args.timeout)
+        return process_batch(args.input, args.output, args.mode, timeout=args.timeout,
+                             rename=args.rename)
 
     if not args.output:
         print("[ERROR] single-file mode requires both input and output paths")
         return 1
 
-    result = process_one(args.input, args.output, args.mode, timeout=args.timeout)
+    result = process_one(args.input, args.output, args.mode, timeout=args.timeout,
+                         rename=args.rename)
     return 0 if result.success else 2
 
 

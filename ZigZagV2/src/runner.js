@@ -162,6 +162,9 @@ async function runEngine(engineId, input, options = {}) {
     await fs.writeFile(inputPath, sourceBuffer, { mode: 0o600, flag: 'wx' });
 
     let toolResult;
+    const additionalFiles = [];
+    const integrationNotes = [];
+    let nameLoggerMetadata = null;
     if (dumper) {
       reportProgress(options, 'dump-static-analysis');
       if (dumper.id === 'luraph-constants') {
@@ -244,7 +247,66 @@ async function runEngine(engineId, input, options = {}) {
           renameReport: renamed.report,
         };
       } else {
+        if (engine.id === 'hercules') reportProgress(options, 'hercules-v2-decompile');
         toolResult = await runTool(engine.toolKey, inputPath, outputPath, toolOptions);
+      }
+    }
+
+    if (engine?.id === 'hercules') {
+      // The adapter applies its uploaded synthetic-name Renamer automatically;
+      // DiscordBot's existing semantic Renamer then supplies its validated map.
+      reportProgress(options, 'hercules-auto-rename');
+      if (options.nameLogger === false) {
+        nameLoggerMetadata = { status: 'disabled' };
+        integrationNotes.push('Name Logger was explicitly disabled for this run.');
+      } else {
+        const safeMode = require(path.join(config.discordBotSrc, 'safe-mode'));
+        if (safeMode.safeModeOn()) {
+          nameLoggerMetadata = { status: 'safe-mode-blocked' };
+          integrationNotes.push('Name Logger was skipped because SAFE_MODE is on: it executes the input in the isolated Logger Sandbox. Set SAFE_MODE=0 to attach its partial names/calls observation.');
+        } else {
+          reportProgress(options, 'hercules-name-logger');
+          const namesPath = path.join(workDir, 'hercules-name-observations.json');
+          try {
+            const namesResult = await runTool('namelogger', inputPath, namesPath, {
+              tmpDir: workDir,
+              timeoutMs: Math.min(options.nameLoggerTimeoutMs || 45000, 45000),
+              maxInputBytes,
+              maxOutputBytes: Math.min(maxOutputBytes, 8 * 1024 * 1024),
+            });
+            const namesCandidate = path.resolve(namesResult?.outputPath || namesPath);
+            const directNames = await fs.lstat(namesCandidate).catch(() => null);
+            if (!directNames?.isFile() || directNames.isSymbolicLink() || directNames.size < 1
+              || directNames.size > Math.min(maxOutputBytes, 8 * 1024 * 1024)) {
+              throw Object.assign(new Error('Invalid Name Logger output file.'), { code: 'NAME_LOGGER_FAILED' });
+            }
+            const realNames = await fs.realpath(namesCandidate);
+            const namesRelative = path.relative(await fs.realpath(workDir), realNames);
+            if (!namesRelative || namesRelative.startsWith(`..${path.sep}`) || namesRelative === '..' || path.isAbsolute(namesRelative)) {
+              throw Object.assign(new Error('Name Logger output escaped its workspace.'), { code: 'OUTPUT_PATH_INVALID' });
+            }
+            const namesBuffer = validateTextBuffer(await fs.readFile(namesCandidate), Math.min(maxOutputBytes, 8 * 1024 * 1024));
+            let report;
+            try { report = JSON.parse(namesBuffer.toString('utf8')); }
+            catch { throw Object.assign(new Error('Invalid Name Logger JSON.'), { code: 'NAME_LOGGER_FAILED' }); }
+            if (namesResult?.logger !== 'runtime-names' || namesResult?.partialAnalysis !== true
+              || report?.kind !== 'arena-runtime-luau-names-observation' || report?.partial !== true
+              || !Array.isArray(report.names) || !Array.isArray(report.calls)) {
+              throw Object.assign(new Error('Name Logger did not return a validated observation.'), { code: 'NAME_LOGGER_FAILED' });
+            }
+            const attachment = {
+              name: outputFilename(inputName, { id: 'hercules-names', extension: '.json' }),
+              buffer: namesBuffer,
+            };
+            additionalFiles.push(attachment);
+            nameLoggerMetadata = { status: 'attached', names: report.names.length, calls: report.calls.length };
+            integrationNotes.push(`Name Logger attached a partial sandbox observation: ${report.names.length} function-name entry label(s), ${report.calls.length} call type(s). Only executed paths were observed; completeness and original-name correctness are not guaranteed.`);
+          } catch (error) {
+            const code = typeof error?.code === 'string' && /^[A-Z_]+$/.test(error.code) ? error.code : 'LOGGER_FAILED';
+            nameLoggerMetadata = { status: 'unavailable', code };
+            integrationNotes.push(`Name Logger could not produce its supplementary observation (${code}); the static Hercules output is still attached.`);
+          }
+        }
       }
     }
     reportProgress(options, 'verifying-source');
@@ -292,6 +354,7 @@ async function runEngine(engineId, input, options = {}) {
             ? { ...selectedTool, extension: moonveilExtension }
             : selectedTool),
       buffer: outputBuffer,
+      additionalFiles,
       durationMs,
       inspectionOnly,
       extraNote: [
@@ -316,6 +379,7 @@ async function runEngine(engineId, input, options = {}) {
         toolResult?.renameStage?.status === 'applied'
           ? `A local static Renamer pass changed ${toolResult.renameStage.renamedNames} obfuscated binding name(s) across ${toolResult.renameStage.renamedOccurrences} declaration/reference occurrence(s). These are inferred reading names, not recovered original identifiers.`
           : null,
+        ...integrationNotes,
       ].filter(Boolean).join('\n\n') || null,
       metadata: {
         syntax: toolResult?.syntax || null,
@@ -324,6 +388,8 @@ async function runEngine(engineId, input, options = {}) {
         staticOnly,
         renameStage: toolResult?.renameStage || null,
         renameReport: toolResult?.renameReport || null,
+        nameLogger: nameLoggerMetadata,
+        additionalFiles: additionalFiles.map(file => ({ name: file.name, size: file.buffer.length })),
         prometheus25: toolResult?.prometheus25 || null,
       },
     };
