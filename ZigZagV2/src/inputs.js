@@ -22,11 +22,11 @@ function attachmentsOf(message) {
 
 function validateTextBuffer(value, maxBytes) {
   const buffer = Buffer.isBuffer(value) ? value : Buffer.from(value || '');
-  if (!buffer.length) throw new InputError('The source file is empty.');
+  if (!buffer.length) throw new InputError('The source file is empty.', 'INPUT_EMPTY');
   if (buffer.length > maxBytes) throw new InputError('The source exceeds the configured size limit.', 'INPUT_LIMIT');
-  if (buffer.includes(0)) throw new InputError('The file contains binary data; only UTF-8 Lua/Luau text is accepted.');
+  if (buffer.includes(0)) throw new InputError('The file contains binary data; only UTF-8 Lua/Luau text is accepted.', 'INPUT_BINARY');
   try { new TextDecoder('utf-8', { fatal: true }).decode(buffer); }
-  catch { throw new InputError('The file is not valid UTF-8 text.'); }
+  catch { throw new InputError('The file is not valid UTF-8 text.', 'INPUT_ENCODING'); }
   return buffer;
 }
 
@@ -67,43 +67,43 @@ async function obtainSource(message, rawText, maxBytes = config.maxInputBytes, o
   let text = String(rawText || '').trim();
 
   if (!attachments.length && !text && message?.reference?.messageId) {
-    if (typeof message.fetchReference !== 'function') throw new InputError('The referenced message could not be read.');
+    if (typeof message.fetchReference !== 'function') throw new InputError('The referenced message could not be read.', 'INPUT_REFERENCE_UNAVAILABLE');
     let referenced;
     try { referenced = await message.fetchReference(); }
-    catch { throw new InputError('The referenced message could not be read.'); }
+    catch { throw new InputError('The referenced message could not be read.', 'INPUT_REFERENCE_UNAVAILABLE'); }
     attachments = attachmentsOf(referenced);
     text = String(referenced?.content || '').trim();
   }
 
-  if (attachments.length > 1) throw new InputError('Attach one file per request.');
+  if (attachments.length > 1) throw new InputError('Attach one file per request.', 'INPUT_MULTIPLE_SOURCES');
   if (attachments.length === 1) {
-    if (text) throw new InputError('Use one attachment, one URL, or pasted Lua code—not more than one source.');
+    if (text) throw new InputError('Use one attachment, one URL, or pasted Lua code—not more than one source.', 'INPUT_MULTIPLE_SOURCES');
     const attachment = attachments[0];
     let name;
     try { name = validateFilename(attachment?.name || 'input.lua'); }
-    catch { throw new InputError('Supported upload types are .lua, .luau, and .txt.'); }
+    catch { throw new InputError('Supported upload types are .lua, .luau, and .txt.', 'INPUT_UNSUPPORTED_FILETYPE'); }
     if (Number(attachment?.size) > maxBytes) throw new InputError('The uploaded file exceeds the configured size limit.', 'INPUT_LIMIT');
-    if (!attachment?.url) throw new InputError('The uploaded file URL is unavailable.');
+    if (!attachment?.url) throw new InputError('The uploaded file URL is unavailable.', 'INPUT_ATTACHMENT_URL_MISSING');
     const fetched = await fetchText(attachment.url, maxBytes, options);
     return { ...fetched, name, source: 'attachment' };
   }
 
-  if (!text) throw new InputError('Attach a .lua/.luau/.txt file, paste Lua code, or provide one HTTPS URL.');
+  if (!text) throw new InputError('Attach a .lua/.luau/.txt file, paste Lua code, or provide one HTTPS URL.', 'INPUT_NO_SOURCE');
   const source = sourceFromText(text);
-  if (!source) throw new InputError('No Lua/Luau code or HTTPS URL was found.');
-  if (source.kind === 'url-many') throw new InputError(`Provide one HTTPS URL per request; found ${source.count}.`);
+  if (!source) throw new InputError('No Lua/Luau code or HTTPS URL was found.', 'INPUT_NO_LUA_SOURCE');
+  if (source.kind === 'url-many') throw new InputError(`Provide one HTTPS URL per request; found ${source.count}.`, 'INPUT_MULTIPLE_SOURCES');
   if (source.kind === 'url') return fetchText(source.url, maxBytes, options);
-  if (source.kind !== 'code') throw new InputError('The source could not be read.');
+  if (source.kind !== 'code') throw new InputError('The source could not be read.', 'INPUT_INVALID_SOURCE');
 
   const buffer = validateTextBuffer(Buffer.from(source.code, 'utf8'), maxBytes);
   return { buffer, name: 'pasted-source.lua', source: 'pasted' };
 }
 
 async function obtainFetch(message, rawText, maxBytes = config.maxInputBytes, options = {}) {
-  if (attachmentsOf(message).length) throw new InputError('Use `.get <HTTPS URL>` or `.fetch <HTTPS URL>` without an attachment.');
+  if (attachmentsOf(message).length) throw new InputError('Use `.get <HTTPS URL>` or `.fetch <HTTPS URL>` without an attachment.', 'INPUT_FETCH_SOURCE_INVALID');
   const text = String(rawText || '').trim();
   const urls = urlsIn(text);
-  if (urls.length !== 1) throw new InputError('Provide exactly one public HTTPS URL: `.get <url>` or `.fetch <url>`.');
+  if (urls.length !== 1) throw new InputError('Provide exactly one public HTTPS URL: `.get <url>` or `.fetch <url>`.', 'INPUT_FETCH_SOURCE_INVALID');
   return fetchText(urls[0], maxBytes, options);
 }
 

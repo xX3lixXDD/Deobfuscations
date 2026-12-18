@@ -106,9 +106,10 @@ function parseCommand(content) {
     return { kind: 'decor', action: text.replace(/^\.decor\s*/i, '').trim() };
   }
   if (/^\.emojis(?:\s|$)/i.test(text)) return { kind: 'emojis', argument: text.replace(/^\.emojis\s*/i, '') };
-  const match = /^(\.loader|\.decomplier|\.luac|\.lbc|\.psu|\.ib2|\.77deobf|\.hec|\.irv|\.gofenv|\.gof14|\.gof|\.azt|\.phs|\.mnv2|\.mnv|\.eat|\.lph|\.xh|\.exfenv|\.exf|\.lus|\.77|\.25ms|\.detect|\.deobf|\.wrd|\.lob|\.rename|\.names|\.format|\.reconstruct|\.msc|\.ms3|\.ms2|\.clyd|\.obs|\.obsc|\.hook|\.dump|\.snv|\.rbx|\.wyn|\.flc|\.get)(?:\s+([\s\S]*))?$/i.exec(text);
+  const match = /^(\.loader|\.decomplier|\.luac|\.lbc|\.psu|\.ib2|\.77deobf|\.hec|\.irv|\.gofenv|\.gof14|\.gof|\.azt|\.phs|\.mnv2|\.mnv|\.eat|\.lph|\.xh|\.exfenv|\.exf|\.lus|\.77|\.25ms|\.detect|\.deobf|\.lurp|\.wrd|\.lob|\.rename|\.names|\.format|\.reconstruct|\.msc|\.ms3|\.ms2|\.clyd|\.obs|\.obsc|\.hook|\.dump|\.snv|\.rbx|\.wyn|\.flc|\.get)(?:\s+([\s\S]*))?$/i.exec(text);
   if (!match) return null;
-  const command = match[1].toLowerCase();
+  const rawCommand = match[1].toLowerCase();
+  const command = rawCommand === '.lurp' ? '.lph' : rawCommand;
   let remainder = (match[2] || '').trim();
   if (command === '.get') {
     // `--raw` asks for exactly what the URL answers, with no handshake: the way

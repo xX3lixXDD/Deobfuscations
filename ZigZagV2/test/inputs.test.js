@@ -43,12 +43,14 @@ test('URL inputs are passed through the injected bounded downloader', async () =
   assert.equal(result.source, 'url');
 });
 
-test('refuses multiple source URLs and binary/oversized files', async () => {
-  await assert.rejects(obtainSource({ attachments: [] }, 'https://a.example/a.lua https://b.example/b.lua', 4096), /one HTTPS URL/);
+test('refuses multiple source URLs and binary/oversized files with specific diagnostic codes', async () => {
+  await assert.rejects(obtainSource({ attachments: [] }, 'https://a.example/a.lua https://b.example/b.lua', 4096), error => error.code === 'INPUT_MULTIPLE_SOURCES');
   await assert.rejects(obtainSource({ attachments: [] }, 'return "x"', 4), /size limit/);
   await assert.rejects(obtainSource({ attachments: [] }, 'https://files.example/binary.lua', 4096, {
     downloadFromUrl: downloader(Buffer.from([0, 1, 2])),
-  }), /binary data/);
+  }), error => error.code === 'INPUT_BINARY');
+  await assert.rejects(obtainSource({ attachments: [] }, '', 4096), error => error.code === 'INPUT_NO_SOURCE');
+  await assert.rejects(obtainSource({ attachments: [] }, 'I did not attach the Lua file', 4096), error => error.code === 'INPUT_NO_LUA_SOURCE');
 });
 
 test('Get/Fetch accepts exactly one HTTPS URL and preserves the returned file bytes', async () => {

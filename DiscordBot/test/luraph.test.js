@@ -9,7 +9,11 @@ const {parseCommand} = require('../src/commands');
 const header = '-- This file was protected using Luraph Obfuscator v14.7 [https://lura.ph/]\n';
 const fixture = header + 'local x=[=[LPH!abcde]=];local url="https://example.org/x";return function() return x,loadstring(game:HttpGet(url))() end\n';
 
-test('Luraph command is registered', () => assert.equal(parseCommand('.lph').tool.key, 'luraph'));
+test('Luraph commands support both .lph and the .lurp alias', () => {
+  assert.equal(parseCommand('.lph').tool.key, 'luraph');
+  assert.equal(parseCommand('.lurp').tool.key, 'luraph');
+  assert.equal(parseCommand('.lurp https://example.org/sample.lua').remainder, 'https://example.org/sample.lua');
+});
 test('formatting checks preserve URLs and LPH blocks', () => {
   assert.equal(preserved(fixture, fixture.replace(';local url', ';\nlocal url')), true);
   assert.equal(preserved(fixture, fixture.replace('example.org', 'other.org')), false);
