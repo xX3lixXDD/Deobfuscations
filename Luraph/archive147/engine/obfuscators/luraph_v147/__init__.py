@@ -173,7 +173,7 @@ class LuraphV147(Obfuscator):
         job.normalize_chunk = normalize_chunk
         job.runtime_cfg = {"spin_trap": True, "chunk_min_bytes": 1,
                            "spin_step": 65536, "watchdog_budget": True, "no_luajit_bit": True,
-                           "capture_standalone_root": True}
+                           "capture_standalone_root": True, "player_name": "ArenaPlayer"}
         if decompressed:
             job.runtime_cfg["encoding_decompressed"] = decompressed
         return driver.run(job)

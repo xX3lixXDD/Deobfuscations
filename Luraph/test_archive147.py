@@ -20,6 +20,7 @@ from obfuscators.luraph_v147.unpack import ascii85, decode_blob, decode_zstd_fra
 import importlib
 unpack_module = importlib.import_module("obfuscators.luraph_v147.unpack")
 from obfuscators.luraph_v15 import vmmap
+import harness
 
 
 def encoded_words(data):
@@ -64,6 +65,23 @@ def zstd_compress(data, content_size=True):
 
 
 class TestArchive147(unittest.TestCase):
+    @unittest.skipUnless((RUNTIME / 'luau').is_file(), 'bundled Luau runtime required')
+    def test_player_name_space_and_hyphen_guards_use_a_roblox_valid_name(self):
+        source = (
+            'local name = game:GetService("Players").LocalPlayer.Name\n'
+            'if name:find(" ") or name:find("-") then error("player-name guard hit") end\n'
+            'print("NAME_GUARD_PASSED")\n'
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            trace, error = harness.run_once(
+                str(RUNTIME / 'luau'), source,
+                {'player_name':'ArenaPlayer', 'time_budget':3},
+                str(Path(tmp) / 'guard.harness.luau'), 5, False)
+        self.assertIsNone(error)
+        self.assertIn('-- run status: finished', trace)
+        self.assertIn('print("NAME_GUARD_PASSED")', trace)
+        self.assertNotIn('player-name guard hit', trace)
+
     def test_ascii85_requires_complete_groups_and_valid_marker(self):
         self.assertEqual(ascii85('LPH!z!!!!!'), bytes(8))
         for value in ('', 'ABCD!!!!!', 'LPH!', 'LPH!a', 'LPH!!!!!!x', 'LPH!~~~~~', 'LPH!uuuuu'):
