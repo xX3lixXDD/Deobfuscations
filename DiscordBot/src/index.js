@@ -2002,7 +2002,7 @@ async function handleMessage(message) {
       timer.unref?.();
       const versions = ['14.7', '14.8', '14.9', '15.0'];
       const rows = [new ActionRowBuilder().addComponents(...versions.map(version => {
-        const enabled = detected === version && (version === '14.7' || version === '15.0');
+        const enabled = detected === version && (version === '14.7' || version === '14.8' || version === '15.0');
         const button = new ButtonBuilder().setCustomId(`lurp-version:${token}:${version.replace('.', '-')}`)
           .setLabel(`Luraph v${version}${detected === version ? ' · موصى به' : ''}`)
           .setStyle(detected === version ? ButtonStyle.Success : ButtonStyle.Secondary)
@@ -2012,7 +2012,7 @@ async function handleMessage(message) {
       const panel = card({title:'Luraph · version analysis', tone:'scan',
         facts:[cardFact('Detected version', detected ? `Luraph v${detected}` : 'Unknown / unsupported'),
           cardFact('Recommendation', detected ? `Luraph v${detected} · موصى به` : 'No version could be reliably detected')],
-        blocks:[cardBlock('Version options', 'v14.7 uses the isolated larpcorrupt engine and remains experimental. v14.8 and v14.9 are not implemented. v15.0 is experimental; output may contain errors and is not verified.')], rows});
+        blocks:[cardBlock('Version options', 'v14.7 uses the isolated larpcorrupt engine and remains experimental. v14.8 now uses an isolated experimental engine; output is always marked partial and is not verified. v14.9 is not implemented. v15.0 is experimental; output may contain errors and is not verified.')], rows});
       const payload = withComponentsV2Flag({components:[panel.toJSON()], allowedMentions:{parse:[]}});
       const pendingBytes = [...pendingSelections.values()].reduce((sum, entry) => sum + (entry.input?.buffer?.length || 0), 0);
       if (pendingSelections.size >= MAX_PENDING_SELECTIONS || pendingBytes + input.buffer.length > MAX_PENDING_BYTES) {

@@ -7,6 +7,8 @@ closed; the legacy v14 archive path has a separate unconfined caller.
 import importlib.util
 import os
 import resource
+import re
+import subprocess
 import sys
 
 sys.dont_write_bytecode = True
@@ -18,7 +20,7 @@ try:
     flags = sys.argv[3:]
     # --debug keeps the capture intermediates (result.protos.json) in the work
     # directory for the ZigZag constants renderer; it adds no privileges.
-    if len(sys.argv) < 3 or sys.argv[2] not in ('14.3', '14.3-trace', '14.7', '14.7-larpcorrupt') or len(flags) != len(set(flags)) or any(flag not in ('--unconfined', '--bounded-lift', '--debug') for flag in flags) or ('--bounded-lift' in flags and sys.argv[2] != '14.7'):
+    if len(sys.argv) < 3 or sys.argv[2] not in ('14.3', '14.3-trace', '14.7', '14.8', '14.7-larpcorrupt') or len(flags) != len(set(flags)) or any(flag not in ('--unconfined', '--bounded-lift', '--debug') for flag in flags) or ('--bounded-lift' in flags and sys.argv[2] != '14.7'):
         raise RuntimeError('invalid arguments')
     work, version = os.path.realpath(sys.argv[1]), sys.argv[2]
     if not os.path.isabs(work) or not os.path.isdir(work):
@@ -51,6 +53,24 @@ try:
         # constants more quickly. It remains partial analysis and the caller
         # still enforces the overall worker timeout.
         os.environ.pop('DEOB_NO_SERVE', None)
+    if version == '14.8':
+        sys.stderr.write('LURAPH_SANDBOX_READY\n')
+        sys.stderr.flush()
+        command = ['/usr/bin/python3.11', os.path.join(work, 'engine', 'deob.py'),
+                   os.path.join(work, 'input.lua'), '-o', os.path.join(work, 'result.luau'),
+                   '--obfuscator', 'luraph_v14_8', '--no-pypy', '--timeout', '70', '--budget', '20', '--trace-fallback']
+        completed = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, timeout=85, check=False)
+        sys.stdout.buffer.write(completed.stdout[:1024*1024])
+        sys.stderr.buffer.write(completed.stderr[:1024*1024])
+        result_path = os.path.join(work, 'result.luau')
+        if completed.returncode == 0 and os.path.isfile(result_path):
+            with open(result_path, 'rb') as result_file:
+                prefix = result_file.read(4096).decode('utf-8', errors='replace')
+            result_kind = 'trace' if re.search(r'^-- [1-9]\d* statements? recorded\b', prefix, re.M) else 'devirt'
+            sys.stderr.write('\nLURAPH_RESULT_KIND=' + result_kind + '\n')
+            sys.exit(0)
+        sys.exit(completed.returncode or 1)
     if version == '14.7-larpcorrupt':
         sys.stderr.write('LURAPH_ALT_SANDBOX_READY\n')
         sys.stderr.flush()

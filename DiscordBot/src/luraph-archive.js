@@ -28,16 +28,18 @@ function boundedSummary(stderr, checkpoint = false) {
 }
 
 async function tryArchive(source, work, version, options = {}) {
-  if (!['14.3','14.3-trace','14.7'].includes(version)) return null;
+  if (!['14.3','14.3-trace','14.7','14.8'].includes(version)) return null;
   const traceMode = version === '14.3-trace';
   const boundedLift = version === '14.7' && options.archiveBoundedLift === true;
   const staticMode = version === '14.3';
-  const archive = path.join(root, 'Luraph', staticMode ? 'archive143' : 'archive147');
+  const version148 = version === '14.8';
+  const archive = path.join(root, 'Luraph', staticMode ? 'archive143' : version148 ? 'archive148' : 'archive147');
   const entry = staticMode ? 'bot_adapter.py' : 'deob.py';
   if (process.platform !== 'linux' || !fs.existsSync('/usr/bin/python3.11') ||
       !fs.existsSync(sandbox) || !fs.existsSync(path.join(archive, 'engine', entry)) ||
-      (!staticMode && (!fs.existsSync(path.join(archive, 'runtime', 'luau')) ||
-      !fs.existsSync(path.join(archive, 'runtime', 'luau-ast'))))) return null;
+      (!staticMode && (version148
+        ? (!fs.existsSync(path.join(archive, 'runtime-luau')) || !fs.existsSync(path.join(archive, 'runtime-luau-ast')))
+        : (!fs.existsSync(path.join(archive, 'runtime', 'luau')) || !fs.existsSync(path.join(archive, 'runtime', 'luau-ast')))))) return null;
   const job = path.join(work, traceMode ? 'archive-trace-job' : boundedLift ? 'archive-bounded-job' : 'archive-job');
   await fs.promises.mkdir(job, {mode:0o700});
   await fs.promises.cp(path.join(archive, 'engine'), path.join(job, 'engine'), {recursive:true});
@@ -45,7 +47,8 @@ async function tryArchive(source, work, version, options = {}) {
     await fs.promises.mkdir(path.join(job, 'engine', 'bin'), {recursive:true});
     for (const name of ['luau', 'luau-ast']) {
       const target = path.join(job, 'engine', 'bin', name);
-      await fs.promises.copyFile(path.join(archive, 'runtime', name), target);
+      const runtimeSource = version148 ? path.join(archive, `runtime-${name}`) : path.join(archive, 'runtime', name);
+      await fs.promises.copyFile(runtimeSource, target);
       await fs.promises.chmod(target, 0o755);
     }
   }
@@ -80,7 +83,9 @@ async function tryArchive(source, work, version, options = {}) {
   } else if (traceMode) {
     if (!result.stderr.includes('LURAPH_RESULT_KIND=trace\n') ||
         !result.stderr.includes('[*] run status: finished')) return null;
-  } else if (!result.stderr.includes('LURAPH_RESULT_KIND=devirt\n')) return null;
+  } else if (version148
+    ? !/^LURAPH_RESULT_KIND=(?:devirt|trace)$/m.test(result.stderr)
+    : !result.stderr.includes('LURAPH_RESULT_KIND=devirt\n')) return null;
   // Never follow a symlink created by a worker; cap and validate before return.
   let file;
   try {
@@ -92,7 +97,8 @@ async function tryArchive(source, work, version, options = {}) {
     let text;
     try { text = new TextDecoder('utf-8', {fatal:true}).decode(bytes); } catch { return null; }
     if (!text.trim()) return null;
-    if (traceMode && !/^-- [1-9]\d* statements? recorded\b/m.test(text)) return null;
+    const behaviorTrace = /^-- [1-9]\d* statements? recorded\b/m.test(text);
+    if (traceMode && !behaviorTrace) return null;
     // Always syntax-check the returned candidate independently, never execute it.
     const check = await (options.archiveRunProcess || runProcess)('/usr/bin/prlimit', [
       '--as=4294967296', '--fsize=8388608', '--nofile=64', '--cpu=6',
@@ -103,18 +109,19 @@ async function tryArchive(source, work, version, options = {}) {
     // A failed capture can omit prototypes even when the captured ones lift
     // without errors. Never promote such an incomplete run to a full candidate.
     const captureIncomplete = !staticMode && captureStatus(result.stderr) !== 'finished';
-    const partial = boundedLift || staticMode || captureIncomplete || result.stderr.includes('LURAPH_CONSTANTS_INCOMPLETE\n') || /\berror\s*\(\s*["']devirt:|\b[1-9]\d* unlifted blocks?\b/i.test(text + '\n' + result.stderr);
-    const warning = traceMode
+    const partial = boundedLift || staticMode || version148 || captureIncomplete || result.stderr.includes('LURAPH_CONSTANTS_INCOMPLETE\n') || /\berror\s*\(\s*["']devirt:|\b[1-9]\d* unlifted blocks?\b/i.test(text + '\n' + result.stderr);
+    const warning = behaviorTrace
       ? '-- Behavior trace from a simulated run; NOT recovered source. Unseen branches are missing.\n'
       : boundedLift ? '-- Bounded experimental VM analysis, NOT recovered application source. Incomplete and unverified; do not execute.\n'
       : partial ? '-- Partial, unverified recovery; capture, constants, or devirtualization may be incomplete.\n'
       : '-- Experimental recovery; completeness and behavior are not verified.\n';
     const body = boundedLift ? text.replace(/^-- deobfuscated by kfc\r?\n/i, '') : text;
-    return {bytes:Buffer.from(warning + (checkpoint ? '-- Worker timed out; the last complete checkpoint is shown.\n' : '') + (boundedLift ? boundedSummary(result.stderr, checkpoint) : '') + body, 'utf8'), partial, trace:traceMode, vmAnalysis:boundedLift};
+    return {bytes:Buffer.from(warning + (checkpoint ? '-- Worker timed out; the last complete checkpoint is shown.\n' : '') + (boundedLift ? boundedSummary(result.stderr, checkpoint) : '') + body, 'utf8'), partial, trace:behaviorTrace || traceMode, vmAnalysis:boundedLift};
   } catch { return null; }
   finally { if (file) await file.close(); }
 }
 const tryArchive147 = (source, work, options) => tryArchive(source, work, '14.7', options);
+const tryArchive148 = (source, work, options) => tryArchive(source, work, '14.8', options);
 const tryArchive143 = (source, work, options) => tryArchive(source, work, '14.3', options);
 const tryArchive143Trace = (source, work, options) => tryArchive(source, work, '14.3-trace', options);
-module.exports = {tryArchive143, tryArchive143Trace, tryArchive147, boundedSummary};
+module.exports = {tryArchive143, tryArchive143Trace, tryArchive147, tryArchive148, boundedSummary};
