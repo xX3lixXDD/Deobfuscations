@@ -105,7 +105,7 @@ test('14.7 is routed to the sandboxed larpcorrupt runner and labelled unverified
     const input=path.join(dir,'in'); await fs.writeFile(input,header+'-- LPH'+ 'x'.repeat(1100)+'\nreturn 1');
     const candidate=Buffer.from('return function() error("devirt: unresolved") end');
     let called = false;
-    const result=await runLuraph(input,path.join(dir,'out'),{luraphVersion:'14.7',runLarpcorrupt147:async bytes=>{
+    const result=await runLuraph(input,path.join(dir,'out'),{luraphVersion:'14.7',tryArchive147:async()=>null,runLarpcorrupt147:async bytes=>{
       called=true; assert.ok(bytes.toString().startsWith(header));
       return {bytes:candidate,mode:'partial_candidate',sandboxed:true,completeness:'partial'};
     }});
@@ -114,7 +114,7 @@ test('14.7 is routed to the sandboxed larpcorrupt runner and labelled unverified
     assert.equal(result.luraphSandboxed,true);
     assert.equal(result.completeness,'partial');
     assert.deepEqual(await fs.readFile(result.outputPath),candidate);
-    await assert.rejects(runLuraph(input,path.join(dir,'failed'),{luraphVersion:'14.7',runLarpcorrupt147:async()=>{throw Error('sandbox unavailable')}}));
+    await assert.rejects(runLuraph(input,path.join(dir,'failed'),{luraphVersion:'14.7',tryArchive147:async()=>null,runLarpcorrupt147:async()=>{throw Error('sandbox unavailable')}}));
     await fs.writeFile(input,(header+'-- LPH'+ 'x'.repeat(1100)+'\nreturn 1').replace('v14.7','v14.3'));
     let called143 = false;
     const older = await runLuraph(input,path.join(dir,'older'),{tryArchive143:async()=>{called143=true;return {bytes:candidate,partial:true}}});

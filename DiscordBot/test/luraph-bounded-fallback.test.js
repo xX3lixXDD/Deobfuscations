@@ -159,3 +159,14 @@ test('incomplete constant discovery cannot be reported as a full result', {skip:
  const result=await tryArchive147(Buffer.from(src),d,{archiveRunProcess:fake});
  assert.equal(result.partial,true);assert.match(result.bytes.toString(),/constants.*incomplete/);
 });
+
+test('full v14.7 lift accepts only the sandbox readiness marker when archiveSandboxed is set', {skip:process.platform!=='linux'}, async t => {
+ const d=await dir(t);let first=true;
+ const fake=async(_command,args)=>{
+  if(first){first=false;assert.ok(!args.includes('--unconfined'));await fs.writeFile(path.join(args[1],'result.luau'),'return 1\n');return {stderr:'LURAPH_SANDBOX_READY\nLURAPH_RESULT_KIND=devirt\n[*] run status: finished\n'};}
+  return {stdout:'OK\n'};
+ };
+ const result=await tryArchive147(Buffer.from(src),d,{archiveSandboxed:true,archiveRunProcess:fake});
+ assert.equal(result.partial,false);
+ assert.match(result.bytes.toString(),/Experimental recovery/);
+});

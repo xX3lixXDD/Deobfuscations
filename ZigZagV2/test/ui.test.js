@@ -184,10 +184,11 @@ test('Luraph version panel keeps the four versions visible and enables only the 
   const buttons = payload.components.flatMap(component => component.components || [])
     .flatMap(component => component.components || []).filter(component => component.type === 2);
   assert.deepEqual(buttons.map(button => button.label), [
-    'Luraph v14.7 · Recommended', 'Luraph v14.8', 'Luraph v14.9', 'Luraph v15.0',
+    'Luraph v14.7 · Recommended', 'Luraph v14.8', 'Luraph v14.9', 'Luraph v15.0', 'Run Logger',
   ]);
-  assert.deepEqual(buttons.map(button => button.disabled), [false, true, true, true]);
+  assert.deepEqual(buttons.map(button => button.disabled), [false, true, true, true, false]);
   assert.equal(buttons[0].style, ButtonStyle.Success);
+  assert.equal(buttons[4].style, ButtonStyle.Secondary);
 });
 
 test('dumper picker keeps all choices visible and highlights the default Logger recommendation', () => {

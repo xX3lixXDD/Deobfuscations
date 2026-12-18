@@ -118,7 +118,9 @@ test('.lurp shows the detected version to the configured bot owner only', async 
   assert.match(analysisHistory, /Preparing choices/);
   assert.match(v2Text(owner.status.payload), /Detected Luraph v14\.7/);
   const buttons = v2Nodes(owner.status.payload).filter(node => node.type === 2);
-  assert.deepEqual(buttons.map(button => button.disabled), [false, true, true, true]);
+  assert.deepEqual(buttons.slice(0, 4).map(button => button.disabled), [false, true, true, true]);
+  assert.equal(buttons[4].label, 'Run Logger');
+  assert.equal(buttons[4].disabled, false);
   const token = buttons[0].custom_id.match(/^zigzag:lurp:([a-f0-9]{20}):14-7$/)[1];
   const click = fakeInteraction(`zigzag:lurp:${token}:14-7`, ownerId, owner.status.id);
   click.guildId = owner.guildId;
@@ -129,6 +131,25 @@ test('.lurp shows the detected version to the configured bot owner only', async 
   const other = fakeMessage('.lurp', 'not-owner');
   await bot.handleMessage(other);
   assert.match(v2Text(other.status.payload), /restricted to the bot owner/i);
+});
+
+test('.lurp panel exposes Logger separately from the versioned Luraph deobfuscator', async t => {
+  const ownerId = String(require(require('node:path').join(config.discordBotSrc, 'config')).ownerId);
+  let selected = null;
+  const bot = createBot({
+    client:new FakeClient(), config:testConfig(), ownerId,
+    obtainSource:async()=>({buffer:Buffer.from('-- This file was protected using Luraph Obfuscator v14.7\\nreturn true'),name:'sample.lua'}),
+    runEngine:async engineId=>{selected=engineId;return {engine:{id:engineId,label:engineId},outputName:'trace.luau',buffer:Buffer.from('return true'),durationMs:5};},
+  });
+  t.after(()=>bot.stop());
+  const owner=fakeMessage('.lurp',ownerId);
+  await bot.handleMessage(owner);
+  const logger=v2Nodes(owner.status.payload).find(node=>node.type===2&&node.label==='Run Logger');
+  assert.ok(logger);
+  const click=fakeInteraction(logger.custom_id,ownerId,owner.status.id);
+  click.guildId=owner.guildId;
+  await bot.handleInteraction(click);
+  assert.equal(selected,'arena-env-logger');
 });
 
 test('help and engine-list replies match the ZigZag V2 Components V2 layout', async t => {

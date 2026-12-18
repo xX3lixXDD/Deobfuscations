@@ -52,10 +52,12 @@ async function tryArchive(source, work, version, options = {}) {
   await fs.promises.mkdir(path.join(job, 'tmp'));
   await fs.promises.writeFile(path.join(job, 'input.lua'), source, {mode:0o600, flag:'wx'});
   const timeoutMs = Math.max(1000, Math.min(options.archiveTimeoutMs || 90000, options.timeoutMs || 100000, 100000));
+  const sandboxed = options.archiveSandboxed === true;
   let result;
   let checkpoint = false;
   try {
-    result = await (options.archiveRunProcess || runProcess)('/usr/bin/python3.11', [sandbox, job, version, '--unconfined', ...(boundedLift ? ['--bounded-lift'] : [])], {
+    result = await (options.archiveRunProcess || runProcess)('/usr/bin/python3.11', [sandbox, job, version,
+      ...(sandboxed ? [] : ['--unconfined']), ...(boundedLift ? ['--bounded-lift'] : [])], {
       cwd:job, timeoutMs, maxOutputBytes:2*1024*1024, cleanupProcessGroup:true,
       captureFailureStdout:boundedLift,
       env:{PATH:'/usr/bin:/bin', HOME:job, TMPDIR:path.join(job,'tmp'), LANG:'C.UTF-8'}
@@ -66,12 +68,13 @@ async function tryArchive(source, work, version, options = {}) {
     // Keep the same output screening as successful workers and reject all other
     // failures; input code is never trusted to supply a finished result.
     if (!boundedLift || error?.code !== 'ETIMEDOUT' || typeof error.stderr !== 'string' || typeof error.stdout !== 'string' ||
-        !error.stderr.includes('LURAPH_ENGINE_READY\n') || !error.stderr.includes('LURAPH_CHECKPOINT_READY\n') ||
+        !error.stderr.includes(sandboxed ? 'LURAPH_SANDBOX_READY\n' : 'LURAPH_ENGINE_READY\n') || !error.stderr.includes('LURAPH_CHECKPOINT_READY\n') ||
         require('./sandbox').scanSandboxResult({stdout:error.stdout, stderr:error.stderr}).verdict === 'refused') return null;
     result = {stderr:error.stderr};
     checkpoint = true;
   }
-  if (!result.stderr?.includes('LURAPH_ENGINE_READY\n')) return null;
+  const readyMarker = sandboxed ? 'LURAPH_SANDBOX_READY\n' : 'LURAPH_ENGINE_READY\n';
+  if (!result.stderr?.includes(readyMarker)) return null;
   if (checkpoint) {
     // No result-kind marker can exist until the worker finishes.
   } else if (traceMode) {

@@ -452,8 +452,7 @@ async function runEngine(engineId, input, options = {}) {
             ? { ...selectedTool, extension: moonveilExtension }
             : selectedTool;
     const outputName = outputFilename(inputName, deliveryTool);
-    if (/\.(?:lua|luau)$/i.test(outputName)
-      && (dumper?.staticOnly !== true || engine?.id === 'luraph')) {
+    if (/\.(?:lua|luau)$/i.test(outputName)) {
       const { brandSource } = require(path.join(config.discordBotSrc, 'output-branding'));
       outputBuffer = Buffer.from(brandSource(outputBuffer.toString('utf8')), 'utf8');
       if (outputBuffer.length > maxOutputBytes) throw Object.assign(new Error('Branded output exceeds the configured size limit.'), { code: 'OUTPUT_LIMIT' });
