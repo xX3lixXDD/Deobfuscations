@@ -208,6 +208,21 @@ function buildDumperRows(token) {
     .setDisabled(false)))];
 }
 
+function buildLuraphVersionCard(token, detectedVersion) {
+  const versions = ['14.3', '14.7'];
+  const rows = [new ActionRowBuilder().addComponents(...versions.map(version => new ButtonBuilder()
+    .setCustomId(`zigzag:lurp:${token}:${version.replace('.', '-')}`)
+    .setLabel(`Luraph v${version}${detectedVersion === version ? ' · Detected' : ''}`)
+    .setStyle(detectedVersion === version ? ButtonStyle.Success : ButtonStyle.Secondary)
+    .setDisabled(false)))];
+  return v2Payload({
+    title: 'Luraph · version panel', tone: null,
+    lead: detectedVersion ? `Detected Luraph v${detectedVersion}; choose the matching version.` : 'Choose the Luraph version to run the matching experimental adapter.',
+    blocks: [block('Available adapters', 'Only v14.3 and v14.7 are currently routed. Results may be partial and are not guaranteed recovered source.')],
+    rows,
+  });
+}
+
 function buildDumperPickerCard(token) {
   return v2Payload({
     title: 'Choose constants dumper',
@@ -506,7 +521,7 @@ function helpButtons() {
 function buildHelpCard(prefix = '.') {
   const lines = [
     `**${prefix}deobf** - Detect and choose a supported Lua/Luau deobfuscator.`,
-    `**${prefix}lurp** - Run the experimental Luraph analysis path in its isolated backend.`,
+    `**${prefix}lurp** - Open the Luraph version panel; select a supported version to continue.`,
     `**${prefix}dump** - Choose a constants dumper; static analysis is the default.`,
     `**${prefix}detect** - Identify likely obfuscator families without running the sample.`,
     `**${prefix}rename** - Create a separate, conservative renamed copy.`,
@@ -593,6 +608,7 @@ module.exports = {
   buildFetchedCard,
   buildHelpActionCard,
   buildHelpCard,
+  buildLuraphVersionCard,
   buildPickerCard,
   buildPickerRows,
   buildProcessingCard,

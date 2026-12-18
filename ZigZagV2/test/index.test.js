@@ -202,10 +202,10 @@ test('`.deobf` shows the picker and a valid click runs exactly the selected engi
   assert.equal(bot.pendingSelections.size, 0, 'selection is one-use');
 });
 
-test('`.lurp` runs direct Luraph engine with pasted source and URL input', async t => {
+test('`.lurp` opens the Luraph version panel for pasted source and URL input', async t => {
   const calls = [];
   const bot = createBot({
-    client: new FakeClient(), config: testConfig(),
+    client: new FakeClient(), config: testConfig(), ownerId: 'user-1',
     runEngine: async (engineId, input) => {
       calls.push({ engineId, text: input.buffer.toString() });
       return { engine: { id: engineId, label: 'Luraph' }, inputName: input.name,
@@ -215,12 +215,19 @@ test('`.lurp` runs direct Luraph engine with pasted source and URL input', async
   t.after(() => bot.stop());
   const message = fakeMessage('.lurp print(1)');
   await bot.handleMessage(message);
+  assert.deepEqual(calls, [], 'command opens the version panel instead of running an engine immediately');
+  assert.match(v2Text(message.status.payload), /Luraph · version panel/);
+  const buttons = v2Nodes(message.status.payload).filter(component => component.type === 2);
+  assert.deepEqual(buttons.map(button => button.label), ['Luraph v14.3', 'Luraph v14.7']);
+  const selectedButton = buttons.find(button => button.custom_id.endsWith(':14-7'));
+  const selection = fakeInteraction(selectedButton.custom_id);
+  await bot.handleInteraction(selection);
   assert.deepEqual(calls, [{ engineId: 'luraph', text: 'print(1)' }]);
-  assert.equal(message.status.payload.files[0].name, 'pasted-source.zigzag-luraph.luau');
+  assert.equal(selection.payload.files[0].name, 'pasted-source.zigzag-luraph.luau');
 
   const urlCalls = [];
   const urlBot = createBot({
-    client: new FakeClient(), config: testConfig(),
+    client: new FakeClient(), config: testConfig(), ownerId: 'user-1',
     downloadFromUrl: async url => {
       urlCalls.push(url);
       return { name: 'wrapped.lua', buffer: Buffer.from('return 42') };
@@ -235,8 +242,11 @@ test('`.lurp` runs direct Luraph engine with pasted source and URL input', async
   const urlMessage = fakeMessage('.lurp https://files.example/wrapped.lua');
   await urlBot.handleMessage(urlMessage);
   assert.deepEqual(urlCalls, ['https://files.example/wrapped.lua']);
+  const urlButtons = v2Nodes(urlMessage.status.payload).filter(component => component.type === 2);
+  const urlSelection = fakeInteraction(urlButtons.find(button => button.custom_id.endsWith(':14-7')).custom_id);
+  await urlBot.handleInteraction(urlSelection);
   assert.deepEqual(calls[1], { engineId: 'luraph', text: 'return 42' });
-  assert.equal(urlMessage.status.payload.files[0].name, 'wrapped.zigzag-luraph.luau');
+  assert.equal(urlSelection.payload.files[0].name, 'wrapped.zigzag-luraph.luau');
 });
 
 test('`.deobf` keeps all engine buttons visible but disables unsupported inputs', async t => {

@@ -27,6 +27,7 @@ const {
   buildFetchedCard,
   buildHelpActionCard,
   buildHelpCard,
+  buildLuraphVersionCard,
   buildPickerCard,
   buildProcessingCard,
   buildSuccessCard,
@@ -210,6 +211,8 @@ function safeFilename(value, fallback = 'fetched.lua') {
 
 function createBot(options = {}) {
   const botConfig = options.config || config;
+  const ownerId = String(options.ownerId || process.env.BOT_OWNER_ID
+    || require(path.join(botConfig.discordBotSrc, 'config')).ownerId || '').trim();
   const client = options.client || new Client({
     intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.DirectMessages, GatewayIntentBits.MessageContent],
     partials: [Partials.Channel],
@@ -223,6 +226,7 @@ function createBot(options = {}) {
   const sourceReader = options.obtainSource || obtainSource;
   const fetchReader = options.obtainFetch || obtainFetch;
   const pendingSelections = new Map();
+  const pendingLuraphSelections = new Map();
   const activeUsers = new Set();
   let botReady = false;
   let healthServer = null;
@@ -284,7 +288,10 @@ function createBot(options = {}) {
 
   async function runWithProgress(engineId, input, edit, engineOptions = {}) {
     const dumper = DUMPER_BY_ID.get(engineId);
-    const engine = dumper || (engineId === 'rename' ? RENAME : ENGINE_BY_ID.get(engineId) || DIRECT_ENGINES.get(engineId));
+    const direct = engineId === 'luraph' && engineOptions.luraphVersion
+      ? { ...DIRECT_ENGINES.get('luraph'), label: `Luraph v${engineOptions.luraphVersion} (experimental)` }
+      : null;
+    const engine = dumper || (engineId === 'rename' ? RENAME : ENGINE_BY_ID.get(engineId) || direct || DIRECT_ENGINES.get(engineId));
     if (!engine) throw Object.assign(new Error('Unknown ZigZag engine.'), { code: 'UNKNOWN_ENGINE' });
     const execute = dumper ? runDumper : run;
     const startedAt = performance.now();
@@ -324,6 +331,10 @@ function createBot(options = {}) {
     const command = parseCommand(message.content, botConfig.prefix);
     if (!command) return;
     if (!permitted(message)) return;
+    if (command.name === 'lurp' && (!ownerId || String(message.author.id) !== ownerId)) {
+      await message.reply(buildErrorCard('The Luraph version panel is restricted to the bot owner.', { title: 'Owner only' }));
+      return;
+    }
 
     if (command.name === 'help') {
       await message.reply(buildHelpCard(botConfig.prefix));
@@ -409,6 +420,25 @@ function createBot(options = {}) {
       const input = await queue.enqueue(() => sourceReader(message, command.args, botConfig.maxInputBytes, {
         ...(command.name === 'lurp' && options.downloadFromUrl ? { downloadFromUrl: options.downloadFromUrl } : {}),
       }));
+      if (command.name === 'lurp') {
+        const source = new TextDecoder('utf-8', { fatal: true }).decode(input.buffer);
+        const match = /^\s*--\s*This file was protected using Luraph Obfuscator v(14\.3|14\.7)(?:\s|\[|$)/im.exec(source.slice(0, 8192));
+        const detectedVersion = match?.[1] || null;
+        for (const [token, entry] of pendingLuraphSelections) {
+          if (entry.userId === userId) pendingLuraphSelections.delete(token);
+        }
+        if (pendingLuraphSelections.size >= botConfig.maxPendingSelections) {
+          throw new InputError('Too many pending Luraph panels. Try again after an earlier panel expires.', 'SELECTION_BUSY');
+        }
+        const token = randomBytes(10).toString('hex');
+        pendingLuraphSelections.set(token, {
+          userId, messageId: status.id, input, detectedVersion,
+          expiresAt: Date.now() + botConfig.selectionTtlMs,
+        });
+        await editStatus(status, buildLuraphVersionCard(token, detectedVersion));
+        stopAnalysisHeartbeat();
+        return;
+      }
       if (runsDetection) {
         const source = new TextDecoder('utf-8', { fatal: true }).decode(input.buffer);
         await setAnalysisStage('detecting-obfuscator', input.buffer.length);
@@ -503,6 +533,55 @@ function createBot(options = {}) {
       } else {
         await interaction.reply(payload).catch(() => {});
       }
+      return;
+    }
+    const luraphSelection = /^zigzag:lurp:([a-f0-9]{20}):(14-3|14-7)$/.exec(String(interaction.customId || ''));
+    if (luraphSelection) {
+      const [, token, encodedVersion] = luraphSelection;
+      const version = encodedVersion.replace('-', '.');
+      const entry = pendingLuraphSelections.get(token);
+      if (!entry || entry.expiresAt <= Date.now() || entry.messageId !== interaction.message?.id) {
+        pendingLuraphSelections.delete(token);
+        await ephemeralError(interaction, 'This Luraph panel has expired. Run `.lurp` again.');
+        return;
+      }
+      if (!ownerId || String(interaction.user?.id) !== ownerId || entry.userId !== String(interaction.user?.id)) {
+        await ephemeralError(interaction, 'Only the bot owner who opened this Luraph panel can use it.');
+        return;
+      }
+      if (entry.detectedVersion && entry.detectedVersion !== version) {
+        await ephemeralError(interaction, `This sample is marked as Luraph v${entry.detectedVersion}; choose the detected version.`);
+        return;
+      }
+      if (activeUsers.has(entry.userId)) {
+        await ephemeralError(interaction, 'You already have a ZigZag job in progress.');
+        return;
+      }
+      pendingLuraphSelections.delete(token);
+      activeUsers.add(entry.userId);
+      let acknowledged = false;
+      try {
+        await interaction.deferUpdate();
+        acknowledged = true;
+        const result = await runWithProgress('luraph', entry.input, payload => interaction.editReply({
+          ...payload, allowedMentions: ALLOWED_MENTIONS,
+        }), { luraphVersion: version });
+        const attachmentName = safeFilename(result.outputName, 'luraph-output.luau');
+        await interaction.editReply(buildSuccessCard(result, {
+          attachmentName, file: { attachment: result.buffer, name: attachmentName },
+        }));
+      } catch (error) {
+        const payload = buildErrorCard(publicError(error));
+        if (acknowledged) await interaction.editReply(payload).catch(() => {});
+        else await ephemeralError(interaction, publicError(error));
+        console.error(`[ZigZag v2] Luraph panel failed (${cleanErrorCode(error)})`);
+      } finally {
+        activeUsers.delete(entry.userId);
+      }
+      return;
+    }
+    if (String(interaction.customId || '').startsWith('zigzag:lurp:')) {
+      await ephemeralError(interaction, 'That Luraph version button is invalid or unavailable.');
       return;
     }
     const selected = parseSelectionId(interaction.customId);
