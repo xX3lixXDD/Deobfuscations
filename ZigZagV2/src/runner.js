@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { performance } = require('node:perf_hooks');
 const config = require('./config');
-const { ENGINE_BY_ID, DUMPER_BY_ID, RENAME } = require('./catalog');
+const { ENGINE_BY_ID, DIRECT_ENGINES, DUMPER_BY_ID, RENAME } = require('./catalog');
 const { validateTextBuffer } = require('./inputs');
 const { runWynFuscateConstantDumper } = require('./wynfuscate-constant-dumper');
 
@@ -131,7 +131,7 @@ async function assertChaoticGood(inputPath, options = {}) {
 async function runEngine(engineId, input, options = {}) {
   const runTool = options.runTool || runSharedTool;
   const dumper = DUMPER_BY_ID.get(engineId);
-  const engine = engineId === 'rename' ? RENAME : ENGINE_BY_ID.get(engineId);
+  const engine = engineId === 'rename' ? RENAME : ENGINE_BY_ID.get(engineId) || DIRECT_ENGINES.get(engineId);
   const selectedTool = dumper || engine;
   if (!selectedTool) throw Object.assign(new Error('Unknown ZigZag engine.'), { code: 'UNKNOWN_ENGINE' });
   // Static dumpers have separate read-only paths. Never route Luraph through
@@ -329,9 +329,9 @@ async function runEngine(engineId, input, options = {}) {
     const durationMs = Math.max(0, Math.round(performance.now() - startedAt));
     const inspectionOnly = toolResult?.inspectionOnly === true;
     const inspectionAnalysis = toolResult?.externalAnalysis || null;
-    const inspectionReportOnly = inspectionOnly && !inspectionAnalysis?.candidate;
+    const inspectionReportOnly = inspectionOnly && !inspectionAnalysis?.candidate && selectedTool.id !== 'luraph';
     const behaviorCheckRan = ['same', 'differs', 'failed'].includes(inspectionAnalysis?.verification?.status);
-    const staticOnly = dumper?.staticOnly === true || toolResult?.staticOnly === true || (inspectionOnly && !behaviorCheckRan);
+    const staticOnly = dumper?.staticOnly === true || toolResult?.staticOnly === true || (inspectionOnly && !behaviorCheckRan && selectedTool.id !== 'luraph');
     reportProgress(options, 'preparing-download');
 
     // Arena parity for MoonVeil deliveries: a delivered static candidate is a
@@ -358,9 +358,17 @@ async function runEngine(engineId, input, options = {}) {
       durationMs,
       inspectionOnly,
       extraNote: [
-        dumper?.note || moonveilResultNote(toolResult) || (inspectionOnly
-          ? moonveilInspectionNote(inspectionAnalysis)
-          : toolResult?.partialAnalysis ? 'The engine marked this result as a partial analysis.' : null),
+        dumper?.note || moonveilResultNote(toolResult) || (selectedTool.id === 'luraph'
+          ? toolResult?.luraphMode === 'behavior_trace'
+            ? 'Partial Luraph behavior trace only; it is not recovered source and unobserved branches are missing.'
+            : toolResult?.luraphMode === 'partial_candidate'
+              ? 'Experimental partial Luraph candidate; completeness and behavior are unverified.'
+              : toolResult?.luraphMode === 'candidate'
+                ? 'Experimental Luraph candidate; source completeness and behavior are unverified.'
+                : 'Luraph did not produce a verified source candidate; the attachment may be an unchanged or formatted wrapper.'
+          : inspectionOnly
+            ? moonveilInspectionNote(inspectionAnalysis)
+            : toolResult?.partialAnalysis ? 'The engine marked this result as a partial analysis.' : null),
         selectedTool.id === '25ms'
           ? `Raw Prometheus25 engine output; ${toolResult.prometheus25.vmFunctionsLifted} VM function(s) lifted, ${toolResult.prometheus25.missingEntries} missing entry block(s), syntax ${toolResult.prometheus25.syntax.valid ? 'valid' : 'invalid'}. No renaming or output rewriting was applied; source recovery is not established.`
           : null,
@@ -386,6 +394,8 @@ async function runEngine(engineId, input, options = {}) {
         partialAnalysis: toolResult?.partialAnalysis === true,
         inspectionOnly,
         staticOnly,
+        luraphMode: toolResult?.luraphMode || null,
+        luraphVersion: toolResult?.luraphVersion || null,
         renameStage: toolResult?.renameStage || null,
         renameReport: toolResult?.renameReport || null,
         nameLogger: nameLoggerMetadata,

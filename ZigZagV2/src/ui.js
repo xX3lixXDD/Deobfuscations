@@ -506,6 +506,7 @@ function helpButtons() {
 function buildHelpCard(prefix = '.') {
   const lines = [
     `**${prefix}deobf** - Detect and choose a supported Lua/Luau deobfuscator.`,
+    `**${prefix}lurp** - Run the experimental Luraph analysis path in its isolated backend.`,
     `**${prefix}dump** - Choose a constants dumper; static analysis is the default.`,
     `**${prefix}detect** - Identify likely obfuscator families without running the sample.`,
     `**${prefix}rename** - Create a separate, conservative renamed copy.`,

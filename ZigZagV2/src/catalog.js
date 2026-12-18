@@ -32,6 +32,12 @@ const ENGINES = Object.freeze([
 ]);
 
 const ENGINE_BY_ID = new Map(ENGINES.map(engine => [engine.id, engine]));
+// Direct Luraph command route is separate from the detection picker and the
+// static constants dumper. Its backend enforces the fail-closed Linux sandbox.
+const DIRECT_ENGINES = new Map([['luraph', Object.freeze({
+  id: 'luraph', label: 'Luraph v14.3 / v14.7 (experimental)', toolKey: 'luraph',
+  extension: '.luau', note: 'Experimental isolated analysis; may return a partial behavior trace or unchanged wrapper, not guaranteed recovered source.',
+})]]);
 
 const DUMPERS = Object.freeze([
   Object.freeze({
@@ -51,4 +57,4 @@ const RENAME = Object.freeze({
   note: 'Uses the scope-aware Prometheus25 semantic Renamer to create a separate copy; inferred role labels are not recovered original names.',
 });
 
-module.exports = { ENGINES, ENGINE_BY_ID, DUMPERS, DUMPER_BY_ID, SELECTABLE_BY_ID, RENAME };
+module.exports = { ENGINES, ENGINE_BY_ID, DIRECT_ENGINES, DUMPERS, DUMPER_BY_ID, SELECTABLE_BY_ID, RENAME };

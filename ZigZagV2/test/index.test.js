@@ -105,7 +105,7 @@ test('help and engine-list replies match the ZigZag V2 Components V2 layout', as
   const helpText = v2Text(help.status.payload);
   assert.match(helpText, /^## ZigZag V2$/m);
   assert.ok(helpText.includes('ZigZag V2 · by `mrd.dev`'));
-  for (const command of ['.deobf', '.dump', '.detect', '.rename', '.get <url>']) assert.ok(helpText.includes(command));
+  for (const command of ['.deobf', '.lurp', '.dump', '.detect', '.rename', '.get <url>']) assert.ok(helpText.includes(command));
   assert.match(helpText, /Attach a \.lua\/\.luau\/\.txt file, paste code, provide a URL, or reply to a sample\./);
   const helpRow = helpContainer.components.find(component => component.type === 1);
   assert.deepEqual(helpRow.components.map(button => button.label), ['Start', 'Deobfuscation', 'Dump', 'Tools']);
@@ -200,6 +200,23 @@ test('`.deobf` shows the picker and a valid click runs exactly the selected engi
   assert.deepEqual(pickerRows.map(row => row.components.length), [3, 4], 'all seven engine buttons remain visible');
   assert.deepEqual(pickerButtons.map(button => button.disabled), [true, false, true, true, true, true, true]);
   assert.equal(bot.pendingSelections.size, 0, 'selection is one-use');
+});
+
+test('`.lurp` runs direct Luraph engine with a pasted source argument', async t => {
+  const calls = [];
+  const bot = createBot({
+    client: new FakeClient(), config: testConfig(),
+    runEngine: async (engineId, input) => {
+      calls.push({ engineId, text: input.buffer.toString() });
+      return { engine: { id: engineId, label: 'Luraph' }, inputName: input.name,
+        outputName: 'pasted-source.zigzag-luraph.luau', buffer: Buffer.from('-- trace\\n'), durationMs: 1 };
+    },
+  });
+  t.after(() => bot.stop());
+  const message = fakeMessage('.lurp print(1)');
+  await bot.handleMessage(message);
+  assert.deepEqual(calls, [{ engineId: 'luraph', text: 'print(1)' }]);
+  assert.equal(message.status.payload.files[0].name, 'pasted-source.zigzag-luraph.luau');
 });
 
 test('`.deobf` keeps all engine buttons visible but disables unsupported inputs', async t => {

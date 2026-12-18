@@ -11,7 +11,7 @@ const {
 } = require('discord.js');
 const config = require('./config');
 const { parseCommand, parseSelectionId } = require('./commands');
-const { DUMPERS, DUMPER_BY_ID, ENGINE_BY_ID, RENAME } = require('./catalog');
+const { DUMPERS, DUMPER_BY_ID, ENGINE_BY_ID, DIRECT_ENGINES, RENAME } = require('./catalog');
 const { supportedEngineIds } = require('./detection');
 const { detectForZigZag } = require('./detector');
 const { InputError, obtainFetch, obtainSource } = require('./inputs');
@@ -282,9 +282,9 @@ function createBot(options = {}) {
     });
   }
 
-  async function runWithProgress(engineId, input, edit) {
+  async function runWithProgress(engineId, input, edit, engineOptions = {}) {
     const dumper = DUMPER_BY_ID.get(engineId);
-    const engine = dumper || (engineId === 'rename' ? RENAME : ENGINE_BY_ID.get(engineId));
+    const engine = dumper || (engineId === 'rename' ? RENAME : ENGINE_BY_ID.get(engineId) || DIRECT_ENGINES.get(engineId));
     if (!engine) throw Object.assign(new Error('Unknown ZigZag engine.'), { code: 'UNKNOWN_ENGINE' });
     const execute = dumper ? runDumper : run;
     const startedAt = performance.now();
@@ -302,9 +302,11 @@ function createBot(options = {}) {
         heartbeat = setInterval(() => { void progress.report(currentStage, { force: true }); }, 8000);
         heartbeat.unref?.();
         return execute(engineId, input, {
+          ...(engineOptions.inputText ? { inputText: engineOptions.inputText } : {}),
           maxInputBytes: botConfig.maxInputBytes,
           maxOutputBytes: botConfig.maxOutputBytes,
           timeoutMs: botConfig.processTimeoutMs,
+          ...engineOptions,
           onProgress: stage => {
             currentStage = stage;
             void progress.report(stage);
@@ -367,6 +369,11 @@ function createBot(options = {}) {
       analysisHeartbeat = null;
     };
     try {
+      if (command.name === 'lurp') {
+        await editStatus(status, buildProcessingCard('Running experimental Luraph analysis', 'The isolated engine may produce only a partial trace, not recovered source.', {
+          stage: 'Starting Luraph engine', meta: elapsedText(analysisStartedAt),
+        }));
+      }
       if (command.name === 'get') {
         // No intermediate "Fetching" card: reply once with the fetched
         // result. Errors fall through to sendError, which replies fresh.
@@ -400,7 +407,9 @@ function createBot(options = {}) {
         void editStatus(status, analysisCard()).catch(() => {});
       }, 8000);
       analysisHeartbeat.unref?.();
-      const input = await queue.enqueue(() => sourceReader(message, command.args, botConfig.maxInputBytes));
+      const input = await queue.enqueue(() => sourceReader(message, command.args, botConfig.maxInputBytes, {
+        ...(command.name === 'lurp' && options.downloadFromUrl ? { downloadFromUrl: options.downloadFromUrl } : {}),
+      }));
       if (runsDetection) {
         const source = new TextDecoder('utf-8', { fatal: true }).decode(input.buffer);
         await setAnalysisStage('detecting-obfuscator', input.buffer.length);
@@ -455,7 +464,10 @@ function createBot(options = {}) {
         return;
       }
 
-      const result = await runWithProgress('rename', input, payload => editStatus(status, payload));
+      const directEngineId = command.name === 'lurp' ? 'luraph' : 'rename';
+      const result = await runWithProgress(directEngineId, input, payload => editStatus(status, payload), {
+        ...(command.name === 'lurp' && command.args ? { inputText: command.args } : {}),
+      });
       const attachmentName = safeFilename(result.outputName, 'renamed.lua');
       await editStatus(status, buildSuccessCard(result, {
         attachmentName,
