@@ -34,6 +34,7 @@ const CARD_ACCENTS = Object.freeze({
 const ANALYSIS_STEPS = Object.freeze([
   Object.freeze({ id: 'reading-sample', label: 'Reading sample' }),
   Object.freeze({ id: 'detecting-obfuscator', label: 'Detecting obfuscator' }),
+  Object.freeze({ id: 'detecting-vm', label: 'Detecting VM structure' }),
   Object.freeze({ id: 'preparing-choices', label: 'Preparing choices' }),
 ]);
 
@@ -366,7 +367,7 @@ function buildProcessingCard(title = 'Analyzing sample', description = 'Working 
 }
 
 function buildAnalysisProgressCard(stage = 'reading-sample', elapsed = '0.0s elapsed', inputBytes, { prepareChoices = true } = {}) {
-  const steps = prepareChoices ? ANALYSIS_STEPS : ANALYSIS_STEPS.slice(0, 2);
+  const steps = prepareChoices ? ANALYSIS_STEPS : ANALYSIS_STEPS.slice(0, 3);
   const currentId = steps.some(step => step.id === stage) ? stage : 'reading-sample';
   const meta = inputBytes === undefined
     ? elapsed

@@ -2891,7 +2891,7 @@ async function handleMessage(message) {
       ? [{path: resultPath, name: resultName}, ...extraFiles.filter(file => file.name?.endsWith('.runtime.names.json'))]
       : [{path: resultPath, name: resultName}, ...extraFiles];
     const outgoing = await Promise.all(outgoingItems.map((item, i) =>
-      i === 0 && (autoLuac || partialAnalysis || toolResult?.inspectionOnly === true) ? item : prepareSourceAttachment(item, toolKey, tempDir, i, config.maxOutputBytes)));
+      prepareSourceAttachment(item, toolKey, tempDir, i, config.maxOutputBytes)));
     const outputBytes = (await fs.promises.stat(outgoing[0].path)).size;
     const toolLabel = outputTool?.label || toolKey;
     // Read the result in a browser without downloading it. Opt-in through

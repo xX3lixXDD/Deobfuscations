@@ -239,11 +239,14 @@ test('analysis progress uses only the inline bot emojis for steps and keeps elap
   assert.match(readingText, /Preparing choices/);
   assert.match(readingText, /1\.2s elapsed/);
   assert.doesNotMatch(readingText, /Sponsored by Veltrix|discord\.gg\/r6siege|\.gg\/syncrypt/);
-  assert.deepEqual(ANALYSIS_STEPS.map(step => step.label), ['Reading sample', 'Detecting obfuscator', 'Preparing choices']);
+  assert.deepEqual(ANALYSIS_STEPS.map(step => step.label), ['Reading sample', 'Detecting obfuscator', 'Detecting VM structure', 'Preparing choices']);
 
   const detectingText = displayText(assertComponentsV2(buildAnalysisProgressCard('detecting-obfuscator', '2.3s elapsed', 1536)));
   assert.match(detectingText, /1\.5 KB input • 2\.3s elapsed/);
   assert.match(detectingText, new RegExp(`${LOADING_EMOJI} \\*\\*Detecting obfuscator\\*\\*`));
+  const vmText = displayText(assertComponentsV2(buildAnalysisProgressCard('detecting-vm', '2.8s elapsed', 1536)));
+  assert.match(vmText, /Detecting VM structure/);
+  assert.match(vmText, new RegExp(`${LOADING_EMOJI} \\*\\*Detecting VM structure\\*\\*`));
   assert.doesNotMatch(detectingText, /✓|▼|▸|▫/);
 });
 

@@ -110,6 +110,12 @@ test('.lurp shows the detected version to the configured bot owner only', async 
   t.after(() => bot.stop());
   const owner = fakeMessage('.lurp', ownerId);
   await bot.handleMessage(owner);
+  const analysisHistory = owner.status.edits.map(v2Text).join('\n');
+  assert.match(analysisHistory, /Analyzing sample/);
+  assert.match(analysisHistory, /Reading sample/);
+  assert.match(analysisHistory, /Detecting obfuscator/);
+  assert.match(analysisHistory, /Detecting VM structure/);
+  assert.match(analysisHistory, /Preparing choices/);
   assert.match(v2Text(owner.status.payload), /Detected Luraph v14\.7/);
   const buttons = v2Nodes(owner.status.payload).filter(node => node.type === 2);
   assert.deepEqual(buttons.map(button => button.disabled), [false, true, true, true]);
@@ -206,6 +212,7 @@ test('`.deobf` shows the picker and a valid click runs exactly the selected engi
   assert.match(analysisHistory, new RegExp(`${LOADING_EMOJI} Analyzing sample`));
   assert.match(analysisHistory, /Reading sample/);
   assert.match(analysisHistory, /Detecting obfuscator/);
+  assert.match(analysisHistory, /Detecting VM structure/);
   assert.match(analysisHistory, /Preparing choices/);
   const engineButtons = picker.components.filter(component => component.type === 1).flatMap(row => row.components);
   const prometheusButton = engineButtons.find(button => button.custom_id.endsWith(':prometheus'));
@@ -609,6 +616,12 @@ test('`.dump` detects a recommendation but leaves all three dumper choices visib
 
   const message = fakeMessage('.dump');
   await bot.handleMessage(message);
+  const analysisHistory = message.status.edits.map(v2Text).join('\n');
+  assert.match(analysisHistory, /Analyzing sample/);
+  assert.match(analysisHistory, /Reading sample/);
+  assert.match(analysisHistory, /Detecting obfuscator/);
+  assert.match(analysisHistory, /Detecting VM structure/);
+  assert.match(analysisHistory, /Preparing choices/);
   assert.equal(detectionCalls, 1, 'dump checks for a known supported static dumper first');
   assert.equal(legacyEngineCalls, 0, 'input is not passed to the legacy engine');
   assert.equal(selectedDumper, null, 'no dumper is started before the user chooses');

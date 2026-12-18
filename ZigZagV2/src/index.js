@@ -368,17 +368,12 @@ function createBot(options = {}) {
     const analysisStartedAt = performance.now();
     const runsDetection = command.name === 'detect' || command.name === 'deobf';
     const prepareChoices = command.name === 'deobf';
-    const analysisCard = () => runsDetection
-      ? buildAnalysisProgressCard(analysisStage, elapsedText(analysisStartedAt), analysisInputBytes, { prepareChoices })
-      : command.name === 'dump'
-        ? buildProcessingCard('Preparing constants dumper', 'Reading sample; no dumper is selected automatically.', {
-          stage: 'Reading sample',
-          meta: elapsedText(analysisStartedAt),
-        })
-        : buildProcessingCard('Analyzing sample', 'Working on your sample.', {
-          stage: 'Reading sample',
-          meta: elapsedText(analysisStartedAt),
-        });
+    const analysisCard = () => ['detect', 'deobf', 'dump', 'lurp'].includes(command.name)
+      ? buildAnalysisProgressCard(analysisStage, elapsedText(analysisStartedAt), analysisInputBytes, { prepareChoices: true })
+      : buildProcessingCard('Analyzing sample', 'Working on your sample.', {
+        stage: 'Reading sample',
+        meta: elapsedText(analysisStartedAt),
+      });
     const setAnalysisStage = async (stage, inputBytes) => {
       analysisStage = stage;
       if (Number.isSafeInteger(inputBytes)) analysisInputBytes = inputBytes;
@@ -416,8 +411,11 @@ function createBot(options = {}) {
       const input = await queue.enqueue(() => sourceReader(message, command.args, botConfig.maxInputBytes));
       if (command.name === 'lurp') {
         const source = new TextDecoder('utf-8', {fatal:true}).decode(input.buffer);
+        await setAnalysisStage('detecting-obfuscator', input.buffer.length);
         const match = /^\s*--\s*This file was protected using Luraph Obfuscator v(14\.7|14\.8|14\.9|15(?:\.0)?)(?:\s|\[|$)/im.exec(source.slice(0, 8192));
         const detectedVersion = match?.[1]?.startsWith('15') ? '15.0' : match?.[1] || null;
+        await setAnalysisStage('detecting-vm', input.buffer.length);
+        try { await queue.enqueue(() => detect(source)); } catch { /* the Luraph version panel remains useful */ }
         for (const [oldToken, entry] of pendingLuraphSelections) {
           if (entry.userId === userId) pendingLuraphSelections.delete(oldToken);
         }
@@ -426,14 +424,16 @@ function createBot(options = {}) {
         }
         const token = randomBytes(10).toString('hex');
         const expiresAt = Date.now() + botConfig.selectionTtlMs;
+        await setAnalysisStage('preparing-choices', input.buffer.length);
+        stopAnalysisHeartbeat();
         pendingLuraphSelections.set(token, {userId, messageId:status.id, input, detectedVersion, expiresAt});
         await editStatus(status, buildLuraphVersionCard(token, detectedVersion));
-        stopAnalysisHeartbeat();
         return;
       }
       if (runsDetection) {
         const source = new TextDecoder('utf-8', { fatal: true }).decode(input.buffer);
         await setAnalysisStage('detecting-obfuscator', input.buffer.length);
+        await setAnalysisStage('detecting-vm', input.buffer.length);
         let report;
         try { report = await queue.enqueue(() => detect(source)); }
         catch (error) {
@@ -466,12 +466,14 @@ function createBot(options = {}) {
         return;
       }
 
-      stopAnalysisHeartbeat();
       if (command.name === 'dump') {
         const source = new TextDecoder('utf-8', { fatal: true }).decode(input.buffer);
         await setAnalysisStage('detecting-obfuscator', input.buffer.length);
+        await setAnalysisStage('detecting-vm', input.buffer.length);
         let dumpReport = null;
         try { dumpReport = await queue.enqueue(() => detect(source)); } catch { /* unknown defaults to Logger */ }
+        await setAnalysisStage('preparing-choices', input.buffer.length);
+        stopAnalysisHeartbeat();
         const recommendedId = recommendedDumperId(source, dumpReport);
         const allowedEngineIds = DUMPERS.map(dumper => dumper.id);
         const token = createPendingSelection({
