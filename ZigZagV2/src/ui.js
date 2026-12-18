@@ -44,6 +44,12 @@ const DUMPER_STEPS = Object.freeze([
   Object.freeze({ id: 'verifying-source', label: 'Verifying output' }),
   Object.freeze({ id: 'preparing-download', label: 'Preparing download' }),
 ]);
+const ARENA_ENV_LOGGER_STEPS = Object.freeze([
+  Object.freeze({ id: 'dump-reading-input', label: 'Reading sample' }),
+  Object.freeze({ id: 'dump-static-analysis', label: 'Running Logger in isolated runtime' }),
+  Object.freeze({ id: 'verifying-source', label: 'Validating observation output' }),
+  Object.freeze({ id: 'preparing-download', label: 'Preparing download' }),
+]);
 const WYNFUSCATE_DUMPER_STEPS = Object.freeze([
   Object.freeze({ id: 'dump-reading-input', label: 'Reading sample' }),
   Object.freeze({ id: 'wynfuscate-parsing', label: 'Parsing wYnFuscate wrapper' }),
@@ -62,6 +68,7 @@ const MOONVEIL_STEPS = Object.freeze([
   Object.freeze({ id: 'moonveil-runtime-check', label: 'Checking the runtime engine' }),
   Object.freeze({ id: 'moonveil-runtime', label: 'Dumping the VM program' }),
   Object.freeze({ id: 'moonveil-delivery', label: 'Preparing the result' }),
+  Object.freeze({ id: 'source-ast-cleanup', label: 'Applying bounded AST cleanup when supported' }),
   Object.freeze({ id: 'verifying-source', label: 'Verifying output' }),
   Object.freeze({ id: 'preparing-download', label: 'Preparing download' }),
 ]);
@@ -79,9 +86,10 @@ const HERCULES_STEPS = Object.freeze([
   Object.freeze({ id: 'engine-start', label: 'Starting the static engine' }),
   Object.freeze({ id: 'hercules-v2-decompile', label: 'Running Hercules VM Decompiler v2' }),
   Object.freeze({ id: 'hercules-auto-rename', label: 'Automatically normalizing synthetic names' }),
-  Object.freeze({ id: 'hercules-name-logger', label: 'Preparing the sandboxed Name Logger report' }),
+  Object.freeze({ id: 'source-ast-cleanup', label: 'Applying bounded AST cleanup when supported' }),
+  Object.freeze({ id: 'hercules-name-logger', label: 'Collecting optional sandboxed Name Logger observations' }),
   Object.freeze({ id: 'verifying-source', label: 'Verifying reconstructed source' }),
-  Object.freeze({ id: 'preparing-download', label: 'Preparing source and observation files' }),
+  Object.freeze({ id: 'preparing-download', label: 'Preparing the output file' }),
 ]);
 
 const PROMETHEUS_STEPS = Object.freeze([
@@ -92,6 +100,7 @@ const PROMETHEUS_STEPS = Object.freeze([
   Object.freeze({ id: 'prometheus-vmify', label: 'Removing Vmify layers' }),
   Object.freeze({ id: 'prometheus-restructure', label: 'Restructuring source' }),
   Object.freeze({ id: 'prometheus-compile-decompile', label: 'Compiling/decompiling source' }),
+  Object.freeze({ id: 'source-ast-cleanup', label: 'Applying bounded AST cleanup when supported' }),
   Object.freeze({ id: 'verifying-source', label: 'Verifying reconstructed source' }),
   Object.freeze({ id: 'preparing-download', label: 'Preparing download' }),
 ]);
@@ -178,11 +187,14 @@ function selectionDescription(report) {
 
 function buildPickerRows(token, enabledEngineIds = []) {
   const enabled = new Set(Array.isArray(enabledEngineIds) ? enabledEngineIds : []);
-  const buttons = ENGINES.map(engine => new ButtonBuilder()
-    .setCustomId(selectionId(token, engine.id))
-    .setLabel(engineButtonLabel(engine))
-    .setStyle(ButtonStyle.Secondary)
-    .setDisabled(!enabled.has(engine.id)));
+  const buttons = ENGINES.map(engine => {
+    const recommended = enabled.has(engine.id);
+    return new ButtonBuilder()
+      .setCustomId(selectionId(token, engine.id))
+      .setLabel(recommended ? `${engineButtonLabel(engine)} (Recommend)` : engineButtonLabel(engine))
+      .setStyle(recommended ? ButtonStyle.Success : ButtonStyle.Secondary)
+      .setDisabled(!recommended);
+  });
   return [
     new ActionRowBuilder().addComponents(...buttons.slice(0, 3)),
     new ActionRowBuilder().addComponents(...buttons.slice(3)),
@@ -200,39 +212,44 @@ function buildPickerCard(report, token, engineIds = supportedEngineIds(report)) 
   });
 }
 
-function buildDumperRows(token) {
-  return [new ActionRowBuilder().addComponents(...DUMPERS.map(dumper => new ButtonBuilder()
-    .setCustomId(selectionId(token, dumper.id))
-    .setLabel(dumper.label)
-    .setStyle(ButtonStyle.Secondary)
-    .setDisabled(false)))];
+function buildDumperRows(token, recommendedId = 'arena-env-logger') {
+  return [new ActionRowBuilder().addComponents(...DUMPERS.map(dumper => {
+    const recommended = dumper.id === recommendedId;
+    return new ButtonBuilder()
+      .setCustomId(selectionId(token, dumper.id))
+      .setLabel(recommended ? `${dumper.label} (Recommend)` : dumper.label)
+      .setStyle(recommended ? ButtonStyle.Success : ButtonStyle.Secondary)
+      .setDisabled(false);
+  }))];
 }
 
 function buildLuraphVersionCard(token, detectedVersion) {
   const versions = ['14.7', '14.8', '14.9', '15.0'];
   const rows = [new ActionRowBuilder().addComponents(...versions.map(version => {
-    const implemented = version === '14.7';
+    const supported = version === '14.7' || version === '15.0';
     const recommended = detectedVersion === version;
     return new ButtonBuilder()
       .setCustomId(`zigzag:lurp:${token}:${version.replace('.', '-')}`)
       .setLabel(`Luraph v${version}${recommended ? ' · Recommended' : ''}`)
       .setStyle(recommended ? ButtonStyle.Success : ButtonStyle.Secondary)
-      .setDisabled(!implemented || !recommended);
+      .setDisabled(!supported || !recommended);
   }))];
   return v2Payload({
-    title: 'Luraph · version panel', tone: null,
+    title: 'Luraph · version analysis',
+    tone: null,
     lead: detectedVersion ? `Detected Luraph v${detectedVersion}; the matching option is highlighted.` : 'No supported Luraph version banner was detected.',
-    blocks: [block('Versions', 'v14.7 uses the existing Arena Luraph engine. v14.8, v14.9, and v15.0 are unavailable on this bot build and remain disabled.')],
+    facts: [fact('Detected version', detectedVersion ? `Luraph v${detectedVersion}` : 'Unknown / unsupported')],
+    blocks: [block('Versions', 'v14.7 uses the existing Arena Bot deobfuscator. v15.0 is experimental and may contain errors. v14.8 and v14.9 are not implemented and remain disabled.')],
     rows,
   });
 }
 
-function buildDumperPickerCard(token) {
+function buildDumperPickerCard(token, recommendedId = 'arena-env-logger') {
   return v2Payload({
     title: 'Choose constants dumper',
     tone: null,
-    lead: 'No dumper was selected automatically. Choose only if you know the obfuscator.',
-    rows: buildDumperRows(token),
+    lead: 'Recommended option is highlighted in green. Logger runs the sample in its isolated runtime and requires SAFE_MODE=0.',
+    rows: buildDumperRows(token, recommendedId),
   });
 }
 
@@ -299,8 +316,8 @@ function buildDetectionCard(report, selectionToken) {
     const rows = result.supported && selectionToken
       ? [new ActionRowBuilder().addComponents(new ButtonBuilder()
         .setCustomId(selectionId(selectionToken, result.engineId))
-        .setLabel(engineButtonLabel(engine))
-        .setStyle(ButtonStyle.Secondary)
+        .setLabel(`${engineButtonLabel(engine)} (Recommend)`)
+        .setStyle(ButtonStyle.Success)
         .setDisabled(false))]
       : [];
     return v2Payload({
@@ -365,18 +382,20 @@ function engineName(engine) {
   const names = {
     prometheus: 'Prometheus',
     chaoticgood: 'ChaoticGood',
-    hercules: 'Hercules V2 · Primary',
+    hercules: 'Hercules',
     ironbrew2: 'IronBrew 2',
     moonveil: 'MoonVeil',
     '25ms': '25ms',
     rename: 'Lua',
     'luraph-constants': 'Luraph',
     'wynfuscate-constants': 'wYnFuscate',
+    'arena-env-logger': 'Logger',
   };
   return names[engine?.id] || cleanText(engine?.label || 'Deobfuscator', 100);
 }
 
 function engineProgressSteps(engine, stage) {
+  if (engine?.id === 'arena-env-logger') return ARENA_ENV_LOGGER_STEPS;
   if (engine?.id === 'wynfuscate-constants') return WYNFUSCATE_DUMPER_STEPS;
   if (DUMPER_BY_ID.has(engine?.id)) return DUMPER_STEPS;
   if (engine?.id === 'prometheus') return PROMETHEUS_STEPS;
@@ -385,6 +404,9 @@ function engineProgressSteps(engine, stage) {
   if (engine?.id === '25ms') return TWENTYFIVE_MS_STEPS;
   return Object.freeze([
     Object.freeze({ id: 'engine-start', label: `Running ${engineName(engine)} engine` }),
+    ...(['rename', '25ms'].includes(engine?.id) ? [] : [
+      Object.freeze({ id: 'source-ast-cleanup', label: 'Applying bounded AST cleanup when supported' }),
+    ]),
     Object.freeze({ id: 'verifying-source', label: 'Verifying reconstructed source' }),
     Object.freeze({ id: 'preparing-download', label: 'Preparing download' }),
   ]);
@@ -437,69 +459,59 @@ function safeCodePreview(buffer) {
   return `\`\`\`lua\n\n${preview || '(empty)'}\n\n\`\`\``;
 }
 
-function successTitle(engine, inspectionOnly = false) {
+function successTitle(engine, inspectionOnly = false, staticOnly = true, runtimeError = false, luraphV15 = null) {
+  if (luraphV15?.mode === 'vm_analysis_report' && engine?.id === 'luraph-constants') return 'Luraph v15 VM Analysis Report Ready';
+  if (runtimeError && engine?.id === 'arena-env-logger') return 'Logger Runtime Error · Partial Trace';
   if (inspectionOnly) return `${engineName(engine)} Inspection Result Ready`;
+  if (engine?.id === 'luraph-constants' && !staticOnly) return 'Luraph v15 Sandbox Result Ready';
   if (engine?.id === 'rename') return 'Lua Renamed!';
   if (engine?.id === 'wynfuscate-constants') return 'wYnFuscate Constant Pool Dump Ready';
+  if (engine?.id === 'arena-env-logger') return 'Logger Dump Ready';
   if (DUMPER_BY_ID.has(engine?.id)) return `${engineName(engine)} Static Inventory Ready`;
   return `${engineName(engine)} Deobfuscated!`;
 }
 
-function buildSuccessCard({ engine, durationMs, buffer, extraNote, inspectionOnly }, {
-  attachmentName, file, additionalAttachments = [],
+function buildSuccessCard({ engine, durationMs, buffer, inspectionOnly, staticOnly = true, runtimeError = false, luraphV15, extraNote }, {
+  attachmentName, file,
 } = {}) {
-  const title = successTitle(engine, inspectionOnly);
+  const title = successTitle(engine, inspectionOnly, staticOnly, runtimeError, luraphV15);
   const duration = Number.isFinite(durationMs) ? `${(durationMs / 1000).toFixed(4)}s` : '—';
-  const extras = Array.isArray(additionalAttachments) ? additionalAttachments : [];
   return v2Payload({
     title: `${SUCCESS_EMOJI} ${title}`,
     accentColor: CARD_ACCENTS.success,
     tone: null,
-    subject: inspectionOnly ? 'Inspection output; this is not a proven deobfuscation.' : title,
+    subject: luraphV15?.mode === 'vm_analysis_report'
+      ? 'Analysis report only; the sandbox did not recover source code.'
+      : runtimeError && engine?.id === 'arena-env-logger'
+        ? 'The logger stopped on a runtime error; this is an incomplete behavior trace, not recovered source.'
+      : engine?.id === 'luraph-constants' && staticOnly === false
+        ? 'Luraph v15 sandbox result; candidate/trace only, completeness and equivalence are unverified.'
+      : inspectionOnly ? 'Inspection-only candidate; incomplete and unverified, not recovered source.' : title,
     blocks: [
       `Preview (first 5 lines):\n\n${safeCodePreview(buffer)}`,
-      ...(extraNote ? [block('Scope', cleanText(extraNote, 1000))] : []),
     ],
     footer: `This file was generated in ${duration}`,
-    files: [
-      ...(attachmentName ? [fileComponent(attachmentName)] : []),
-      ...extras.filter(item => typeof item?.name === 'string' && item.name).map(item => fileComponent(item.name)),
-    ],
-  }, { files: [ ...(file ? [file] : []), ...extras ] });
+    files: attachmentName ? [fileComponent(attachmentName)] : [],
+  }, { files: file ? [file] : [] });
 }
 
-function safeSourceLabel(value) {
-  try {
-    const url = new URL(String(value || ''));
-    if (url.protocol !== 'https:' || url.username || url.password) return 'HTTPS URL';
-    // Do not echo query strings or fragments, which can contain access tokens.
-    return cleanText(`${url.origin}${url.pathname}`.slice(0, 240), 240);
-  } catch {
-    return 'HTTPS URL';
-  }
-}
-
-function buildFetchedCard({ name, size, durationMs, buffer, attachmentName, file, sourceUrl, detectionReport } = {}) {
-  const title = 'Script Fetched!';
+function buildFetchedCard({ name, size, durationMs, buffer, attachmentName, file } = {}) {
+  const fetchedText=Buffer.isBuffer(buffer)?buffer.subarray(0,4096).toString('utf8'):String(buffer||'').slice(0,4096);
+  const obscuraBlocked=/your dumper got detected and blocked by obscura/i.test(fetchedText);
+  const title = obscuraBlocked ? 'Obscura Blocked Fetch' : 'Script Fetched!';
   const duration = Number.isFinite(durationMs) ? `${(durationMs / 1000).toFixed(4)}s` : '—';
   const bytes = Number.isSafeInteger(size) ? `${size.toLocaleString('en-US')} bytes` : 'size unknown';
-  const source = safeSourceLabel(sourceUrl);
-  const result = detectionResult(detectionReport);
-  const safetyText = result.kind === 'identified' && result.loaderOnly
-    ? 'The downloaded file is a loader; referenced payload URLs were not followed or executed.'
-    : 'The downloaded source was not executed, and its referenced URLs were not followed.';
   return v2Payload({
     title: `${SUCCESS_EMOJI} ${title}`,
-    accentColor: CARD_ACCENTS.fetch,
+    accentColor: obscuraBlocked ? CARD_ACCENTS.failure : CARD_ACCENTS.fetch,
     tone: null,
-    lead: 'Fetch successful; the downloaded bytes are attached unchanged.',
+    lead: obscuraBlocked
+      ? 'Obscura returned its dumper-detected block banner; the protected script was not provided.'
+      : 'Fetch successful; the downloaded bytes are attached unchanged.',
     blocks: [
-      block('Fetch', `Source: ${source}`),
       `Preview (first 5 lines):\n\n${safeCodePreview(buffer)}`,
-      block('Detect', detectionSummaryText(detectionReport)),
-      block('Safety', safetyText),
     ],
-    footer: `Fetched unchanged in ${duration} • ${bytes}`,
+    footer: `${obscuraBlocked?'Obscura response':'Fetched unchanged'} in ${duration} • ${bytes}`,
     files: attachmentName ? [fileComponent(attachmentName)] : [],
   }, { files: file ? [file] : [] });
 }
@@ -525,7 +537,6 @@ function helpButtons() {
 function buildHelpCard(prefix = '.') {
   const lines = [
     `**${prefix}deobf** - Detect and choose a supported Lua/Luau deobfuscator.`,
-    `**${prefix}lurp** - Open the Luraph version panel; select a supported version to continue.`,
     `**${prefix}dump** - Choose a constants dumper; static analysis is the default.`,
     `**${prefix}detect** - Identify likely obfuscator families without running the sample.`,
     `**${prefix}rename** - Create a separate, conservative renamed copy.`,
@@ -553,16 +564,17 @@ function buildHelpActionCard(action, prefix = '.') {
     deobfuscation: {
       title: 'Deobfuscation',
       lines: [
-        `Run **${prefix}deobf**. ZigZag enables only the matching supported engine; uncertain or unsupported families stay disabled.`,
+        `Run **${prefix}deobf**. Every engine remains visible; a supported match is highlighted green as **(Recommend)**. Other engines stay visible but disabled unless the detector confirms them.`,
         ...ENGINES.map(engine => `**${engine.label}** - ${engine.note}`),
       ],
     },
     dump: {
       title: 'Dump',
       lines: [
-        `Run **${prefix}dump** and choose a dumper manually; detection does not start one for you.`,
-        '**Luraph** - Static wrapper-constant inventory by default. Runtime capture is available only when the operator explicitly enables it and safe mode is off.',
+        `Run **${prefix}dump**. A confident Luraph or wYnFuscate match is highlighted; unknown inputs recommend Logger. You still choose the button before a run starts.`,
+        '**Luraph** - Static wrapper-literal inventory by default; it does not claim to decode the protected VM constant pool. Optional capture is gated and may produce partial results.',
         '**wYnFuscate** - Static constant-pool reconstruction for supported layouts; it does not execute the sample.',
+        '**Logger** - Isolated simulated-runtime observation; requires SAFE_MODE=0 and is a partial behavior trace, not recovered source.',
         'A constants dump is data or a partial observation, not recovered source.',
       ],
     },

@@ -92,12 +92,33 @@ function typeMismatch(kind, left, right) {
   };
 }
 
+function reportedLocation(message) {
+  const patterns = [
+    /(?:^|\n)target:(\d+)(?::(\d+))?:/,
+    /\[string [^\]]*\]:(\d+)(?::(\d+))?:/,
+    /(?:^|\n)[^\n:]+:(\d+):(\d+):/,
+  ];
+  for (const pattern of patterns) {
+    const match = pattern.exec(message);
+    if (match) return { line: Number(match[1]), ...(match[2] ? { column: Number(match[2]), columnBasis: 'runtime-reported' } : {}) };
+  }
+  return null;
+}
+
 function diagnoseRuntimeError(input = {}) {
-  const message = String(input.message || '').replace(/[\r\n]+/g, ' ').trim();
+  const rawMessage = String(input.message || '');
+  const message = rawMessage.replace(/[\r\n]+/g, ' ').trim();
   const backend = input.runtime === 'luau' || input.runtime === 'lua54'
     ? input.runtime
     : inferBackend(message, input.code);
-  const base = { backend, original: message, basis: 'message-shape' };
+  const location = reportedLocation(rawMessage);
+  const sourceLines = typeof input.source === 'string' ? input.source.split(/\r?\n/) : [];
+  const sourceLine = location?.line ? sourceLines[location.line - 1] : undefined;
+  const base = {
+    backend, original: message, basis: 'message-shape',
+    ...(location ? { location: { ...location, lineBasis: 'runtime-reported', sourceMapping: 'best-effort' } } : {}),
+    ...(typeof sourceLine === 'string' ? { sourceLine: sourceLine.slice(0, 300) } : {}),
+  };
 
   if (!message) {
     if (input.code === 'ETIMEDOUT' || /timed? ?out/i.test(String(input.code || ''))) {

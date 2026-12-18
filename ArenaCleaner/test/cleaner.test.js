@@ -101,5 +101,122 @@ test('labels reused option and callback registers without merging or deleting de
 });
 test('does not call mixed-purpose function and table registers callbacks or options',()=>{
  const source='local v14,v15\nv14={text="WalkSpeed"}\nv14=other\nfunction v15() return end\nv15=other\nreturn v14,v15';
+ const r=clean(source);assert.equal(r.ok,true);
+ assert.equal(r.code,source.replace('function v15() return end','function v15()  end'));
+});
+
+test('normalizes Roblox bracket access through AST and renames generated registers after normalization',()=>{
+ const source='local reg_15=Instance["new"]("Frame")\nlocal reg_16=game["Players"]\nreturn reg_15,reg_16';
+ const r=clean(source);assert.equal(r.ok,true);
+ assert.equal(r.code,'local frame=Instance.new("Frame")\nlocal players=game:GetService("Players")\nreturn frame,players');
+ assert.deepEqual(r.report.renamedVariables.map(item=>[item.from,item.to]),[['reg_15','frame'],['reg_16','players']]);
+ assert.deepEqual(r.report.transformations.filter(item=>['dot-property-access','roblox-service-lookup'].includes(item.kind)).map(item=>item.kind),['dot-property-access','roblox-service-lookup']);
+});
+
+test('derives Instance local roles only from explicit class and unique literal Name evidence',()=>{
+ const source=[
+  'local r1=Instance.new("ScreenGui")',
+  'local r2=Instance.new("Frame"); r2.Name="MainFrame"',
+  'local r3=Instance.new("TextLabel"); r3["Name"]="Title"',
+  'local r4=Instance.new("TextBox"); r4.Name="KeyBox"',
+  'local r5=Instance.new("TextButton"); r5.Name="CheckKeyBtn"',
+  'local r6=Instance.new("TextButton"); r6.Name="CloseButton"',
+  'return r1,r2,r3,r4,r5,r6',
+ ].join('\n');
+ const r=clean(source);assert.equal(r.ok,true);
+ for(const name of ['screenGui','mainFrame','titleLabel','keyBox','checkKeyButton','closeButton'])assert.match(r.code,new RegExp(`\\b${name}\\b`));
+ assert.deepEqual(r.report.renamedVariables.map(item=>item.to),['screenGui','mainFrame','titleLabel','keyBox','checkKeyButton','closeButton']);
+ assert.match(r.code,/titleLabel\.Name="Title"/,'identifier-like property writes use equivalent dot indexing');
+ assert.match(r.report.renamedVariables.find(item=>item.to==='titleLabel').reason,/not original-name recovery/);
+});
+
+test('ambiguous Name values fall back to class roles and captured references rename together',()=>{
+ const source='local reg_1=Instance.new("TextLabel")\nreg_1.Name="First"\nreg_1.Name="Second"\nlocal reg_2=Instance.new("Frame")\nlocal f=function() return reg_2.Name end\nreturn reg_1,f';
+ const r=clean(source);assert.equal(r.ok,true);
+ assert.match(r.code,/local label=Instance.new/);
+ assert.match(r.code,/local frame=Instance.new/);
+ assert.match(r.code,/return frame\.Name/);
+ assert.match(r.code,/label\.Name="First"/);
+});
+
+test('normalizes nested Roblox access inside-out with a bounded AST/reparse loop',()=>{
+ const source='local v1=game["Players"]["LocalPlayer"]["Character"]\nreturn v1';
+ const r=clean(source);assert.equal(r.ok,true);
+ assert.match(r.code,/game:GetService\("Players"\)\.LocalPlayer\.Character/);
+ assert.doesNotMatch(r.code,/\["(?:Players|LocalPlayer|Character)"\]/);
+ assert.equal(r.report.transformations.filter(item=>item.kind==='roblox-service-lookup').length,1);
+ assert.equal(r.report.transformations.filter(item=>item.kind==='dot-property-access').length,2);
+});
+
+test('strips parsed comments without touching comment-like string literals or token boundaries',()=>{
+  const source='-- header\nlocal text = "-- still data" -- trailing\nreturn text';
+  const result=clean(source,{dialect:'lua51',stripComments:true});
+  assert.equal(result.ok,true,result.code);
+  assert.doesNotMatch(result.code,/header|trailing/);
+  assert.match(result.code,/"-- still data"/);
+  assert.match(result.code,/return text/);
+  assert.ok(result.report.transformations.filter(item=>item.kind==='remove-comment').length===2);
+});
+
+test('comment cleanup preserves parsed compiler directives while removing ordinary comments',()=>{
+  const source='--!strict\n-- ordinary note\nlocal value: number = 1\nreturn value';
+  const result=clean(source,{dialect:'luau',stripComments:true});
+  assert.equal(result.ok,true,result.code);
+  assert.match(result.code,/--!strict/);
+  assert.doesNotMatch(result.code,/ordinary note/);
+  assert.match(result.code,/return value/);
+});
+
+test('strips only recognized Hercules and Renamer diagnostics when explicitly requested',()=>{
+ const source='-- Decompiled by deobfhercules (Hercules VM path, v2 primary)\n-- Keep this source comment\nlocal reg_1=Instance.new("Frame") -- proto 0 elided (antitamper/string-decoder)\n-- Automatic Renamer: synthetic identifiers normalized (1 names)\nreturn reg_1';
+ const untouched=clean(source);assert.equal(untouched.ok,true);assert.match(untouched.code,/Decompiled by deobfhercules/);assert.match(untouched.code,/Keep this source comment/);
+ const r=clean(source,{stripDecompilerComments:true});assert.equal(r.ok,true);
+ assert.doesNotMatch(r.code,/Decompiled by deobfhercules|proto 0 elided|Automatic Renamer/);
+ assert.match(r.code,/Keep this source comment/);assert.match(r.code,/return frame/);
+ assert.equal(r.report.transformations.filter(item=>item.kind==='remove-decompiler-comment').length,3);
+ const authored='-- Top-level: a source-authored note\nreturn 1';
+ assert.equal(clean(authored,{stripDecompilerComments:true}).code,authored,
+  'Hercules diagnostic prefixes are not stripped without the Hercules VM header');
+});
+
+test('does not reinterpret a shadowed game binding as the Roblox global service API',()=>{
+ const source='local game=proxy\nreturn game["Players"]';
+ const r=clean(source);assert.equal(r.ok,true);
+ assert.equal(r.code,'local game=proxy\nreturn game.Players');
+ assert.doesNotMatch(r.code,/GetService/);
+});
+
+test('rewrites identifier-like string-index writes to dot properties but not service lookups',()=>{
+ const source='game["Players"] = replacement\nreturn game["Players"]';
+ const r=clean(source);assert.equal(r.ok,true);
+ assert.equal(r.code,'game.Players = replacement\nreturn game:GetService("Players")');
+});
+
+test('simplifies only exact Roblox datatype constructor identities and explains rejections',()=>{
+ const source='return UDim2.new(0, 5, 0, 7), UDim2.new(0, width, 0, 7), UDim2.new(0, 0.5, 0), UDim2.new(0.5, 0, 0.25, 0), Vector2.new(1, 0), Vector2.new(1, 1), Color3.fromRGB(255, 0, 0), Color3.fromRGB(255, 255, 255), Color3.fromRGB(20, 20)';
+ const r=clean(source);assert.equal(r.ok,true);
+ assert.match(r.code,/UDim2\.fromOffset\(5, 7\)/);
+ assert.match(r.code,/UDim2\.fromOffset\(width, 7\)/);assert.match(r.code,/UDim2\.fromScale\(0\.5, 0\.25\)/);
+ assert.match(r.code,/Vector2\.xAxis/);assert.match(r.code,/Vector2\.one/);assert.match(r.code,/Color3\.new\(1, 0, 0\)/);assert.match(r.code,/Color3\.new\(1, 1, 1\)/);
+ assert.match(r.code,/Color3\.fromRGB\(20, 20\)/);
+ assert.match(r.code,/UDim2\.new\(0, 0\.5, 0\)/);
+ assert.ok(r.report.rejectedAstTransformations.some(item=>item.constructor==='UDim2'&&item.reason==='wrong-arity:4-expected-3-found'));
+ const rejectedOnly=clean('return UDim2.new(1, 2, 3)');assert.equal(rejectedOnly.ok,true);
+ assert.equal(rejectedOnly.report.rejectedAstTransformations.length,1,'rejections are reported even if no edit is made');
+ assert.equal(rejectedOnly.report.rejectedAstTransformations[0].occurrences,1);
+ const shadowed=clean('local UDim2=fake\nreturn UDim2.new(0, 2, 0, 3)');assert.equal(shadowed.ok,true);
+ assert.match(shadowed.code,/UDim2\.new\(0, 2, 0, 3\)/);
+});
+
+test('removes only terminal zero-value returns from function paths',()=>{
+ const r=clean('local f=function() if condition then return end; return end; return f');assert.equal(r.ok,true);
+ assert.doesNotMatch(r.code,/return\s+end/);
+ assert.equal(r.report.removedStatements.filter(item=>item.kind==='terminal-bare-return').length,2);
+ const guarded=clean('local f=function() if condition then return end; sideEffect(); return end; return f');
+ assert.equal(guarded.ok,true);assert.match(guarded.code,/if condition then return end/);
+});
+
+test('keeps dynamic and non-identifier string keys unchanged',()=>{
+ const source='local key="Name"\nlocal a=obj[key]\nlocal b=obj["Display Name"]\nreturn a,b';
  const r=clean(source);assert.equal(r.ok,true);assert.equal(r.code,source);
 });

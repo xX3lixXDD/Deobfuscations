@@ -32,6 +32,38 @@ class DeobfResult:
     stats: Optional[dict] = None
 
 
+_INVALID_ASSIGNMENT_LHS = re.compile(
+    r"^\s*(?:local\s+)?(?:\d+|[^=\n]+?\([^\n]*\))\s*(?<![=~<>])=(?!=)"
+)
+_INVALID_EMPTY_TABLE_LHS = re.compile(
+    r"^\s*\{\s*\}\s*(?:\[[^\]\n]*\]|\.[A-Za-z_]\w*)\s*(?<![=~<>])=(?!=)"
+)
+
+
+def _has_invalid_assignment_lhs(source: str) -> bool:
+    """Detect obvious invalid assignment targets, including `{}` property writes."""
+    return any(_INVALID_ASSIGNMENT_LHS.search(line) or _INVALID_EMPTY_TABLE_LHS.search(line)
+               for line in source.splitlines())
+
+
+def _select_vm_candidate(out_v1: str, out_v2: str, q1: int, q2: int):
+    """Prefer a parseable-looking lifter output; never select known-invalid LHS text."""
+    invalid_v1 = _has_invalid_assignment_lhs(out_v1)
+    invalid_v2 = _has_invalid_assignment_lhs(out_v2)
+    if invalid_v1 and invalid_v2:
+        # Keep the least-bad text available for an inspection-only .txt route;
+        # callers must not treat it as syntax-valid recovered source.
+        return (out_v2, "v2 inspection candidate") if q2 >= q1 else (out_v1, "v1 inspection candidate")
+    if invalid_v1:
+        return out_v2, "v2 primary"
+    if invalid_v2:
+        return out_v1, "v1 fallback"
+    v2_severe = out_v2.count("R15 =") >= 8 or out_v2.count("<upvalue:") >= 12
+    if v2_severe and q1 > q2 * 1.10:
+        return out_v1, "v1 fallback"
+    return out_v2, "v2 primary"
+
+
 def _extract_embedded_source(chunk: Chunk) -> Optional[str]:
     """Pull the original Lua source string from a Lua 5.4 Proto's `source` field.
 
@@ -291,39 +323,40 @@ def _emit(chunk: Chunk, raw_bytes: bytes, prefer: str, payload_kind: str) -> Deo
                 return len(text) + bonus - penalty
 
             q1, q2 = _quality(out_v1), _quality(out_v2)
-            # v2 wins by default. Only abandon it when it is materially worse
-            # than v1 or contains a large unresolved-register burst.
-            invalid_lhs = sum(1 for line in out_v2.splitlines() if re.search(
-                r"(?:^|\s)(?:\d+|[^=\n]+\([^\n]*\))\s*=", line))
-            v2_severe = (
-                out_v2.count("R15 =") >= 8
-                or out_v2.count("<upvalue:") >= 12
-                or invalid_lhs >= 1
-            )
-            if v2_severe and (invalid_lhs >= 1 or q1 > q2 * 1.10):
-                out, selected = out_v1, "v1 fallback"
-            else:
-                out, selected = out_v2, "v2 primary"
-            const_summary = _build_constant_summary(chunk)
+            # Candidate readability scores must never overrule an obvious
+            # syntax-level impossibility. If both lifters emit invalid LHSs,
+            # retain one only as explicitly marked inspection text.
+            selection = _select_vm_candidate(out_v1, out_v2, q1, q2)
+            out, selected = selection
+            inspection_only = "inspection candidate" in selected
+            out = _repair_obvious_vararg_artifacts(out)
             header = (
+                ("-- PARTIAL, UNVERIFIED CODE CANDIDATE; NOT VALIDATED SOURCE\n"
+                 "-- Known invalid assignment targets remain. Inspect only; do not execute.\n")
+                if inspection_only else ""
+            )
+            header += (
                 f"-- Decompiled by deobfhercules (Hercules VM path, {selected})\n"
                 f"-- Top-level: {len(chunk.Instructions)} instructions, "
                 f"{len(chunk.Constants)} constants, {len(chunk.Protos)} sub-protos\n"
                 f"-- Raw bytecode: {len(raw_bytes)} bytes\n"
                 f"-- Candidate quality scores: v2={q2}, v1={q1}\n"
             )
-            if const_summary:
-                header += "--\n-- Recovered constants (strings and numbers found in the bytecode):\n"
-                header += const_summary
             header += "\n"
-            return DeobfResult(success=True, mode="decompiled", output=header + out, chunk=chunk, stats=stats)
+            return DeobfResult(success=True, mode="decompiled", output=header + out, chunk=chunk, stats=stats,
+                error="Both VM lifters emitted known invalid assignment targets; retained the higher-scoring text for inspection only." if inspection_only else None)
         except Exception as e:
             import traceback
             tb = traceback.format_exc()
             # Fall back to v1 decompiler, then disassembly
             try:
-                out = decompile(chunk)
-                const_summary = _build_constant_summary(chunk)
+                out = _repair_obvious_vararg_artifacts(decompile(chunk))
+                if _has_invalid_assignment_lhs(out):
+                    header=("-- PARTIAL, UNVERIFIED CODE CANDIDATE; NOT VALIDATED SOURCE\n"
+                            "-- Hercules v2 failed and the v1 fallback contains invalid assignment targets. Inspect only; do not execute.\n"
+                            "-- Decompiled by deobfhercules (Hercules VM path, v1 inspection candidate)\n\n")
+                    return DeobfResult(success=True, mode="decompiled", output=header+out, chunk=chunk, stats=stats,
+                        error="Hercules v2 failed; retained the v1 text as an inspection-only candidate because invalid assignment targets remain.")
                 header = (
                     "-- Decompiled by deobfhercules (Hercules VM path, v1 fallback)\n"
                     f"-- Top-level: {len(chunk.Instructions)} instructions, "
@@ -413,4 +446,51 @@ def _build_constant_summary(chunk: Chunk, depth: int = 0, max_depth: int = 3) ->
         sub_lines = _build_constant_summary(sub, depth + 1, max_depth)
         if sub_lines:
             lines.append(sub_lines)
-    return "\n".join(lines) + ("\n" if lines else "")
+    return "".join(lines) + ("\n" if lines else "")
+
+
+def _repair_obvious_vararg_artifacts(source: str) -> str:
+    """Repair only a narrowly provable decompiler artifact.
+
+    The VM decompiler can lose the register used by ``loadstring`` and emit
+    ``loadstring(...)`` outside a vararg function.  When the immediately
+    preceding statement assigns a value to a local, that local is the only
+    sound replacement for this call-site artifact.  Other ellipsis artifacts
+    remain untouched and are rejected by the bot's syntax validator rather
+    than guessed.
+    """
+    lines = source.splitlines(keepends=True)
+    for index, line in enumerate(lines):
+        if "loadstring(...)" not in line or index == 0:
+            continue
+        previous = lines[index - 1]
+        match = re.match(r"^\s*local\s+(?P<name>[A-Za-z_]\w*)\s*=\s*.+?(?:--.*)?(?:\r?\n)?$", previous)
+        if match:
+            lines[index] = line.replace("loadstring(...)", f"loadstring({match.group('name')})")
+    repaired = "".join(lines)
+    # A second Hercules VM artifact drops the `end` for a single if-block
+    # immediately before a callback's `end)`.  Repair only this exact shape:
+    # one callback, one unmatched if, and no other block opener.  Ambiguous
+    # control flow is intentionally left for the validator to reject.
+    callback = re.compile(r"(?P<body>function\s*\([^\n]*\).*?)(?P<close>\n\s*end\))", re.S)
+
+    def close_callback(match: re.Match[str]) -> str:
+        body = match.group("body")
+        if_count = len(re.findall(r"\bif\b[^\n]*\bthen\b", body))
+        end_count = len(re.findall(r"\bend\b", body))
+        if if_count == 1 and end_count == 0:
+            return body + "\nend" + match.group("close")
+        return match.group(0)
+
+    repaired = callback.sub(close_callback, repaired)
+    named_function = re.compile(r"(?P<body>function\s*\([^\n]*\).*?)(?P<close>\n\s*end\n)(?=\s*[A-Za-z_]\w*\s*=\s*function|\s*return\b|\s*$)", re.S)
+
+    def close_named_function(match: re.Match[str]) -> str:
+        body = match.group("body")
+        if_count = len(re.findall(r"\bif\b[^\n]*\bthen\b", body))
+        end_count = len(re.findall(r"\bend\b", body))
+        if if_count == end_count + 1:
+            return body + "\nend" + match.group("close")
+        return match.group(0)
+
+    return named_function.sub(close_named_function, repaired)

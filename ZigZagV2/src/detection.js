@@ -1,6 +1,6 @@
 'use strict';
 
-const { ENGINE_BY_ID } = require('./catalog');
+const { ENGINE_BY_ID, DUMPER_BY_ID } = require('./catalog');
 
 // Only exact families with an engine in this ZigZag build are interactive.
 // MoonVeil 2.x routes to the existing reader; SAFE_MODE separately controls
@@ -121,6 +121,22 @@ function supportedEngineIds(report) {
   return engineId ? [engineId] : [];
 }
 
+function recommendedDumperId(source, report) {
+  const text = Buffer.isBuffer(source) ? source.toString('utf8') : String(source || '');
+  const luraphVersion = /^\s*--\s*This file was protected using Luraph Obfuscator v(14\.(?:7|8))(?:\.\d+)?/im.exec(text.slice(0, 8192));
+  if (luraphVersion && DUMPER_BY_ID.has('luraph-constants')) return 'luraph-constants';
+  const candidates = [
+    ...(Array.isArray(report?.candidates) ? report.candidates : []),
+    ...(Array.isArray(report?.possibleMatches) ? report.possibleMatches : []),
+  ];
+  const unambiguousCandidate = report?.status === 'identified' && candidates.length === 1;
+  if ((unambiguousCandidate && /wynfuscate/i.test(candidateFamily(candidates[0])))
+    || /--\s*(?:wYnFuscate|protected using wYnFuscate)\b/i.test(text.slice(0, 8192))) {
+    return 'wynfuscate-constants';
+  }
+  return 'arena-env-logger';
+}
+
 function detectionResult(report) {
   const candidates = Array.isArray(report?.candidates) ? report.candidates : [];
   if (report?.status === 'identified' && candidates.length === 1 && candidateFamily(candidates[0]) !== 'Unknown / unsupported') {
@@ -165,6 +181,7 @@ module.exports = {
   detectionResult,
   formatConfidence,
   possibleMatchLines,
+  recommendedDumperId,
   reportCandidates,
   supportedEngineId,
   supportedEngineIds,

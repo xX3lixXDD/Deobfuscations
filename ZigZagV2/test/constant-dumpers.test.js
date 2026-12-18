@@ -14,6 +14,9 @@ for (const version of ['14.7', '14.8']) {
     assert.equal(report.schema, 'zigzag/luraph-wrapper-literals/1');
     assert.equal(report.version, version);
     assert.equal(report.executed, false);
+    assert.equal(report.mode, 'wrapper-literal-inventory');
+    assert.equal(report.vmConstantPoolDecoded, false);
+    assert.match(report.captureMode, version === '14.7' ? /limited v14\.7/ : /not verified for v14\.8/);
     assert.match(report.scope, /wrapper source only/);
     assert.ok(report.constants.some(item => item.kind === 'string' && item.raw === '"safe"'));
     assert.ok(report.constants.some(item => item.kind === 'number' && item.raw === '0x2a'));

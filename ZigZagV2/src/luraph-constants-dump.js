@@ -595,6 +595,9 @@ async function readSnapshot(filePath) {
  */
 async function captureLuraphConstants(source, options = {}) {
   const config = require('./config');
+  if (!/^\s*--\s*This file was protected using Luraph Obfuscator v14\.7(?:\.\d+)?(?:\s|\[|$)/im.test(String(source || '').slice(0, 8192))) {
+    throw fail('UNSUPPORTED_VERSION');
+  }
   if (process.platform !== 'linux') throw fail('UNSUPPORTED_PLATFORM');
   const { runProcess } = require(path.join(config.discordBotSrc, 'process-runner'));
   const sandbox = path.join(config.discordBotSrc, 'luraph-sandbox.py');

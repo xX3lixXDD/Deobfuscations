@@ -35,7 +35,6 @@ const { createGuildSetup } = require('./guild-setup');
 const { createGuildDecorator } = require('./guild-decorate');
 const { suggestionFor } = require('./command-suggest');
 const { startDeploymentAnnouncements, announceDeployment } = require('./updates');
-const { buildResultReport } = require('./result-report');
 const { createStageReporter } = require('./progress');
 const { syncEmojiMap, watchEmojiChanges } = require('./emoji-autosync');
 const { getUserLanguage, setUserLanguage } = require('./database');
@@ -117,7 +116,7 @@ const LEG_COMMAND = /^\.leg(?:\s+(\S+))?$/i;
 // Commands that accept code/attachment input (all deobfuscation tools)
 const TOOL_COMMANDS = new Set([
   '.luac', '.lbc', '.psu', '.ib2', '.hec', '.irv', '.gof', '.gof14', '.gofenv', '.exf', '.phs', '.azt', '.mnv', '.mnv2', '.eat', '.lus', '.rename', '.names', '.format', '.reconstruct', '.msc', '.ms3', '.ms2', '.clyd', '.lob', '.wrd',
-  '.hook', '.dump', '.snv', '.exfenv', '.rbx', '.77', '.77deobf', '.deobf', '.detect', '.decomplier', '.xh', '.lph', '.flc',
+  '.hook', '.dump', '.snv', '.exfenv', '.rbx', '.77', '.77deobf', '.deobf', '.detect', '.decomplier', '.xh', '.lph', '.lurp', '.flc',
   // .25ms and .wyn were both added to commands.js without being registered here,
   // so the router treated them as ordinary chat and never dispatched them.
   '.25ms', '.wyn', '.obsc', '.obs', '.loader',
@@ -1217,6 +1216,32 @@ async function runSelected(pending, token, command, interaction) {
   await handleMessage(selected);
 }
 
+async function handleLuraphVersionSelection(interaction) {
+  const customId = String(interaction?.customId || '');
+  const parts = customId.split(':');
+  if (!interaction?.isButton?.() || parts.length !== 3 || parts[0] !== 'lurp-version') return false;
+  const [, token, encodedVersion] = parts;
+  const version = encodedVersion.replace('-', '.');
+  const pending = pendingSelections.get(token);
+  if (!pending || pending.kind !== 'lurp-version' || !pending.ready || Date.now() >= pending.expiresAt ||
+      interaction.guildId !== config.guildId || interaction.message?.id !== pending.statusId) {
+    await interaction.reply(textMessage('This Luraph selection has expired.', {ephemeral:true})); return true;
+  }
+  if (interaction.user?.id !== config.ownerId || interaction.user?.id !== pending.userId) {
+    await interaction.reply(textMessage('Only the bot owner can use the Luraph panel.', {ephemeral:true})); return true;
+  }
+  if (!['14.7', '15.0'].includes(version) || pending.detectedVersion !== version) {
+    await interaction.reply(textMessage('That Luraph version is unavailable for this sample.', {ephemeral:true})); return true;
+  }
+  pendingSelections.delete(token); clearTimeout(pending.timer);
+  await interaction.deferUpdate();
+  const command = selectionMessage(pending.message, pending.choice, '.lph', interaction.message,
+    pending.input, undefined, undefined);
+  command[SELECTION_INPUT] = {input:pending.input, luraphVersion:version};
+  await handleMessage(command);
+  return true;
+}
+
 async function handleObfuscatorSelection(interaction) {
   const customId = String(interaction?.customId || '');
   if (!interaction?.isButton?.() || !/^(?:deobf-select|detect-deobf|deobf-method|deobf-dumper|dump-identity):/.test(customId)) return false;
@@ -1563,6 +1588,11 @@ async function handleMessage(message) {
     return;
   }
 
+  if (parsed.kind === 'tool' && parsed.command === '.lurp' && message.author.id !== config.ownerId) {
+    await sendError(message, 'The Luraph panel is currently restricted to the bot owner.', lang, 'permission');
+    return;
+  }
+
   // Every recognised command counts toward a flood. A violation ends here: the
   // guard's notice is the reply, so the burst never reaches an engine.
   if (await recordAbuse(message, 'flood', lang)) return;
@@ -1893,12 +1923,33 @@ async function handleMessage(message) {
         // Exactly the bytes the URL answers with: no ladder, no handshake, no
         // interpretation. For a gated host this is the bootstrap it hands out.
         response = await require('./download').fetchRobloxUrl(choice.url, maxBytes);
+      } else if (scriptHost.isScriptHost(host)) {
+        tempDir=await fs.promises.mkdtemp(path.join(os.tmpdir(),'obscura-get-'));
+        await fs.promises.chmod(tempDir,0o700);
+        try {
+          const fetched=await require('./obscura-fetcher').fetchLoader(choice.url,{dir:tempDir,
+            timeoutMs:Math.min(config.processTimeoutMs||30000,30000),maxBytes,scriptKey:parsed.scriptKey||'',env:process.env});
+          response={buffer:fetched.buffer,status:fetched.status,obscuraFetch:fetched.manifest};
+        } catch {
+          // Preserve the established, bounded request ladder if the extended
+          // loader flow is unavailable or the service only serves a bootstrap.
+          response=await scriptHost.fetchScriptHost(choice.url,maxBytes,{headers:config.scriptHostHeaders,robloxId:config.scriptHostRobloxId});
+          response.obscuraFetcherFallback=true;
+        }
       } else {
         response = scriptHost.isScriptHost(host)
           ? await scriptHost.fetchScriptHost(choice.url, maxBytes, { headers: config.scriptHostHeaders, robloxId: config.scriptHostRobloxId })
           : await fetchRobloxUrl(choice.url, maxBytes);
       }
       const notes = [captureNote || t('get_note', lang, { status: response.status })];
+      if(response.obscuraFetch){
+        const details=response.obscuraFetch.transport
+          ? `Obscura Fetcher captured a VM and authenticated split-page transport (${response.obscuraFetch.transport.page_count} page(s)); payload is not deobfuscated or executed.`
+          : 'Obscura Fetcher captured the payload and transport evidence; payload is not deobfuscated or executed.';
+        notes.push(details);
+      } else if(response.obscuraFetcherFallback){
+        notes.push('The extended Obscura Fetcher could not complete; attached response is from the existing guarded request ladder, not a reconstructed source.');
+      }
       if (parsed.raw && scriptHost.isScriptHost(host)) {
         // A raw answer can be the host's dumper comment: say so rather than
         // letting a one-line decoy pass as the bootstrap.
@@ -1915,7 +1966,8 @@ async function handleMessage(message) {
         notes.push(t(profileKey, lang, { profile: response.profile }));
       }
       const note = notes.filter(Boolean).join('\n');
-      await sendResult(status, { success: response.status >= 200 && response.status < 300, engine: 'Roblox HTTP', originalFilename: 'URL', outputFilename: 'response.txt', durationMs: Date.now() - lastStarted.get(message.author.id), note }, lang, { path: response.buffer, name: 'response.txt' });
+      const getOutputName=response.obscuraFetch?'payload.lua':'response.txt';
+      await sendResult(status, { success: response.status >= 200 && response.status < 300, engine: 'Roblox HTTP', originalFilename: 'URL', outputFilename: getOutputName, durationMs: Date.now() - lastStarted.get(message.author.id), note }, lang, { path: response.buffer, name: getOutputName });
       return;
     }
 
@@ -1932,6 +1984,41 @@ async function handleMessage(message) {
     inputSize = input.buffer.length;
     if (!input.buffer.length || (!['.luac', '.lbc'].includes(parsed.command) && input.buffer.includes(0))) {
       throw new Error(t('err_empty_file', lang));
+    }
+    if (parsed.command === '.lurp') {
+      const source = new TextDecoder('utf-8', { fatal: true }).decode(input.buffer);
+      const match = /^\s*--\s*This file was protected using Luraph Obfuscator v(14\.7|14\.8|14\.9|15(?:\.0)?)(?:\s|\[|$)/im.exec(source.slice(0, 8192));
+      const detected = match?.[1]?.startsWith('15') ? '15.0' : match?.[1] || null;
+      for (const [oldToken, old] of pendingSelections) {
+        if (old.userId === message.author.id) { clearTimeout(old.timer); pendingSelections.delete(oldToken); }
+      }
+      const token = randomBytes(12).toString('hex');
+      const timer = setTimeout(() => pendingSelections.delete(token), 10 * 60 * 1000);
+      timer.unref?.();
+      const versions = ['14.7', '14.8', '14.9', '15.0'];
+      const rows = [new ActionRowBuilder().addComponents(...versions.map(version => {
+        const enabled = detected === version && (version === '14.7' || version === '15.0');
+        const button = new ButtonBuilder().setCustomId(`lurp-version:${token}:${version.replace('.', '-')}`)
+          .setLabel(`Luraph v${version}${detected === version ? ' · موصى به' : ''}`)
+          .setStyle(detected === version ? ButtonStyle.Success : ButtonStyle.Secondary)
+          .setDisabled(!enabled);
+        return button;
+      }))];
+      const panel = card({title:'Luraph · version analysis', tone:'scan',
+        facts:[cardFact('Detected version', detected ? `Luraph v${detected}` : 'Unknown / unsupported'),
+          cardFact('Recommendation', detected ? `Luraph v${detected} · موصى به` : 'No version could be reliably detected')],
+        blocks:[cardBlock('Version options', 'v14.7 uses the isolated larpcorrupt engine and remains experimental. v14.8 and v14.9 are not implemented. v15.0 is experimental; output may contain errors and is not verified.')], rows});
+      const payload = withComponentsV2Flag({components:[panel.toJSON()], allowedMentions:{parse:[]}});
+      const pendingBytes = [...pendingSelections.values()].reduce((sum, entry) => sum + (entry.input?.buffer?.length || 0), 0);
+      if (pendingSelections.size >= MAX_PENDING_SELECTIONS || pendingBytes + input.buffer.length > MAX_PENDING_BYTES) {
+        clearTimeout(timer);
+        await safeEdit(status, textMessage('Too many pending selections. Try again after an earlier panel expires.'));
+        return;
+      }
+      pendingSelections.set(token,{kind:'lurp-version', userId:message.author.id, message, choice, input, lang, timer,
+        statusId:status.id, ready:true, expiresAt:Date.now()+10*60*1000, detectedVersion:detected});
+      await safeEdit(status,payload);
+      return;
     }
     // The sandbox is what makes an ordinary input safe to analyse; a hostile one
     // is a different thing. It is recorded and alerted on, and then the job is
@@ -2224,6 +2311,7 @@ async function handleMessage(message) {
       snowveilClean: parsed.command === '.snv' && parsed.trace !== true && parsed.snvBehavior === true,
       wynClean: parsed.command === '.wyn' ? parsed.wynReport !== true : undefined,
       luraphStatic: parsed.command === '.lph' && parsed.luraphStatic === true,
+      luraphVersion: message[SELECTION_INPUT]?.luraphVersion,
       budgetSteps: parsed.command === '.flc' && parsed.flcDeep === true ? 1000000 : undefined,
       allStates: parsed.command === '.flc' && parsed.flcAll === true ? true : undefined,
       // `.hook --plain`: the readable logger block, for reading and for auditing.
@@ -2650,22 +2738,10 @@ async function handleMessage(message) {
       result.reviewWarning = true;
     }
     const extraFiles = [];
-    if (toolKey !== 'goofy' && toolResult?.herculesIsolatedCandidates) {
-      extraFiles.push({ path: toolResult.herculesIsolatedCandidates.outputPath,
-        name: safeOutputName(input.name, '.txt', '.isolated-candidates') });
-      result.note = [result.note, t('status_hercules_isolated_candidates', lang)].filter(Boolean).join('\n\n');
-      result.reviewWarning = true;
-    }
     if (toolKey !== 'goofy' && toolResult?.luastReadableCandidate) {
       extraFiles.push({ path: toolResult.luastReadableCandidate.outputPath,
         name: safeOutputName(input.name, '.luau', '.luast.partial-candidate') });
       result.note = [result.note, t('status_luast_readable_candidate', lang)].filter(Boolean).join('\n\n');
-      result.reviewWarning = true;
-    }
-    if (toolKey !== 'goofy' && toolResult?.herculesReadableCandidate) {
-      extraFiles.push({ path: toolResult.herculesReadableCandidate.outputPath,
-        name: safeOutputName(input.name, '.txt', '.readable-candidate') });
-      result.note = [result.note, t('status_hercules_readable_candidate', lang)].filter(Boolean).join('\n\n');
       result.reviewWarning = true;
     }
     if (toolKey === 'exfuscator' && exfPartial && !parsed.exfEnv && toolResult?.exfLift2srcCandidate?.outputPath) {
@@ -2685,6 +2761,17 @@ async function handleMessage(message) {
       extraFiles.push({ path: candidate.outputPath, name: candidateName });
       result.note = [result.note, t('status_strings_candidate', lang, { count: candidate.decoded, refs: candidate.unexaminedFunctionReferences })].filter(Boolean).join('\n\n');
       result.reviewWarning = true;
+    }
+    if (toolKey === 'hercules' && toolResult?.nameLoggerObservation?.status === 'observed') {
+      const observationFile = Array.isArray(toolResult.additionalFiles)
+        ? toolResult.additionalFiles.find(file => file?.name?.endsWith('.runtime.names.json')) : null;
+      if (observationFile?.path) {
+        extraFiles.push({path:observationFile.path,name:safeOutputName(input.name,'.json','.runtime.names')});
+        result.reviewWarning = true;
+        result.note = [result.note,
+          `Name Logger observed ${toolResult.nameLoggerObservation.names} runtime function name(s) and ${toolResult.nameLoggerObservation.calls} call shape(s). See the separate .runtime.names.json observation; it is partial execution evidence, not recovered original identifiers.`]
+          .filter(Boolean).join('\n\n');
+      }
     }
     if (toolResult?.snowveilDecodedPath) {
       extraFiles.push({ path: toolResult.snowveilDecodedPath,
@@ -2729,13 +2816,15 @@ async function handleMessage(message) {
       result.note = toolResult.luraphMode === 'static_inspection'
         ? 'Static anatomy only: the wrapper was read and counted, not executed. Encoded LPH payloads stay encoded, no opcode semantics were assigned, and no application source was recovered or invented. Do not execute the input.'
         : toolResult.luraphMode === 'behavior_trace'
-        ? 'Behavior trace from an instrumented simulated run, not deobfuscated source. This backend does not provide OS isolation. Unobserved branches and behavior are missing; equivalence is not established. Do not execute untrusted code.'
+        ? `Behavior trace from an instrumented simulated run, not deobfuscated source. ${toolResult.luraphSandboxed ? 'The run used the Linux filesystem/network sandbox.' : 'This backend does not provide OS isolation.'} Unobserved branches and behavior are missing; equivalence is not established. Do not execute untrusted code.`
+        : toolResult.luraphMode === 'vm_analysis_report'
+        ? 'Luraph v15.0 VM analysis report only: this is not recovered application source. The run used the restricted Linux filesystem/network sandbox; output is experimental and incomplete.'
         : toolResult.luraphMode === 'vm_analysis'
         ? 'Bounded VM analysis only: this may describe the protection VM, not the application. Unresolved blocks remain; this is not recovered source. Do not execute the output.'
         : toolResult.luraphMode === 'partial_candidate'
-        ? 'Partial recovery candidate: unlifted blocks or devirtualization errors remain. This is not complete source and may not run correctly. Behavior is unverified; do not execute untrusted code.'
+        ? `Partial recovery candidate: unlifted blocks or devirtualization errors remain. This is not complete source and may not run correctly. ${toolResult.luraphSandboxed ? 'The run used the Linux filesystem/network sandbox.' : 'The input run was not OS-isolated.'} Behavior is unverified; do not execute untrusted code.`
         : toolResult.luraphMode === 'candidate'
-          ? 'Experimental recovery candidate from an instrumented capture run without OS isolation; completeness and behavior are unverified. Do not execute untrusted code.'
+          ? `Experimental recovery candidate from an instrumented capture run. ${toolResult.luraphSandboxed ? 'The run used the Linux filesystem/network sandbox.' : 'This backend does not provide OS isolation.'} Completeness and behavior are unverified. Do not execute untrusted code.`
           : toolResult.luraphMode === 'formatted_wrapper'
             ? 'Formatting only: this is still the protected wrapper, not deobfuscated application source. Syntax was checked, but behavior is not guaranteed. Do not execute untrusted code.'
             : 'Unchanged input: source recovery was unavailable and no safe formatting was produced. The file is still protected, not deobfuscated source. Do not execute untrusted code.';
@@ -2796,7 +2885,12 @@ async function handleMessage(message) {
       result.note = [result.note, t('status_rename_applied', lang, { names, occurrences })].filter(Boolean).join('\n\n');
     }
     const { prepareSourceAttachment } = require('./output-branding');
-    const outgoing = await Promise.all([{path: resultPath, name: resultName}, ...extraFiles].map((item, i) =>
+    // Hercules is a source-only delivery: never attach Name Logger traces,
+    // constants, isolated candidates, or any other sidecar beside the Lua file.
+    const outgoingItems = toolKey === 'hercules'
+      ? [{path: resultPath, name: resultName}, ...extraFiles.filter(file => file.name?.endsWith('.runtime.names.json'))]
+      : [{path: resultPath, name: resultName}, ...extraFiles];
+    const outgoing = await Promise.all(outgoingItems.map((item, i) =>
       i === 0 && (autoLuac || partialAnalysis || toolResult?.inspectionOnly === true) ? item : prepareSourceAttachment(item, toolKey, tempDir, i, config.maxOutputBytes)));
     const outputBytes = (await fs.promises.stat(outgoing[0].path)).size;
     const toolLabel = outputTool?.label || toolKey;
@@ -2815,8 +2909,8 @@ async function handleMessage(message) {
       // The reason is kept for the log, not for the card: a user cannot act on it.
       result.pasteFailed = paste.status;
     }
-    if (toolKey !== 'ironbrew2' && toolKey !== 'mnv' && toolKey !== 'eat' && toolKey !== 'xhider' && toolKey !== 'luraph') result.report = buildResultReport({detection, toolLabel,
-      toolKey, result, toolResult, autoLuac, inputBytes: input.buffer.length, outputBytes});
+    // Keep verbose result reports out of the public Embed. The attachment and
+    // compact status facts are the user-facing result.
     result.durationMs = Date.now() - startedAt;
     stage = 'deliver';
     void progress.stage('Preparing download');
@@ -2938,7 +3032,7 @@ async function start() {
   const isReady = trackDiscordReadiness(client);
   client.on('interactionCreate', (interaction) => {
     (async () => {
-      if (!await handleLoaderSelection(interaction) && !await setup.interaction(interaction)) {
+      if (!await handleLoaderSelection(interaction) && !await handleLuraphVersionSelection(interaction) && !await setup.interaction(interaction)) {
         if (!await handleSuggestion(interaction)) {
           if (!await decorator.interaction(interaction)) {
             if (!await handleHelpPage(interaction)) await handleObfuscatorSelection(interaction);

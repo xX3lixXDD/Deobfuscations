@@ -2,6 +2,9 @@
 **/.git
 **/node_modules
 **/bin
+!Luraph/v15/bin/
+!Luraph/v15/bin/luau
+!Luraph/v15/bin/luau-ast
 **/obj
 **/__pycache__
 **/*.py[cod]

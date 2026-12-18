@@ -5,7 +5,14 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const config = require('../src/config');
 const { detectForZigZag, has25msShape, resolveHerculesPrometheusConflict } = require('../src/detector');
-const { supportedEngineIds } = require('../src/detection');
+const { supportedEngineIds, recommendedDumperId } = require('../src/detection');
+
+test('dump recommendations select only known supported dumpers and default unknown input to Logger', () => {
+  assert.equal(recommendedDumperId('-- This file was protected using Luraph Obfuscator v14.8\nreturn 1', null), 'luraph-constants');
+  assert.equal(recommendedDumperId('-- This file was protected using Luraph Obfuscator v15.0\nreturn 1', null), 'arena-env-logger');
+  assert.equal(recommendedDumperId('return 1', { status: 'identified', candidates: [{ family: 'wYnFuscate', confidence: 'high' }] }), 'wynfuscate-constants');
+  assert.equal(recommendedDumperId('return 1', null), 'arena-env-logger');
+});
 
 function ironbrewLikeSample() {
   return [

@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { runTool, renameEngineOutput } = require('../src/tools');
+const {runProcess:realRunProcess}=require('../src/process-runner');
 
 const root = path.join(__dirname, '..', '..', 'Hercules');
 const adapter = path.join(root, 'deobfuscator', 'bot_adapter.py');
@@ -35,7 +36,9 @@ test('primary uploaded package statically decodes its synthetic VM fixture throu
   assert.equal(result.partialAnalysis, undefined);
   assert.ok(result.syntax, 'source output passes the existing syntax-only validator');
   const text = fs.readFileSync(output, 'utf8');
-  assert.match(text, /Static reconstruction; behavior and source equivalence are unverified/);
+  assert.equal(result.cleaner?.status,'applied');
+  assert.doesNotMatch(text,/--/, 'the shipped Hercules source is comment-free; status warnings stay in metadata');
+  assert.equal(result.deobfuscation.semanticEquivalence,'not-verified');
   assert.match(text, /Hello from Hercules!/);
   assert.match(result.stdout, /HERCULES_V1:MODE=decompiled/);
   assert.equal(fs.existsSync(output + '.partial.txt'), false);
@@ -54,10 +57,21 @@ test('public Hercules 1.6.2 Medium sample yields a syntax-valid source through t
   const text = fs.readFileSync(delivered, 'utf8');
   assert.equal(result.syntax, 'lua51');
   assert.equal(result.validator, 'luaparse-lua5.1');
-  assert.match(text, /Static reconstruction; behavior and source equivalence are unverified/);
+  assert.equal(result.deobfuscation.status,'source-recovered');
+  assert.equal(result.deobfuscation.sourceSyntax,'valid');
+  assert.equal(result.deobfuscation.completeness,'not-proven');
+  assert.equal(result.deobfuscation.semanticEquivalence,'not-verified');
+  assert.ok(result.deobfuscation.content.functionNodes>=3);
+  assert.ok(result.deobfuscation.content.instanceConstructors>=7);
+  assert.ok(result.deobfuscation.content.connectCalls>=3);
+  assert.equal(result.cleaner?.status,'applied');
+  assert.doesNotMatch(text,/--/, 'the shipped Hercules source is comment-free; status warnings stay in metadata');
+  assert.equal(result.deobfuscation.semanticEquivalence,'not-verified');
   assert.match(text, /MouseButton1Click/, 'the expanded candidate includes recovered UI/event code');
-  assert.match(text, /loadstring\(game:HttpGet/);
-  assert.match(text, /LoadedFunction\(\)[\s\S]*Result:Destroy\(\)/, 'captured GUI upvalue remains distinct from the loaded callback');
+  assert.ok(text.includes('loadstring(httpResponse)'), 'the recovered callback invokes its separately-bound loader value');
+  assert.ok(text.includes('game:HttpGet("https://pastebin.com/raw/faiW9LWZ")'),
+    'the HttpGet call remains present as an explicit operation; cleanup does not fuse or discard it');
+  assert.ok(text.includes('httpResponse:Destroy()'), 'the recovered receiver destruction call is preserved');
   assert.doesNotMatch(text, /Recovered constants \(strings and numbers found in the bytecode\)/);
   assert.doesNotMatch(text, /\)\s*=/, 'a function-call expression must never be emitted as an assignment target');
   assert.ok(result.renameStage?.status === 'applied' || result.renameStage?.status === 'unchanged');

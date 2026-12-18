@@ -115,6 +115,7 @@ async function dumpLuau(source, options = {}) {
   if (typeof source !== 'string' || Buffer.byteLength(source, 'utf8') > 4 * 1024 * 1024) {
     throw Object.assign(new Error('Arena Env input must be text at most 4 MiB.'), {code: 'DUMPER_INPUT_LIMIT'});
   }
+  const originalSource = source;
   // Best-effort loop budgets: a non-yielding guard is otherwise only stopped by
   // the wall clock, which discards the whole trace. Instrumentation can be
   // switched off, and its scope is reported so a partial rewrite is not hidden.
@@ -199,7 +200,7 @@ async function dumpLuau(source, options = {}) {
   try { diagnostics = JSON.parse(baseline.diagnostics); }
   catch { throw Object.assign(new Error('Arena Env could not encode diagnostics.'), {code: 'DUMPER_LUAU_FAILED'}); }
   if (diagnostics.error) {
-    diagnostics.diagnosis = diagnoseRuntimeError({message: diagnostics.error, runtime: 'luau', status: diagnostics.status});
+    diagnostics.diagnosis = diagnoseRuntimeError({message: diagnostics.error, runtime: 'luau', status: diagnostics.status, source: originalSource});
   }
   if (options.compat === true) diagnostics.compat = true;
   // Keep remote placeholders separate from real dynamic source passed to the

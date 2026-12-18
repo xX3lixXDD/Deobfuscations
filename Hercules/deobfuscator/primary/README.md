@@ -50,7 +50,13 @@ at the same path. Do NOT rename either one.
 ## Supported Hercules versions and payload formats
 
 The deobfuscator handles **two distinct payload formats** that Hercules can
-emit, depending on which obfuscation modules are enabled:
+emit, depending on which obfuscation modules are enabled. VM lifter candidates
+with obvious invalid assignment targets (including writes through `{}[...]`)
+are not selected over a competing candidate; if both lifters emit such targets,
+the higher-scoring text is retained only as an explicitly marked inspection
+candidate so callers can attach it as `.txt`, never as validated source. This is
+a syntax-artifact guard, not a complete parser or a behavioral correctness
+guarantee.
 
 ### 1. VirtualMachine payload (custom Hercules VM bytecode)
 

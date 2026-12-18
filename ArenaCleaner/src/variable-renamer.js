@@ -1,9 +1,21 @@
 import {walk} from './ast.js';
-const generated=/^(?:v\d+|[LAB]\d+_\d+|var_\d+)$/;
+import {analyzeGui} from './gui-analysis.js';
+export const GENERATED_IDENTIFIER=/^(?:v\d+|r\d+|reg_\d+|tmp_\d+|temp_\d+|local_\d+|[LAB]\d+_\d+|var_\d+|fn_main_P\d+(?:_P\d+)*)$/i;
+const generated=GENERATED_IDENTIFIER;
 const reserved=new Set(['and','break','do','else','elseif','end','false','for','function','if','in','local','nil','not','or','repeat','return','then','true','until','while','goto']);
 const lower=s=>s[0].toLowerCase()+s.slice(1);
 const plainString=n=>n?.type==='StringLiteral' ? /^['"]([A-Za-z][A-Za-z0-9_]*)['"]$/.exec(n.raw)?.[1] : null;
+function inferFunctionRole(node) {
+  if(node?.type!=='FunctionDeclaration'||!Array.isArray(node.body)||node.body.length<1)return null;
+  const tail=node.body.at(-1);
+  if(tail?.type!=='ReturnStatement'||tail.arguments.length!==1)return null;
+  if(node.body.slice(0,-1).some(statement=>statement.type!=='LocalStatement'))return null;
+  const value=tail.arguments[0];
+  if(value?.type!=='BinaryExpression')return null;
+  return ({'+':'addValues','-':'subtractValues','*':'multiplyValues','/':'divideValues','%':'remainderValues','^':'powerValues','..':'concatenateValues'})[value.operator]||null;
+}
 function infer(node) {
+  if(node?.type==='FunctionDeclaration')return inferFunctionRole(node);
   if(node?.type==='MemberExpression'&&node.indexer==='.'&&['Players','LocalPlayer','Character','Humanoid','HumanoidRootPart'].includes(node.identifier.name)) return lower(node.identifier.name);
   if(node?.type==='TableConstructorExpression') {
     if(!node.fields.length)return null;
@@ -12,19 +24,22 @@ function infer(node) {
   }
   if(node?.type!=='CallExpression') return null;
   const base=node.base,arg=plainString(node.arguments[0]);
+  if(base?.type==='MemberExpression'&&base.indexer===':'&&base.identifier?.name==='HttpGet')return 'httpResponse';
   if(base?.type==='MemberExpression'&&base.indexer===':'&&arg&&['GetService','WaitForChild','FindFirstChild','FindFirstChildOfClass'].includes(base.identifier.name)) return lower(arg);
   if(base?.type==='MemberExpression'&&base.indexer==='.'&&base.base?.type==='Identifier'&&base.base.name==='Instance'&&base.base.isLocal===false&&base.identifier.name==='new'&&arg) return lower(arg);
   if(base?.type==='Identifier'&&base.name==='require'&&base.isLocal===false) return 'module';
+  if(base?.type==='Identifier'&&base.name==='loadstring'&&base.isLocal===false) return 'compiledChunk';
   if(base?.type==='MemberExpression'&&base.identifier?.name==='CreateWindow') return 'window';
   return null;
 }
 export function rename(scopes,bindings,ast) {
-  const edits=[],renamed=[],nextSuffix=new Map();
+  const edits=[],renamed=[],nextSuffix=new Map(),guiEvidence=analyzeGui(ast,bindings);
   for(const [name,symbol] of scopes.symbols) {
     if(!generated.test(name)||symbol.declarations.length!==1) continue;
     const binding=bindings.nodeSymbol.get(symbol.declarations[0].node);
     if(!binding||symbol.occurrences.some(n=>bindings.nodeSymbol.get(n)!==binding)) continue;
-    let hint=symbol.writes.length===1 ? infer(symbol.writes[0]) : null;
+    const instanceEvidence=guiEvidence.roleHints.get(binding?.id),callbackEvidence=guiEvidence.callbackHints.get(binding?.id);
+    let hint=instanceEvidence?.name||callbackEvidence?.name||(symbol.writes.length===1 ? infer(symbol.writes[0]) : null);
     const decl=symbol.declarations[0];
     if(!hint&&decl.parent.type==='FunctionDeclaration'&&decl.key==='parameters'&&symbol.writes.length===0&&symbol.uses.length===1) {
       const {parent,key}=symbol.uses[0], target=parent?.variables?.[0];
@@ -36,7 +51,7 @@ export function rename(scopes,bindings,ast) {
     scopes.used.add(fresh);
     const locations=[];
     for(const node of symbol.occurrences) { const [start,end]=node.range; edits.push({start,end,text:fresh}); locations.push({start,end,line:node.loc.start.line,column:node.loc.start.column}); }
-    renamed.push({from:name,to:fresh,reason:'inferred from explicit source usage; not original-name recovery',locations});
+    renamed.push({from:name,to:fresh,reason:instanceEvidence?.reason||callbackEvidence?.reason||'inferred from explicit source usage; not original-name recovery',locations});
   }
   // Recover individually bound, shadowed locals when each has exactly one
   // explicit initializer/write. Never conflate same-spelling bindings. Fresh
@@ -62,21 +77,22 @@ export function rename(scopes,bindings,ast) {
   for(const binding of bindings.symbols) {
     const name=binding.name, aggregate=scopes.symbols.get(name), values=facts.get(binding.id)??[];
     if(!generated.test(name)||!aggregate||aggregate.declarations.length<2||values.length!==1) continue;
-    const hint=infer(values[0]);if(!hint||reserved.has(hint)||!/^[A-Za-z_][A-Za-z0-9_]*$/.test(hint))continue;
+    const instanceEvidence=guiEvidence.roleHints.get(binding.id),callbackEvidence=guiEvidence.callbackHints.get(binding.id);
+    const hint=instanceEvidence?.name||callbackEvidence?.name||infer(values[0]);if(!hint||reserved.has(hint)||!/^[A-Za-z_][A-Za-z0-9_]*$/.test(hint))continue;
     const nodes=[binding.node,...binding.references.map(r=>r.node)];
     if(nodes.some(n=>n?.type!=='Identifier'||n.isLocal!==true||bindings.nodeSymbol.get(n)!==binding))continue;
     let fresh=hint,n=nextSuffix.get(hint)??2;while(scopes.used.has(fresh))fresh=hint+n++;
     nextSuffix.set(hint,n);scopes.used.add(fresh);
     const locations=[];
     for(const node of nodes){const [start,end]=node.range;edits.push({start,end,text:fresh});locations.push({start,end,line:node.loc.start.line,column:node.loc.start.column});}
-    renamed.push({from:name,to:fresh,symbolId:binding.id,reason:'inferred from explicit source usage in this lexical binding; not original-name recovery',locations});
+    renamed.push({from:name,to:fresh,symbolId:binding.id,reason:instanceEvidence?.reason||callbackEvidence?.reason||'inferred from explicit source usage in this lexical binding; not original-name recovery',locations});
   }
   // Label repeated role registers without splitting their lifetimes. The
   // window register can contain earlier values; options and callback registers
   // must have only explicit option-table or function writes respectively.
   const completed=new Set(edits.map(e=>`${e.start}:${e.end}`));
   for(const binding of bindings.symbols) {
-    if(!generated.test(binding.name)||binding.kind!=='local'||binding.captured)continue;
+    if(!generated.test(binding.name)||binding.kind!=='local'||binding.captured||!binding.references.some(reference=>reference.role==='read'))continue;
     const values=facts.get(binding.id)??[];
     if(values.length<2)continue;
     let hint=null,reason=null;
@@ -127,7 +143,7 @@ export function rename(scopes,bindings,ast) {
         } else break;
         writes.push(target);end=j;
       }
-      if(writes.length<2||binding.references.filter(r=>r.role==='write').length!==writes.length)continue;
+      if(writes.length<2||binding.references.filter(r=>r.role==='write').length!==writes.length||!binding.references.some(reference=>reference.role==='read'))continue;
       if(unknownChild) {
         // Only a specific explicit property write describes the unresolved
         // target; this does not determine what child name was requested.

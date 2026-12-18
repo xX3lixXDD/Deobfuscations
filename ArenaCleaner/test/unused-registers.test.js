@@ -30,6 +30,15 @@ test('removes unused generated declarations in the chunk while retaining referen
  const r=clean('local v1,v2,v3 print(v1) return v3');assert.equal(r.ok,true);assert.equal(r.code,'local v1, v3 print(v1) return v3');assert.deepEqual(r.report.removedVariables,['v2']);
 });
 
+test('removes unused generated locals only for inert declarations and primitive-literal initializers',()=>{
+ const source='local reg_15\nlocal var_1=2\nlocal v2="unused"\nlocal v3=sideEffect()\nlocal v4,v5=4,sideEffect()\nreturn 7';
+ const r=clean(source);assert.equal(r.ok,true);
+ assert.doesNotMatch(r.code,/reg_15|var_1|v2/);
+ assert.match(r.code,/local v3=sideEffect\(\)/);
+ assert.match(r.code,/local v4,v5=4,sideEffect\(\)/);
+ assert.deepEqual(r.report.removedVariables,['reg_15','var_1','v2']);
+});
+
 test('removes a whole uninitialized multi-register declaration when every binding is unused',()=>{
- const r=clean('function f() local L0_2,L1_2 return end');assert.equal(r.ok,true);assert.equal(r.code,'function f()  return end');assert.equal(r.report.removedStatements[0].kind,'unused-local-declaration');
+ const r=clean('function f() local L0_2,L1_2 return end');assert.equal(r.ok,true);assert.equal(r.code,'function f()   end');assert.equal(r.report.removedStatements.some(item=>item.kind==='unused-local-declaration'),true);
 });

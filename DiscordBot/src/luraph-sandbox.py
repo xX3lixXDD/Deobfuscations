@@ -1,7 +1,8 @@
 #!/usr/bin/python3
-"""Launch Luraph engines with OS isolation by default; uploaded Lua may execute.
+"""Launch Luraph analysis engines, some of which execute uploaded Lua.
 
-Unconfined mode exists only as an explicit opt-in for local research.
+The selected larpcorrupt v14.7 path requires Landlock/seccomp and fails
+closed; the legacy v14 archive path has a separate unconfined caller.
 """
 import importlib.util
 import os
@@ -56,10 +57,7 @@ try:
         os.execv('/usr/bin/python3.11', ['/usr/bin/python3.11', os.path.join(work, 'engine', 'cli.py'),
                                         os.path.join(work, 'input.lua'), '-o', os.path.join(work, 'result.luau'),
                                         '--engine', '14.7', '--timeout', '120', '--budget', '20', '--trace-fallback'])
-    if unconfined:
-        sys.stderr.write('LURAPH_ENGINE_READY\n')
-    else:
-        sys.stderr.write('LURAPH_SANDBOX_READY\nLURAPH_ENGINE_READY\n')
+    sys.stderr.write('LURAPH_ENGINE_READY\n' if unconfined else 'LURAPH_SANDBOX_READY\n')
     sys.stderr.flush()
     if version == '14.3':
         os.execv('/usr/bin/python3.11', ['/usr/bin/python3.11', os.path.join(work, 'engine', 'bot_adapter.py'),

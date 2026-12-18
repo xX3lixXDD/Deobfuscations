@@ -1,7 +1,7 @@
 'use strict';
 
-// One switch that turns off engines which execute submitted files without a
-// mandatory OS sandbox, while read-only and fail-closed sandboxed paths remain available.
+// One switch that turns off everything which *runs* a submitted file, while every
+// read-only command keeps working.
 //
 // This is the "protection without friction" setting. The risk in this bot is not
 // reading a file — a parser cannot steal a token — it is executing one: the dump
@@ -21,7 +21,7 @@ const EXECUTING_TOOLS = Object.freeze([
   'psu',       // bounded run of the original input
   'flc',       // Polsec/Fulcrum path lift: runs the wrapper with a loop budget
   'exfenv',    // ExFuscator environment replay
-  'luraph',    // Luraph wrapper capture (must remain disabled without sandbox validation)
+  'luraph',    // capture backend executes the wrapper
   'mnv',       // MoonVeil runtime engine
   'mnv2',
 ]);

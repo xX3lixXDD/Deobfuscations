@@ -22,22 +22,23 @@ test('result labels do not equate success or syntax validity with a complete rec
  assert.match(assessment({...base,toolKey:'format'}),/not attempted/);
  assert.match(assessment({...base,toolKey:'decomplier',toolResult:{mode:'input-unprocessed'}}),/retained/);
 });
-test('result card includes report, original engine notes and attachment',()=>{
+test('result card is clean: no verbose report, with note and attachment only',()=>{
  const result={success:true,engine:'hercules',originalFilename:'x.lua',durationMs:10,note:'Important original warning.',partialAnalysis:true};
  result.report=buildResultReport({detection:{status:'unknown'},toolLabel:'Hercules',toolKey:'hercules',result});
  const card=buildResultContainer(result,'en',t,['out.lua'])[0].toJSON();const content=JSON.stringify(card);
- for (const text of ['Result report','Unknown','Hercules','Partial','unverified','Important original warning','attachment://out.lua']) assert.ok(content.includes(text),text);
+ for (const text of ['hercules','Constants only','Important original warning','attachment://out.lua']) assert.ok(content.includes(text),text);
+ assert.ok(!content.includes('Result report'),'verbose report is not public Embed content');
+ assert.ok(!/\bSc(?:o|c)pe\b/i.test(content),'scope diagnostics are not public Embed content');
 });
-test('long engine warnings do not hide the report or drop the warning',()=>{
+test('long engine warnings do not create a report block or drop the warning',()=>{
  const result={success:true,engine:'Hercules',originalFilename:'x.lua',durationMs:1,note:'ENGINE WARNING '+ 'x'.repeat(5000)};
  result.report=buildResultReport({detection:{status:'unknown'},toolKey:'hercules',result});
  const card=buildResultContainer(result,'en',t,['x.lua'])[0].toJSON();
  const displays=card.components.filter(c=>c.type===10);
- // The heading and the facts come first, then the report block, then the note;
- // a warning longer than one display is split, never dropped.
+ // A warning longer than one display is split, never dropped; no report block
+ // is inserted before it.
  const text=displays.map(c=>c.content).join('\n');
- assert.match(text,/Result report/);assert.match(text,/ENGINE WARNING/);
- assert.ok(text.indexOf('Result report')<text.indexOf('ENGINE WARNING'),'the report stays above the warning');
+ assert.doesNotMatch(text,/Result report/);assert.match(text,/ENGINE WARNING/);
  assert.ok((text.match(/x/g)||[]).length>=5000,'the long warning is split, not truncated');
  assert.ok(displays.every(c=>c.content.length<=3900));
 });

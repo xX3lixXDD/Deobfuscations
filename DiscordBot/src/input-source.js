@@ -15,11 +15,7 @@ function stripUrlTail(value) {
 }
 
 function urlsIn(text) {
-  // Discord markdown links can contain the same URL twice: once as visible text
-  // and again as the href (`[https://…](https://…)`). Count the destination once
-  // so it is treated as one source, while distinct links remain ambiguous.
-  const normalized = String(text || '').replace(/\[([^\]]*)\]\((https:\/\/[^)\s]+)\)/gi, '$2');
-  return (normalized.match(URL_PATTERN) || []).map(stripUrlTail).filter(url => {
+  return (String(text || '').match(URL_PATTERN) || []).map(stripUrlTail).filter(url => {
     try { return Boolean(new URL(url).hostname.includes('.')); } catch { return false; }
   });
 }

@@ -1903,16 +1903,6 @@ PMT.__index = function(p, k)
 		return c
 	end
 	local cls = info.className
-	-- Roblox usernames cannot contain whitespace or hyphens. A stable plausible
-	-- LocalPlayer.Name prevents this anti-sandbox probe from treating the
-	-- symbolic property proxy as a truthy string.find result during VM capture.
-	if cls == "Player" and k == "Name" then
-		local playerName = CFG.player_name
-		if R.type(playerName) == "string" and playerName ~= "" and not R.find(playerName, "[%s%-]") then
-			return playerName
-		end
-		return "ArenaPlayer"
-	end
 	if cls and API.classes[cls] and R.type(k) == "string" then
 		local kind = memberKind(cls, k)
 		if kind == "method" then return methodFn(p, k) end

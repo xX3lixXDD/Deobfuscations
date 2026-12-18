@@ -2,8 +2,8 @@
 
 const ENGINES = Object.freeze([
   Object.freeze({
-    id: 'hercules', label: 'Hercules V2 · Primary', toolKey: 'hercules',
-    extension: '.lua', note: 'Primary static engine. Uses Hercules VM Decompiler v2 by default, automatically normalizes synthetic names, and attaches a sandboxed Name Logger observation when SAFE_MODE=0.',
+    id: 'hercules', label: 'Hercules', toolKey: 'hercules',
+    extension: '.lua', note: 'Primary static engine. Uses Hercules VM Decompiler v2 by default and automatically normalizes synthetic names; optional Name Logger observations are never attached.',
   }),
   Object.freeze({
     id: 'prometheus', label: 'Prometheus', toolKey: 'wearedevs',
@@ -32,21 +32,19 @@ const ENGINES = Object.freeze([
 ]);
 
 const ENGINE_BY_ID = new Map(ENGINES.map(engine => [engine.id, engine]));
-// Direct Luraph command route is separate from the detection picker and the
-// static constants dumper. Its backend enforces the fail-closed Linux sandbox.
-const DIRECT_ENGINES = new Map([['luraph', Object.freeze({
-  id: 'luraph', label: 'Luraph v14.3 / v14.7 (experimental)', toolKey: 'luraph',
-  extension: '.luau', note: 'Experimental isolated analysis; may return a partial behavior trace or unchanged wrapper, not guaranteed recovered source.',
-})]]);
 
 const DUMPERS = Object.freeze([
   Object.freeze({
     id: 'luraph-constants', label: 'Luraph', toolKey: 'luraph-static', extension: '.json', staticOnly: true,
-    note: 'Wrapper-literal inventory for v14.7/v14.8; with ZIGZAG_LURAPH_DUMP=1 and SAFE_MODE=0 it renders the capture-based protos/wrapper_values constants dump instead.',
+    note: 'Luraph v14.7/v14.8 constants capture. Luraph v15 is temporarily unavailable in the Dump Panel; use the owner-only .lurp panel for its experimental route.',
   }),
   Object.freeze({
     id: 'wynfuscate-constants', label: 'wYnFuscate', toolKey: 'wynfuscate-constant-dumper', extension: '.lua', staticOnly: true,
     note: 'Static wYnFuscate constant-pool reconstruction for matching layouts; the sample is never executed.',
+  }),
+  Object.freeze({
+    id: 'arena-env-logger', label: 'Logger', toolKey: 'dump', extension: '.luau', runtime: true,
+    note: 'Runs Logger in its isolated runtime. It records observed behavior, not recovered original source; SAFE_MODE=0 is required.',
   }),
 ]);
 const DUMPER_BY_ID = new Map(DUMPERS.map(dumper => [dumper.id, dumper]));
@@ -57,4 +55,4 @@ const RENAME = Object.freeze({
   note: 'Uses the scope-aware Prometheus25 semantic Renamer to create a separate copy; inferred role labels are not recovered original names.',
 });
 
-module.exports = { ENGINES, ENGINE_BY_ID, DIRECT_ENGINES, DUMPERS, DUMPER_BY_ID, SELECTABLE_BY_ID, RENAME };
+module.exports = { ENGINES, ENGINE_BY_ID, DUMPERS, DUMPER_BY_ID, SELECTABLE_BY_ID, RENAME };

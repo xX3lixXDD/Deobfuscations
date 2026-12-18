@@ -2,7 +2,8 @@
 """Fail-closed Linux sandbox for the Goofy analyzer.
 
 Landlock restricts filesystem access to the private job and runtime libraries;
-seccomp blocks networking, cross-process access and isolation bypass syscalls.
+seccomp blocks network sockets, cross-process inspection and isolation bypass
+syscalls. A local socketpair is permitted only for Node/libuv child-process IPC.
 Restrictions are inherited by Python and every Luau child. No input is opened
 or executed before both restrictions have been installed. No engine files are
 modified. This is defense in depth, not protection against kernel exploits.
@@ -76,7 +77,7 @@ def no_privileges():
     prctl(PR_SET_NO_NEW_PRIVS, 1)
 
 
-def limit_filesystem(work):
+def limit_filesystem(work, extra_executables=()):
     abi = syscall(SYS_CREATE_RULESET, 0, 0, 1)
     if abi < 2:
         raise RuntimeError('Landlock ABI 2 is required')
@@ -105,6 +106,10 @@ def limit_filesystem(work):
         if os.path.exists('/usr/lib64'):
             allow('/usr/lib64', EXECUTE | READ | READ_DIR)
         allow('/usr/bin/python3.11', EXECUTE | READ)
+        for executable in extra_executables:
+            if not os.path.isabs(executable) or not os.path.isfile(executable) or not os.access(executable, os.X_OK):
+                raise RuntimeError('invalid extra executable')
+            allow(executable, EXECUTE | READ)
         dev = READ | WRITE
         if abi >= 5:
             dev |= IOCTL_DEV
@@ -116,17 +121,23 @@ def limit_filesystem(work):
 
 def limit_syscalls():
     # Exact Linux syscall numbers, not names looked up from host configuration.
-    # No sockets (including AF_UNIX), cross-process inspection/signalling,
-    # mount/namespace operations, keyrings, BPF or io_uring. Restricting only
-    # network namespace would not prevent Unix socket access to host services.
+    # No network socket creation or network I/O, cross-process inspection,
+    # mount/namespace operations, keyrings, BPF or io_uring. socketpair remains
+    # available solely for private Node/libuv worker IPC; there is no permitted
+    # socket/connect path to external or host services.
     common = [424, 425, 426, 427, 428, 429, 430, 431, 432, 433, 434, 438, 440, 442]
     arch = platform.machine().lower()
     if arch in ('x86_64', 'amd64'):
         audit_arch = 0xC000003E
-        blocked = list(range(41, 56)) + [62, 101, 109, 112, 165, 166, 200, 234, 248, 249, 250, 272, 288, 298, 299, 303, 304, 307, 308, 310, 311, 312, 321, 323] + common
+        # Keep socketpair(53) available for Node/libuv child-process IPC pipes.
+        # All socket creation and network socket operations remain denied; a
+        # Unix socketpair cannot connect to an external address.
+        blocked = list(range(41, 53)) + [54, 55, 62, 101, 109, 112, 165, 166, 200, 234, 248, 249, 250, 272, 288, 298, 299, 303, 304, 307, 308, 310, 311, 312, 321, 323] + common
     elif arch in ('aarch64', 'arm64'):
         audit_arch = 0xC00000B7
-        blocked = list(range(198, 213)) + [39, 40, 97, 117, 129, 130, 131, 154, 157, 217, 218, 219, 241, 242, 243, 264, 265, 268, 269, 270, 271, 272, 280, 282, 417] + common
+        # Keep socketpair(199) available for Node/libuv child-process IPC;
+        # direct socket creation and network operations remain denied.
+        blocked = [198] + list(range(200, 213)) + [39, 40, 97, 117, 129, 130, 131, 154, 157, 217, 218, 219, 241, 242, 243, 264, 265, 268, 269, 270, 271, 272, 280, 282, 417] + common
     else:
         raise RuntimeError('unsupported seccomp architecture')
     # BPF_LD W ABS, BPF_JMP JEQ K, BPF_JMP JSET K, BPF_RET K.

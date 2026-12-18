@@ -1,19 +1,23 @@
 import {walk} from './ast.js';
-const generated=/^(?:v\d+|[LAB]\d+_\d+|var_\d+)$/;
-// Remove unreferenced generated locals from uninitialized multi-name
-// declarations, or explicitly eliminated table bindings.
-// An entire declaration is removable only if every binding is unused and
-// eligible. Never erase unknown markers, initializers, comments,
-// parameters, loop variables, writes or captures. Debug tools can observe it.
+const generated=/^(?:v\d+|r\d+|reg_\d+|tmp_\d+|temp_\d+|local_\d+|[LAB]\d+_\d+|var_\d+)$/i;
+// Remove unreferenced generated locals from declarations when doing so cannot
+// discard effects: uninitialized locals and declarations initialized only by
+// primitive literals are inert. Never erase unknown markers, effectful or
+// multi-result initializers, comments, parameters, writes or captures. Debug
+// tools can still observe a removed local, so callers retain an audit record.
+const primitiveLiteral=node=>['StringLiteral','NumericLiteral','BooleanLiteral','NilLiteral'].includes(node?.type);
 export function pruneUnusedRegisters(ast,bindings,source,extraLocalStarts=new Set()) {
   const changes=[];
   walk(ast,(node,parent,key)=>{
-    if(node.type!=='LocalStatement'||node.init.length)return;
+    if(node.type!=='LocalStatement')return;
+    const hasInitializers=node.init.length>0;
+    if(hasInitializers&&(node.init.length!==node.variables.length||!node.init.every(primitiveLiteral)))return;
     const removable=node.variables.filter(variable=>{
       const binding=bindings.nodeSymbol.get(variable);
       return variable.isLocal===true&&binding?.kind==='local'&&!binding.captured&&binding.references.length===0&&
-        ((node.variables.length>1&&generated.test(variable.name))||extraLocalStarts.has(variable.range[0]));
+        (generated.test(variable.name)||extraLocalStarts.has(variable.range[0]));
     });
+    if(hasInitializers&&removable.length!==node.variables.length)return;
     if(!removable.length)return;
     const removeStatement=removable.length===node.variables.length;
     if(removeStatement&&!Array.isArray(parent?.[key]))return;

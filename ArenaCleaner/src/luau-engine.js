@@ -63,6 +63,29 @@ function sameTree(a,b,srcA,srcB) {
 export function validateLuau(source) {
   const parser=new Parser();parser.setLanguage(Luau);return !parser.parse(source).rootNode.hasError;
 }
+function formattingShape(root,source) {
+  const build=node=>({type:node.type,named:node.isNamed,...(!node.childCount?{text:source.slice(node.startIndex,node.endIndex)}:{children:node.children.flatMap((child,index)=>child.type===';'||child.type==='empty_statement'?[]:[{field:node.fieldNameForChild(index),tree:build(child)}])})});
+  return JSON.stringify(build(root));
+}
+export function formatLuauSource(source) {
+  const platform={ 'linux-x64':'linux-x64','linux-arm64':'linux-arm64','darwin-x64':'darwin-x64','darwin-arm64':'darwin-arm64','win32-x64':'win32-x64' }[`${process.platform}-${process.arch}`];
+  if(!platform)return {ok:false,code:'FORMATTER_UNAVAILABLE'};
+  try {
+    const pkg=require.resolve(`@johnnymorganz/stylua-bin-${platform}/package.json`);
+    const binary=path.join(path.dirname(pkg),process.platform==='win32'?'stylua.exe':'stylua');
+    const result=spawnSync(binary,['--syntax','Luau','--indent-type','Spaces','--indent-width','2','--line-endings','Unix',
+      '--call-parentheses','Input','--collapse-simple-statement','Never','-'],
+      {input:source,encoding:'utf8',timeout:10000,maxBuffer:4*1024*1024,env:{PATH:process.env.PATH||'/usr/bin:/bin',LANG:'C.UTF-8'}});
+    if(result.error||result.status!==0||typeof result.stdout!=='string'||!result.stdout.trim())return {ok:false,code:'FORMAT_FAILED'};
+    const code=`${result.stdout.replace(/\r\n?/g,'\n').trimEnd()}\n`;
+    const parser=new Parser();parser.setLanguage(Luau);
+    const originalTree=parser.parse(source),formattedTree=parser.parse(code);
+    if(originalTree.rootNode.hasError)return {ok:false,code:'PARSE_FAILED'};
+    if(formattedTree.rootNode.hasError||formattingShape(originalTree.rootNode,source)!==formattingShape(formattedTree.rootNode,code))
+      return {ok:false,code:'OUTPUT_VALIDATION_FAILED'};
+    return {ok:true,code,changed:code!==source};
+  } catch {return {ok:false,code:'FORMATTER_UNAVAILABLE'};}
+}
 // StyLua only parses and checks formatting; it does not run input Lua.
 // The CST grammar is Luau-oriented, so Lua 5.4 also requires this strict
 // syntax gate. Some valid Lua 5.4 constructs are not accepted by the CST.
@@ -79,26 +102,59 @@ function validateLua54(source) {
     return result.status===0||result.status===1 ? null : 'PARSE_FAILED';
   } catch {return 'VALIDATOR_UNAVAILABLE';}
 }
-export function cleanLuau(source,dialect='luau',strict=false) {
+export function cleanLuau(source,dialect='luau',strict=false,options={}) {
   if(dialect==='lua54'){const error=validateLua54(source);if(error)return {ok:false,code:error};}
   const parser=new Parser();parser.setLanguage(Luau);
   const originalTree=parser.parse(source);
   if(originalTree.rootNode.hasError)return {ok:false,code:'PARSE_FAILED'};
   const before=collect(originalTree.rootNode,source);
   if(!before||before.statements>30000)return {ok:false,code:'NODE_LIMIT'};
+  let workingSource=source;
+  const commentsRemoved=[];
+  if(options.stripComments===true) {
+    const commentNodes=before.ast.filter(node=>node.type==='comment'&&!/^(?:!|#)/.test(source.slice(node.range[0],node.range[1]).replace(/^--/,'').trim()));
+    for(const node of commentNodes.slice().sort((a,b)=>b.range[0]-a.range[0])) {
+      const [start,end]=node.range,original=workingSource.slice(start,end);
+      const replacement=` ${original.match(/\r\n|\r|\n/g)?.join('')??''}`;
+      workingSource=workingSource.slice(0,start)+replacement+workingSource.slice(end);
+      commentsRemoved.push({kind:'remove-comment',range:[start,end],line:node.location.line,column:node.location.column});
+    }
+    workingSource=workingSource.split(/\r\n|\n|\r/).filter(line=>line.trim().length>0).join('\n')+(workingSource.endsWith('\n')?'\n':'');
+  }
+  const referenceTree=workingSource===source?originalTree:parser.parse(workingSource);
+  if(referenceTree.rootNode.hasError)return {ok:false,code:'OUTPUT_VALIDATION_FAILED'};
+  const reference=collect(referenceTree.rootNode,workingSource);
   const parts=[];let last=0;
-  for(const edit of before.lineBreaks.sort((a,b)=>a.start-b.start)){parts.push(source.slice(last,edit.start),'\n');last=edit.start;}parts.push(source.slice(last));
-  const code=parts.join('');
+  for(const edit of reference.lineBreaks.sort((a,b)=>a.start-b.start)){parts.push(workingSource.slice(last,edit.start),'\n');last=edit.start;}parts.push(workingSource.slice(last));
+  let code=parts.join(''),usedFormatter=false;
+  if(dialect==='luau'&&options.format!==false) {
+    const formatted=formatLuauSource(workingSource);
+    if(!formatted.ok)return {ok:false,code:formatted.code};
+    code=formatted.code;usedFormatter=formatted.changed;
+  }
   if(strict&&code!==source)return {ok:false,code:'UNVERIFIED_TRANSFORMATION'};
   if(dialect==='lua54'&&code!==source){const error=validateLua54(code);if(error)return {ok:false,code:'OUTPUT_VALIDATION_FAILED'};}
-  const outputTree=code===source ? originalTree : parser.parse(code);
-  if(outputTree.rootNode.hasError||(code!==source&&!sameTree(originalTree.rootNode,outputTree.rootNode,source,code)))return {ok:false,code:'OUTPUT_VALIDATION_FAILED'};
+  const outputTree=code===workingSource ? referenceTree : parser.parse(code);
+  if(outputTree.rootNode.hasError||(code!==workingSource&&(usedFormatter?
+    formattingShape(referenceTree.rootNode,workingSource)!==formattingShape(outputTree.rootNode,code):
+    !sameTree(referenceTree.rootNode,outputTree.rootNode,workingSource,code))))return {ok:false,code:'OUTPUT_VALIDATION_FAILED'};
   const after=code===source ? before : collect(outputTree.rootNode,code);if(!after)return {ok:false,code:'NODE_LIMIT'};
   const summary=x=>({nodes:x.nodes,statements:x.statements,functions:x.functions,tables:x.tables,loops:x.loops,branches:x.branches,largestTable:x.largestTable,unresolvedCount:x.unresolvedCount,unresolved:x.unresolved,truncated:x.truncated,tableDetails:x.tableDetails,tablesTruncated:x.tablesTruncated});
-  const locations=before.lineBreaks.map(({start,end,line,column})=>({start,end,line,column}));
-  const transformations=locations.length?[{kind:'insert-structural-linebreaks',count:locations.length,locations,originalNode:{type:'statement-boundary'},transformedNode:{type:'statement-boundary-followed-by-newline'},reason:'Separate statement boundaries without changing tokens or CST structure.',evidence:'Tree-sitter Luau CST and every leaf token compare equal after reparse.',confidence:'UNVERIFIED',potentialRisks:['CST equality does not establish complete Luau semantic equivalence.']}]:[];
+  const locations=reference.lineBreaks.map(({start,end,line,column})=>({start,end,line,column}));
+  const transformations=usedFormatter?[{kind:'format-luau-source',count:1,originalNode:{type:'LuauCST'},transformedNode:{type:'FormattedLuauCST'},
+    reason:'Format the parsed Luau source with StyLua while retaining syntax-tree structure.',
+    evidence:'The formatted output reparses and its tree-sitter syntax tree matches after excluding semicolon separators.',confidence:'UNVERIFIED',
+    potentialRisks:['Formatting and syntax-tree matching do not prove runtime equivalence.']}]:locations.length?[{kind:'insert-structural-linebreaks',count:locations.length,locations,originalNode:{type:'statement-boundary'},transformedNode:{type:'statement-boundary-followed-by-newline'},reason:'Separate statement boundaries without changing tokens or CST structure.',evidence:'Tree-sitter Luau CST and every leaf token compare equal after reparse.',confidence:'UNVERIFIED',potentialRisks:['CST equality does not establish complete Luau semantic equivalence.']}]:[];
+  transformations.push(...commentsRemoved.map(item=>({...item,reason:'Remove a parser-identified comment while preserving compiler directives and token order.',confidence:'UNVERIFIED'})));
   const label=dialect==='lua54'?'Lua 5.4':'Luau';
-  return {ok:true,code,report:{version:1,dialect,parser:dialect==='lua54'?'stylua-lua54+tree-sitter-luau':'tree-sitter-luau',confidence:before.unresolvedCount?'PARTIAL':'UNVERIFIED',
+  const cleanupKinds={};for(const item of transformations)cleanupKinds[item.kind]=(cleanupKinds[item.kind]??0)+(item.count??1);
+  return {ok:true,code,report:{version:2,dialect,parser:dialect==='lua54'?'stylua-lua54+tree-sitter-luau':'tree-sitter-luau',confidence:before.unresolvedCount?'PARTIAL':'UNVERIFIED',
+    deobfuscation:{status:'not-assessed',sourceSyntax:'valid',reason:'The CST cleaner does not infer deobfuscation success or completeness from comments or source spelling.'},
+    codeCleanup:{status:code===source?'unchanged':'applied',sourceSyntax:'valid',transformationCount:transformations.length,transformationKinds:cleanupKinds,
+      formatting:usedFormatter?'applied':code===source?'unchanged':'not-run'},
+    semanticEquivalence:{status:'not-verified',reason:'CST preservation and syntax validation are not behavioral-equivalence proofs.'},
+    contentInventory:{nodes:before.nodes,statements:before.statements,functions:before.functions,tables:before.tables,loops:before.loops,branches:before.branches,unresolvedMarkers:before.unresolvedCount},
+    confidenceScope:'Legacy confidence concerns unresolved references and equivalence evidence, not whether deobfuscation completed.',
     original:{sha256:sha(source),bytes:Buffer.byteLength(source),...summary(before)},cleaned:{sha256:sha(code),bytes:Buffer.byteLength(code),...summary(after)},
     renamedVariables:[],removedStatements:[],preservedStatements:before.statements,transformations,
     scopeAnalysis:{available:false,scopes:[],symbols:[],symbolCount:null,capturedCount:null,truncated:false,reason:`${label}-specific scope analysis is not implemented.`},
@@ -111,6 +167,6 @@ export function cleanLuau(source,dialect='luau',strict=false) {
     registerDiagnostics:{available:false,issues:[],truncated:false,scope:'CST fallback does not analyze register values.'},
     constantAnalysis:before.constantAnalysis,ast:{nodes:before.ast,total:before.nodes,truncated:before.nodes>before.ast.length},
     warnings:[`${label} CST formatting only; no deobfuscation, scope, data-flow or equivalence analysis was performed.`,
-      'Inserted linebreaks preserve the parsed CST and token text; this does not prove runtime equivalence.',
+      usedFormatter?'StyLua formatting reparses with a matching syntax tree after semicolon separators are ignored; this does not prove runtime equivalence.':'Inserted linebreaks preserve the parsed CST and token text; this does not prove runtime equivalence.',
       'Unresolved marker occurrences are lower bounds; no absent values were inferred.']}};
 }

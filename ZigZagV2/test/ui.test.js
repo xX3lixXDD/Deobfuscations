@@ -28,6 +28,7 @@ const {
   buildFetchedCard,
   buildHelpActionCard,
   buildHelpCard,
+  buildLuraphVersionCard,
   buildPickerCard,
   buildSuccessCard,
 } = require('../src/ui');
@@ -56,7 +57,7 @@ function displayText(container) {
   return walk(container).filter(component => component.type === 10).map(component => component.content).join('\n');
 }
 
-test('engine picker keeps every engine visible and enables only the supported matching family', () => {
+test('engine picker keeps every engine visible, highlights the supported recommendation, and disables the rest', () => {
   const report = {
     status: 'identified',
     candidates: [{ family: 'Prometheus', confidence: 'medium', evidence: ['prometheusShape'] }],
@@ -73,7 +74,8 @@ test('engine picker keeps every engine visible and enables only the supported ma
   assert.deepEqual(rows.map(row => row.components.length), [3, 4]);
   assert.deepEqual(buttons.map(button => button.custom_id.split(':').at(-1)), ENGINES.map(engine => engine.id));
   assert.deepEqual(buttons.map(button => button.disabled), ENGINES.map(engine => engine.id !== 'prometheus'));
-  assert.ok(buttons.every(button => button.style === ButtonStyle.Secondary));
+  assert.deepEqual(buttons.map(button => button.style), ENGINES.map(engine => engine.id === 'prometheus' ? ButtonStyle.Success : ButtonStyle.Secondary));
+  assert.equal(buttons[1].label, 'Prometheus (Recommend)');
 
   const assertAllDisabled = card => {
     const disabledContainer = assertComponentsV2(card);
@@ -176,21 +178,33 @@ test('IronBrew-like and generic IronBrew matches offer IB2, but explicit v1/v3 s
   assert.equal(luraphCard.components.filter(component => component.type === 1).length, 0);
 });
 
-test('constants dumper picker is manual, has exactly two gray buttons, and contains no promotional footer', () => {
+test('Luraph version panel keeps the four versions visible and enables only the detected supported option', () => {
+  const payload = buildLuraphVersionCard('0123456789abcdefabcd', '14.7');
+  assertComponentsV2(payload);
+  const buttons = payload.components.flatMap(component => component.components || [])
+    .flatMap(component => component.components || []).filter(component => component.type === 2);
+  assert.deepEqual(buttons.map(button => button.label), [
+    'Luraph v14.7 · Recommended', 'Luraph v14.8', 'Luraph v14.9', 'Luraph v15.0',
+  ]);
+  assert.deepEqual(buttons.map(button => button.disabled), [false, true, true, true]);
+  assert.equal(buttons[0].style, ButtonStyle.Success);
+});
+
+test('dumper picker keeps all choices visible and highlights the default Logger recommendation', () => {
   const container = assertComponentsV2(buildDumperPickerCard('0123456789abcdefabcd'));
   const text = displayText(container);
   assert.match(text, /^## Choose constants dumper$/m);
-  assert.match(text, /No dumper was selected automatically\. Choose only if you know the obfuscator\./);
+  assert.match(text, /Recommended option is highlighted in green/);
   assert.ok(text.includes('ZigZag V2 · by `mrd.dev`'));
   assert.doesNotMatch(text, /Sponsored by|discord\.gg\/r6siege|game cheats/i);
 
   const rows = container.components.filter(component => component.type === 1);
   const buttons = rows.flatMap(row => row.components);
-  assert.deepEqual(rows.map(row => row.components.length), [2]);
-  assert.deepEqual(buttons.map(button => button.label), ['Luraph', 'wYnFuscate']);
+  assert.deepEqual(rows.map(row => row.components.length), [3]);
   assert.deepEqual(buttons.map(button => button.custom_id.split(':').at(-1)), DUMPERS.map(dumper => dumper.id));
+  assert.deepEqual(buttons.map(button => button.label), ['Luraph', 'wYnFuscate', 'Logger (Recommend)']);
   assert.ok(buttons.every(button => button.disabled === false));
-  assert.ok(buttons.every(button => button.style === ButtonStyle.Secondary));
+  assert.deepEqual(buttons.map(button => button.style), [ButtonStyle.Secondary, ButtonStyle.Secondary, ButtonStyle.Success]);
 });
 
 test('ZigZag V2 help card matches the command, button, and branded footer layout in Components V2', () => {
@@ -259,6 +273,7 @@ test('Prometheus progress exposes the engine pipeline and bot emojis for each st
     'prometheus-vmify',
     'prometheus-restructure',
     'prometheus-compile-decompile',
+    'source-ast-cleanup',
     'verifying-source',
     'preparing-download',
   ]);
@@ -298,12 +313,38 @@ test('wYnFuscate dumper progress exposes its parsing, key-search, decoding, and 
   ]);
 });
 
-test('success card follows the inline bot title, preview, attachment, and ZigZag V2 footer', () => {
+test('Luraph VM analysis reports are labeled as reports rather than recovered code', () => {
+  const report = Buffer.from('Luraph v15.0 sandbox VM analysis report\\nStatic VM analysis: 4 dispatcher loops\\nConclusion: no source was recovered.');
+  const text = displayText(assertComponentsV2(buildSuccessCard({
+    engine: { id: 'luraph-constants', label: 'Luraph' },
+    buffer: report,
+    staticOnly: false,
+    luraphV15: { mode: 'vm_analysis_report', sandboxed: true, completeness: 'analysis-only' },
+  })));
+  assert.match(text, /Luraph v15 VM Analysis Report Ready/);
+  assert.match(text, /Analysis report only; the sandbox did not recover source code/);
+  assert.doesNotMatch(text, /Luraph v15 Sandbox Result Ready/);
+});
+
+test('Logger runtime errors are titled as partial traces, not successful dumps', () => {
+  const output = Buffer.from('-- Arena Env: Luau VM; Roblox values are simulated. Trace is partial.\\n-- Runtime error: target:3: attempt to index nil with \'IFKI\'\\n');
+  const text = displayText(assertComponentsV2(buildSuccessCard({
+    engine: { id: 'arena-env-logger', label: 'Logger' },
+    buffer: output,
+    runtimeError: true,
+  })));
+  assert.match(text, /Logger Runtime Error · Partial Trace/);
+  assert.match(text, /incomplete behavior trace, not recovered source/);
+  assert.doesNotMatch(text, /Logger Dump Ready/);
+});
+
+test('success card omits verbose notes and attaches only the primary output file', () => {
   const buffer = Buffer.from('one\ntwo\nthree\nfour\nfive\nsix');
   const namesReport = Buffer.from('{"names":[],"calls":[]}');
   const payload = buildSuccessCard({
     engine: { id: 'prometheus', label: 'WeAreDevs / Prometheus', note: 'Static test result.' },
     inputName: 'sample.lua', outputName: 'sample.out.lua', durationMs: 900, buffer,
+    extraNote: 'Static cleanup note.',
   }, {
     attachmentName: 'sample.out.lua',
     file: { attachment: buffer, name: 'sample.out.lua' },
@@ -314,6 +355,8 @@ test('success card follows the inline bot title, preview, attachment, and ZigZag
   assert.match(text, new RegExp(`^## ${SUCCESS_EMOJI} Prometheus Deobfuscated!$`, 'm'));
   assert.match(text, /^Prometheus Deobfuscated!$/m);
   assert.match(text, /^Preview \(first 5 lines\):$/m);
+  assert.doesNotMatch(text, /\*\*Note\*\*|Static cleanup note\./);
+  assert.doesNotMatch(text, /^Scope$/m);
   assert.match(text, /```lua\n\none\ntwo\nthree\nfour\nfive\n\n```/);
   assert.doesNotMatch(text, /\nsix/);
   assert.match(text, /This file was generated in 0\.9000s/);
@@ -322,9 +365,9 @@ test('success card follows the inline bot title, preview, attachment, and ZigZag
   assert.equal(walk(container).some(component => component.type === 11), false, 'animated success emoji is inline, not a thumbnail');
   const attachedComponents = container.components.filter(component => component.type === 13);
   assert.deepEqual(attachedComponents.map(component => component.file?.url), [
-    'attachment://sample.out.lua', 'attachment://sample.names.json',
+    'attachment://sample.out.lua',
   ]);
-  assert.deepEqual(payload.files.map(item => item.name), ['sample.out.lua', 'sample.names.json']);
+  assert.deepEqual(payload.files.map(item => item.name), ['sample.out.lua']);
   assert.equal(SUCCESS_EMOJI, EMOJI_TOKENS.success);
   assert.equal(LOADING_EMOJI, EMOJI_TOKENS.loading);
   assert.equal(SUCCESS_EMOJI, '<a:43799:1582649832353304586>');
@@ -340,8 +383,9 @@ test('MoonVeil inspection output is not presented as a successful deobfuscation'
   });
   const text = displayText(assertComponentsV2(payload));
   assert.match(text, /^## .* MoonVeil Inspection Result Ready$/m);
-  assert.match(text, /not a proven deobfuscation/);
-  assert.match(text, /incomplete, unverified candidate/);
+  assert.match(text, /incomplete and unverified, not recovered source/);
+  assert.match(text, /Inspection-only candidate; incomplete and unverified, not recovered source/);
+  assert.doesNotMatch(text, /A vendored static analyzer produced/);
   assert.doesNotMatch(text, /MoonVeil Deobfuscated!/);
 });
 
@@ -367,6 +411,17 @@ test('loading, known-detection, uncertain-detection, fetch, and failure cards us
   assert.equal(accent(buildErrorCard('A safe error message.')), CARD_ACCENTS.failure);
 });
 
+test('Obscura dumper-block banners are reported as a block, not a successful payload fetch',()=>{
+  const banner=Buffer.from('-- Your dumper got detected and blocked by Obscura v5.3.4\\n');
+  const payload=buildFetchedCard({buffer:banner,size:banner.length,attachmentName:'obscura.lua',file:{attachment:banner,name:'obscura.lua'}});
+  const text=displayText(assertComponentsV2(payload));
+  assert.match(text,/Obscura Blocked Fetch/);
+  assert.match(text,/the protected script was not provided/);
+  assert.doesNotMatch(text,/Fetch successful|\*\*Safety\*\*|\*\*Detect\*\*|\*\*Note\*\*/);
+  assert.equal(payload.files[0].attachment,banner);
+  assert.equal(assertComponentsV2(payload).accent_color,CARD_ACCENTS.failure);
+});
+
 test('detection cards distinguish supported status, unknown matches, and plain Lua', () => {
   const detected = buildDetectionCard({
     status: 'identified',
@@ -384,7 +439,7 @@ test('detection cards distinguish supported status, unknown matches, and plain L
   assert.equal(detectedContainer.accent_color, CARD_ACCENTS.success);
   const moonveilAction = detectedContainer.components.find(component => component.type === 1)?.components[0];
   assert.ok(moonveilAction);
-  assert.equal(moonveilAction.label, 'MoonVeil');
+  assert.equal(moonveilAction.label, 'MoonVeil (Recommend)');
   assert.equal(moonveilAction.disabled, false);
 
   const supported = buildDetectionCard({
@@ -396,9 +451,9 @@ test('detection cards distinguish supported status, unknown matches, and plain L
   assert.match(supportedText, /Status.*This Obfuscator Is Supported \(MoonSec\)/);
   assert.doesNotMatch(supportedText, /Action|Click Button To Deobf/);
   const deobfuscateButton = supportedContainer.components.find(component => component.type === 1).components[0];
-  assert.equal(deobfuscateButton.label, 'MoonSec');
+  assert.equal(deobfuscateButton.label, 'MoonSec (Recommend)');
   assert.equal(deobfuscateButton.disabled, false);
-  assert.equal(deobfuscateButton.style, ButtonStyle.Secondary);
+  assert.equal(deobfuscateButton.style, ButtonStyle.Success);
 
   const unknown = buildDetectionCard({
     status: 'unknown',
@@ -434,7 +489,7 @@ test('detection cards distinguish supported status, unknown matches, and plain L
 test('MoonVeil progress exposes its real engine phases instead of one loading step', () => {
   assert.deepEqual(MOONVEIL_STEPS.map(step => step.id), [
     'engine-start', 'moonveil-static-analysis', 'moonveil-version-detection',
-    'moonveil-runtime-check', 'moonveil-runtime', 'moonveil-delivery',
+    'moonveil-runtime-check', 'moonveil-runtime', 'moonveil-delivery', 'source-ast-cleanup',
     'verifying-source', 'preparing-download',
   ]);
   const engine = { id: 'moonveil', label: 'MoonVeil' };
@@ -458,10 +513,17 @@ test('MoonVeil progress exposes its real engine phases instead of one loading st
   assert.match(text, /Running static analyzers/);
 });
 
+test('common AST-cleanup progress appears for source engines but not raw output or dumpers', () => {
+  assert.ok(engineProgressSteps({ id: 'moonsec', label: 'MoonSec' }).some(step => step.id === 'source-ast-cleanup'));
+  assert.ok(engineProgressSteps({ id: 'ironbrew2', label: 'IronBrew 2' }).some(step => step.id === 'source-ast-cleanup'));
+  assert.ok(!engineProgressSteps({ id: '25ms', label: '25ms' }).some(step => step.id === 'source-ast-cleanup'));
+  assert.ok(!engineProgressSteps({ id: 'luraph-constants', label: 'Luraph' }).some(step => step.id === 'source-ast-cleanup'));
+});
+
 test('Hercules progress names the V2 decompiler, automatic renamer, and conditional Name Logger', () => {
   const engine = { id: 'hercules', label: 'Hercules V2 · Primary' };
   assert.deepEqual(engineProgressSteps(engine).map(step => step.id), [
-    'engine-start', 'hercules-v2-decompile', 'hercules-auto-rename',
+    'engine-start', 'hercules-v2-decompile', 'hercules-auto-rename', 'source-ast-cleanup',
     'hercules-name-logger', 'verifying-source', 'preparing-download',
   ]);
   assert.match(HERCULES_STEPS.find(step => step.id === 'hercules-v2-decompile').label, /Decompiler v2/);

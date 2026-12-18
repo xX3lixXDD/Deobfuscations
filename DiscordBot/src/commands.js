@@ -14,7 +14,8 @@ const TOOLS = Object.freeze({
   '.mnv': { key: 'mnv', label: 'MoonVeil v1.4.4 / 1.4.5 (experimental)', outputExtension: '.luau', outputNote: 'MoonVeil 1.x only. Reads the VM program by dumping it under a luau hook; output can be incomplete.' },
   '.mnv2': { key: 'mnv2', label: 'MoonVeil v2.x', outputExtension: '.lua', outputNote: 'MoonVeil 2.x only. Reads the instruction stream and writes the program back out as Lua source, proved by running it.' },
   '.eat': { key: 'eat', label: 'Eatfuscator (experimental)', outputExtension: '.txt', outputNote: 'Static unverified analysis or candidate; not complete source recovery.' },
-  '.lph': { key: 'luraph', label: 'Luraph 14.3 / 14.7 (experimental)', outputExtension: '.luau', outputNote: 'Experimental candidate or partial behavior trace, or formatted/unchanged protected wrapper; results unverified. `--static` returns a static anatomy report only: payload counts, dispatcher and prototype layout, no execution.' },
+  '.lph': { key: 'luraph', label: 'Luraph v14.3 / v14.7 (sandboxed) / v15.0 (experimental)', outputExtension: '.luau', outputNote: 'v14.7 uses the isolated larpcorrupt engine; output is experimental and unverified. v14.3 remains research-only; v15.0 is experimental.' },
+  '.lurp': { key: 'luraph', label: 'Luraph version panel', outputExtension: '.luau', outputNote: 'Owner-only version detection and selection panel.' },
   '.xh': { key: 'xhider', label: 'XHider (experimental)', outputExtension: '.txt', outputNote: 'Unverified candidate or unchanged input; behavior not guaranteed.' },
   '.exf': { key: 'exfuscator', label: 'ExFuscator (partial)', outputExtension: '.lua', outputNote: 'Experimental partial static ExVM lift; Lua 5.2, not Luau' },
   '.exfenv': { key: 'exfenv', label: 'ExFuscator Env', outputExtension: '.luau', outputNote: 'Executes input in an isolated simulated environment; partial behavioral trace, not original source' },
@@ -106,22 +107,20 @@ function parseCommand(content) {
     return { kind: 'decor', action: text.replace(/^\.decor\s*/i, '').trim() };
   }
   if (/^\.emojis(?:\s|$)/i.test(text)) return { kind: 'emojis', argument: text.replace(/^\.emojis\s*/i, '') };
-  const match = /^(\.loader|\.decomplier|\.luac|\.lbc|\.psu|\.ib2|\.77deobf|\.hec|\.irv|\.gofenv|\.gof14|\.gof|\.azt|\.phs|\.mnv2|\.mnv|\.eat|\.lph|\.xh|\.exfenv|\.exf|\.lus|\.77|\.25ms|\.detect|\.deobf|\.lurp|\.wrd|\.lob|\.rename|\.names|\.format|\.reconstruct|\.msc|\.ms3|\.ms2|\.clyd|\.obs|\.obsc|\.hook|\.dump|\.snv|\.rbx|\.wyn|\.flc|\.get)(?:\s+([\s\S]*))?$/i.exec(text);
+  const match = /^(\.loader|\.decomplier|\.luac|\.lbc|\.psu|\.ib2|\.77deobf|\.hec|\.irv|\.gofenv|\.gof14|\.gof|\.azt|\.phs|\.mnv2|\.mnv|\.eat|\.lurp|\.lph|\.xh|\.exfenv|\.exf|\.lus|\.77|\.25ms|\.detect|\.deobf|\.wrd|\.lob|\.rename|\.names|\.format|\.reconstruct|\.msc|\.ms3|\.ms2|\.clyd|\.obs|\.obsc|\.hook|\.dump|\.snv|\.rbx|\.wyn|\.flc|\.get)(?:\s+([\s\S]*))?$/i.exec(text);
   if (!match) return null;
-  const rawCommand = match[1].toLowerCase();
-  const command = rawCommand === '.lurp' ? '.lph' : rawCommand;
+  const command = match[1].toLowerCase();
   let remainder = (match[2] || '').trim();
   if (command === '.get') {
-    // `--raw` asks for exactly what the URL answers, with no handshake: the way
-    // to see the bootstrap a gate hands out instead of the payload it withholds.
-    const raw = /(?:^|\s)--raw\s*$/i.test(remainder);
-    const target = raw ? remainder.replace(/(?:^|\s)--raw\s*$/i, '').trim() : remainder;
-    return {
-      kind: 'get', command, raw,
-      url: firstUrl(target),
-      text: target,
-      tool: { key: 'get', label: 'Roblox HTTP' },
-    };
+    // `--raw` keeps the exact one-request behavior; --key is passed only to
+    // the Obscura Fetcher and is never included in the request URL or logs.
+    let target=remainder,scriptKey='';
+    const keyOption=/^--key(?:=|\s+)([^\s]+)(?:\s+|$)/i.exec(target);
+    if(keyOption){scriptKey=keyOption[1];target=target.slice(keyOption[0].length).trim();}
+    const raw = /(?:^|\s)--raw\s*$/i.test(target);
+    if(raw)target=target.replace(/(?:^|\s)--raw\s*$/i,'').trim();
+    const url=firstUrl(target)||(/^\d{6,25}$/.test(target)?`https://api.obscuravm.com/scripts/${target}`:null);
+    return {kind:'get',command,raw,url,text:target,scriptKey,tool:{key:'get',label:'Roblox HTTP'}};
   }
   if (LABELS[command]) remainder = remainder.replace(LABELS[command], '').trim();
   let runtime, exploreEvents = false, trace = false, profile, scheduler, executor, explicitLegacy = false, rawGoofy = false, rawGoofyEnv = false, dumpCompat = false, snvClean = false, snvBehavior = false, wynReport = false, luraphStatic = false, flcDeep = false,

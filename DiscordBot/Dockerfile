@@ -271,6 +271,13 @@ RUN set -eu; \
     test -s /app/tools/LuaObfuscator-Deobfuscator/Utils/io.js; \
     test -s /app/tools/WeAreDevs-Deobfuscator/bot-adapter.js; \
     test -s /app/tools/Env/ArenaEnv.lua; \
+    test -s /app/tools/Luraph/v15/deob.js; \
+    test -x /app/tools/Luraph/v15/bin/luau; \
+    test -x /app/tools/Luraph/v15/bin/luau-ast; \
+    test -s /app/src/luraph-v15.js; \
+    test -s /app/src/luraph-v15-sandbox.py; \
+    test -s /app/src/goofy-sandbox.py; \
+    test -x /usr/bin/python3.11; \
     ZIGZAG_DISCORD_BOT_SRC=/app/src ZIGZAG_DISCORD_BOT_NODE_MODULES=/app/node_modules node -e "const c=require('/app/ZigZagV2/src/config');if(c.toolsRoot!=='/app/tools'||c.discordBotSrc!=='/app/src'||c.safeMode!==true)process.exit(1);if(typeof require('/app/ZigZagV2/src/index').createBot!=='function')process.exit(1);const s=require('/app/start-bot').getLaunchConfig({'BOT-TYPE':'zigzag',ZIGZAG_DISCORD_TOKEN:'test'});if(s.entrypoint!=='/app/ZigZagV2/src/index.js'||s.env.SAFE_MODE!=='1'||s.env.MOONVEIL_CS_ENABLED!=='0')process.exit(1)"; \
     code=0; output="$("$F77_EXECUTABLE" 2>&1)" || code=$?; \
     test "$code" -eq 2; \
@@ -290,6 +297,7 @@ RUN set -eu; \
     node --input-type=module -e "const {forDiscord}=await import('file:///app/tools/lua-readable/src/bot-adapter.js'); const result=await forDiscord('return 1'); if(!result.ok || result.file.name!=='readable.lua') process.exit(1)"; \
     node --input-type=module -e "const {clean}=await import('file:///app/tools/ArenaCleaner/src/cleaner.js'); if(!clean('return 1').ok || !clean('local x: number = 1;return x',{dialect:'luau'}).ok || !clean('local x <const> = 1;return x',{dialect:'lua54'}).ok) process.exit(1)"; \
     PYTHONPATH=/app/goofy-deps python3 -c "import lupa.lua52, lupa.lua54, luaparser"; \
+    PYTHONPATH=/app/goofy-deps python3 -B /app/src/obscura-fetcher/fetch.py --help >/dev/null; \
     PYTHONPATH=/app/tools/LuauVMP python3 -m luauvmp --help >/dev/null; \
     test -x /usr/local/bin/luau; test -s "$MOONVEIL_EXECUTABLE"; \
     printf 'print(2+2)\n' | luau | grep -qx 4; \

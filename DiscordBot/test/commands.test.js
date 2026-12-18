@@ -53,6 +53,14 @@ test('parses every engine command and maps ms3/msc to V3 separately from ms2', (
   assert.notEqual(parseCommand('.ms2').tool.key, parseCommand('.ms3').tool.key);
 });
 
+test('.lurp is a dedicated Luraph version-selection command', () => {
+  const parsed = parseCommand('.lurp https://example.org/script.lua');
+  assert.equal(parsed.kind, 'tool');
+  assert.equal(parsed.command, '.lurp');
+  assert.equal(parsed.tool.key, 'luraph');
+  assert.equal(parsed.remainder, 'https://example.org/script.lua');
+});
+
 test('parses direct HTTPS URLs and documents both MoonSec versions', () => {
   assert.equal(parseCommand('.rbx https://example.org/script.lua').remainder, 'https://example.org/script.lua');
   assert.equal(parseCommand('.help').kind, 'help');

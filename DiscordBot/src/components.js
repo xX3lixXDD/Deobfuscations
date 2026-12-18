@@ -135,8 +135,9 @@ function buildResultContainer(result, lang, t, attachmentNames = []) {
   if (syntaxKey) facts.push(row(t('card_row_syntax', lang), t(syntaxKey, lang)));
 
   const blocks = [];
-  if (result.report) blocks.push(block(t('card_block_report', lang), String(result.report)));
-  if (result.note) blocks.push(block(t('card_block_note', lang), String(result.note)));
+  // Detailed engine reports are internal diagnostics, not user-facing Embed
+  // content. Keep the card clean; the attached source is the deliverable.
+  if (result.note && !result.hideResultNote) blocks.push(block(t('card_block_note', lang), String(result.note)));
 
   return [card({
     title: statusText,

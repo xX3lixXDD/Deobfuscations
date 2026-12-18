@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "profile": {
+    "uid": "0",
+    "place_id": "0",
+    "player": "",
+    "executor": "",
+    "hwid": ""
+  },
+  "page_context": {
+    "origin": "https://obscuravm.com",
+    "job": "not-configured",
+    "failure_suffix": "not-configured"
+  }
+}

@@ -23,6 +23,25 @@ def load_uploaded_renamer():
 
 
 class HerculesPrimaryDeliveryTests(unittest.TestCase):
+    def test_assignment_artifact_detection_does_not_mistake_comparisons_for_bad_lvalues(self):
+        script = (
+            "import sys; sys.path.insert(0, sys.argv[1]); "
+            "from deobfhercules import _has_invalid_assignment_lhs as bad; "
+            "print(bad('if check() == true then')); "
+            "print(bad('local valid = check() == true')); "
+            "print(bad('-- 1 = comment text')); "
+            "print(bad('check() = true')); print(bad('1 = value'))"
+        )
+        process = subprocess.run(
+            [sys.executable, "-B", "-s", "-E", "-c", script, str(PRIMARY)],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertEqual(process.stdout.splitlines(), ["False", "False", "False", "True", "True"])
+
     def test_vm_uses_v2_as_the_default_decompiler(self):
         script = (
             "import sys; sys.path.insert(0, sys.argv[1]); "

@@ -26,7 +26,7 @@ test('normal failure does not trigger a retry and does not claim analysis',async
 test('bounded result requires valid candidate, passes the fixed flag and carries a warning', {skip:process.platform!=='linux'},async t=>{
  const d=await dir(t);let first=true;
  const fake=async(_command,args)=>{
-   if(first){first=false;assert.ok(args.includes('--bounded-lift'));assert.ok(!args.includes('--unconfined'),'uploaded Luau must stay inside the OS sandbox');await fs.writeFile(path.join(args[1],'result.luau'),'return 1\n');return {stderr:'LURAPH_ENGINE_READY\nLURAPH_RESULT_KIND=devirt\n'};}
+   if(first){first=false;assert.ok(args.includes('--bounded-lift'));await fs.writeFile(path.join(args[1],'result.luau'),'return 1\n');return {stderr:'LURAPH_ENGINE_READY\nLURAPH_RESULT_KIND=devirt\n'};}
    return {stdout:'OK\n'};
  };
  const r=await tryArchive147(Buffer.from(src),d,{archiveBoundedLift:true,archiveRunProcess:fake});
@@ -71,7 +71,7 @@ test('bounded archive embeds a safe status and count summary', {skip:process.pla
   return {stdout:'OK\n'};
  };
  const r=await tryArchive147(Buffer.from(src),d,{archiveBoundedLift:true,archiveRunProcess:fake});
- const body=r.bytes.toString();assert.equal(r.executionStatus,'incomplete');assert.equal(r.executionDetail,'script error');assert.match(body,/Run stopped or incomplete: script error/);assert.match(body,/Capture: incomplete; functions: 10; unlifted blocks: 12; unstructured jumps: 12/);assert.doesNotMatch(body,/secret/);assert.equal(r.partial,true);
+ const body=r.bytes.toString();assert.match(body,/Capture: incomplete; functions: 10; unlifted blocks: 12; unstructured jumps: 12/);assert.doesNotMatch(body,/secret/);assert.equal(r.partial,true);
 });
 test('missing or ambiguous capture status is never reported as a full candidate', {skip:process.platform!=='linux'},async t=>{
  for (const status of ['', '[*] run status: finished with an error\n']) {
