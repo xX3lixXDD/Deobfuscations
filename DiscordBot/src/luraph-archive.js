@@ -15,6 +15,20 @@ function captureStatus(stderr) {
   return !statuses.length ? 'unknown' : statuses.length === 1 && /^finished[ \t]*$/i.test(statuses[0][1]) ? 'finished' : 'incomplete';
 }
 
+function traceReportSource(text) {
+  const quote = line => '"' + Array.from(line, char => {
+    if (char === '\\') return '\\\\';
+    if (char === '"') return '\\"';
+    const code = char.codePointAt(0);
+    if (code < 32 || code === 127) return '\\' + String(code).padStart(3, '0');
+    return char;
+  }).join('') + '"';
+  const lines = String(text).split(/\r\n|\n|\r/);
+  return 'return { mode = "behavior_trace", report = {\n'
+    + lines.map(line => '  ' + quote(line) + ',').join('\n')
+    + '\n} }\n';
+}
+
 function boundedSummary(stderr, checkpoint = false) {
   const log = String(stderr || '');
   const capture = captureStatus(log);
@@ -99,11 +113,13 @@ async function tryArchive(source, work, version, options = {}) {
     if (!text.trim()) return null;
     const behaviorTrace = /^-- [1-9]\d* statements? recorded\b/m.test(text);
     if (traceMode && !behaviorTrace) return null;
+    const outputText = behaviorTrace && version148 ? traceReportSource(text) : text;
+    if (Buffer.byteLength(outputText) > 4*1024*1024) return null;
     // Always syntax-check the returned candidate independently, never execute it.
     const check = await (options.archiveRunProcess || runProcess)('/usr/bin/prlimit', [
       '--as=4294967296', '--fsize=8388608', '--nofile=64', '--cpu=6',
       '--', process.execPath, '--max-old-space-size=256', path.join(__dirname, 'luraph-layout-check.js')
-    ], {cwd:work, timeoutMs:5000, maxOutputBytes:4096, cleanupProcessGroup:true, input:text,
+    ], {cwd:work, timeoutMs:5000, maxOutputBytes:4096, cleanupProcessGroup:true, input:outputText,
       env:{PATH:'/usr/bin:/bin', HOME:work, TMPDIR:work, LANG:'C.UTF-8'}});
     if (check.stdout !== 'OK\n') return null;
     // A failed capture can omit prototypes even when the captured ones lift
@@ -116,7 +132,9 @@ async function tryArchive(source, work, version, options = {}) {
       : partial ? '-- Partial, unverified recovery; capture, constants, or devirtualization may be incomplete.\n'
       : '-- Experimental recovery; completeness and behavior are not verified.\n';
     const body = boundedLift ? text.replace(/^-- deobfuscated by kfc\r?\n/i, '') : text;
-    return {bytes:Buffer.from(warning + (checkpoint ? '-- Worker timed out; the last complete checkpoint is shown.\n' : '') + (boundedLift ? boundedSummary(result.stderr, checkpoint) : '') + body, 'utf8'), partial, trace:behaviorTrace || traceMode, vmAnalysis:boundedLift};
+    const runtimeIssue = version148 && /run status: script error: [^\r\n]*No key provided or invalid/i.test(result.stderr)
+      ? 'missing_or_invalid_key' : null;
+    return {bytes:Buffer.from(warning + (checkpoint ? '-- Worker timed out; the last complete checkpoint is shown.\n' : '') + (boundedLift ? boundedSummary(result.stderr, checkpoint) : '') + (behaviorTrace && version148 ? outputText : body), 'utf8'), partial, trace:behaviorTrace || traceMode, vmAnalysis:boundedLift, runtimeIssue};
   } catch { return null; }
   finally { if (file) await file.close(); }
 }

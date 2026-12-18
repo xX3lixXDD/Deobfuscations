@@ -2821,7 +2821,7 @@ async function handleMessage(message) {
       result.note = toolResult.luraphMode === 'static_inspection'
         ? 'Static anatomy only: the wrapper was read and counted, not executed. Encoded LPH payloads stay encoded, no opcode semantics were assigned, and no application source was recovered or invented. Do not execute the input.'
         : toolResult.luraphMode === 'behavior_trace'
-        ? `Behavior trace from an instrumented simulated run, not deobfuscated source. ${toolResult.luraphSandboxed ? 'The run used the Linux filesystem/network sandbox.' : 'This backend does not provide OS isolation.'} Unobserved branches and behavior are missing; equivalence is not established. Do not execute untrusted code.`
+        ? `Behavior trace from an instrumented simulated run, not deobfuscated source. ${toolResult.luraphSandboxed ? 'The run used the Linux filesystem/network sandbox.' : 'This backend does not provide OS isolation.'} Unobserved branches and behavior are missing; equivalence is not established.${toolResult.luraphRuntimeIssue === 'missing_or_invalid_key' ? ' The input stopped at a missing/invalid-key check; captured behavior is incomplete.' : ''} Do not execute untrusted code.`
         : toolResult.luraphMode === 'vm_analysis_report'
         ? 'Luraph v15.0 VM analysis report only: this is not recovered application source. The run used the restricted Linux filesystem/network sandbox; output is experimental and incomplete.'
         : toolResult.luraphMode === 'vm_analysis'

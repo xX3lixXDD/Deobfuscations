@@ -29,12 +29,15 @@ test('v14.8 archive stages the complete engine and requires the sandbox result m
         for (const file of ['engine/deob.py','engine/obfuscators/luraph_v14_8/driver.py','engine/bin/luau','engine/bin/luau-ast'])
           assert.ok(await fs.stat(path.join(options.cwd,file)));
         await fs.writeFile(path.join(options.cwd,'result.luau'),'-- 4 statements recorded\nprint("sample")\n');
-        return {stderr:'LURAPH_SANDBOX_READY\nLURAPH_RESULT_KIND=trace\n'};
+        return {stderr:'LURAPH_SANDBOX_READY\nLURAPH_RESULT_KIND=trace\n[*] run status: script error: Script:3: No key provided or invalid\n'};
       }
-      assert.equal(executable,'/usr/bin/prlimit'); return {stdout:'OK\n'};
+      assert.equal(executable,'/usr/bin/prlimit');
+      assert.ok(options.input.includes('return { mode = "behavior_trace", report = {'));
+      assert.ok(options.input.includes('-- 4 statements recorded'));
+      return {stdout:'OK\n'};
     };
     const result=await tryArchive148('-- v14.8 sample',dir,{archiveSandboxed:true,archiveRunProcess:runProcess});
-    assert.equal(result.partial,true); assert.equal(result.trace,true);
+    assert.equal(result.partial,true); assert.equal(result.trace,true); assert.equal(result.runtimeIssue,'missing_or_invalid_key');
     assert.match(result.bytes.toString(),/Behavior trace.*NOT recovered source/);
     assert.equal(calls.length,2);
   } finally {await fs.rm(dir,{recursive:true,force:true});}

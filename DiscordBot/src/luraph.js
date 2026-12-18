@@ -132,7 +132,7 @@ async function runLuraph(inputPath, outputPath, options = {}) {
       try { await file.writeFile(result.bytes); } finally { await file.close(); }
       return {outputPath, size:result.bytes.length, provider:'local', inspectionOnly:true, reviewWarning:true,
         luraphMode:result.trace ? 'behavior_trace' : 'partial_candidate', luraphVersion:'14.8', luraphSandboxed:true,
-        completeness:'not-established'};
+        completeness:'not-established', ...(result.runtimeIssue ? {luraphRuntimeIssue:result.runtimeIssue} : {})};
     } finally { await fs.promises.rm(archiveWork, {recursive:true, force:true}).catch(()=>{}); }
   }
   if (options.luraphStatic !== true && options.luraphVersion === '14.7') {
