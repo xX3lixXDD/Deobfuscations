@@ -81,6 +81,7 @@ const lastStarted = new Map();
 const pendingSelections = new Map();
 const SELECTION_INPUT = Symbol('selectionInput');
 const LURAPH_SELECTABLE_VERSIONS = Object.freeze(['14.7', '14.8', '15.0']);
+const isLuraphVersionSelectable = (detected, version) => detected === version && LURAPH_SELECTABLE_VERSIONS.includes(version);
 const MAX_PENDING_SELECTIONS = 8;
 const MAX_PENDING_BYTES = 16 * 1024 * 1024;
 const jobQueue = createJobQueue({ maxWaiting: config.maxQueuedJobs, timeoutMs: config.queueTimeoutMs });
@@ -1236,7 +1237,7 @@ async function handleLuraphVersionSelection(interaction) {
   if (interaction.user?.id !== config.ownerId || interaction.user?.id !== pending.userId) {
     await interaction.reply(textMessage('Only the bot owner can use the Luraph panel.', {ephemeral:true})); return true;
   }
-  if (!LURAPH_SELECTABLE_VERSIONS.includes(version) || pending.detectedVersion !== version) {
+  if (!isLuraphVersionSelectable(pending.detectedVersion, version)) {
     await interaction.reply(textMessage('That Luraph version is unavailable for this sample.', {ephemeral:true})); return true;
   }
   pendingSelections.delete(token); clearTimeout(pending.timer);
@@ -2003,7 +2004,7 @@ async function handleMessage(message) {
       timer.unref?.();
       const versions = ['14.7', '14.8', '14.9', '15.0'];
       const rows = [new ActionRowBuilder().addComponents(...versions.map(version => {
-        const enabled = detected === version && LURAPH_SELECTABLE_VERSIONS.includes(version);
+        const enabled = isLuraphVersionSelectable(detected, version);
         const button = new ButtonBuilder().setCustomId(`lurp-version:${token}:${version.replace('.', '-')}`)
           .setLabel(`Luraph v${version}${detected === version ? ' · موصى به' : ''}`)
           .setStyle(detected === version ? ButtonStyle.Success : ButtonStyle.Secondary)
@@ -3110,4 +3111,5 @@ module.exports = {
   IS_COMPONENTS_V2,
   isToolCommand,
   LURAPH_SELECTABLE_VERSIONS,
+  isLuraphVersionSelectable,
 };
