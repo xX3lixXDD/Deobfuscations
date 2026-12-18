@@ -209,16 +209,20 @@ function buildDumperRows(token) {
 }
 
 function buildLuraphVersionCard(token, detectedVersion) {
-  const versions = ['14.3', '14.7'];
-  const rows = [new ActionRowBuilder().addComponents(...versions.map(version => new ButtonBuilder()
-    .setCustomId(`zigzag:lurp:${token}:${version.replace('.', '-')}`)
-    .setLabel(`Luraph v${version}${detectedVersion === version ? ' · Detected' : ''}`)
-    .setStyle(detectedVersion === version ? ButtonStyle.Success : ButtonStyle.Secondary)
-    .setDisabled(false)))];
+  const versions = ['14.7', '14.8', '14.9', '15.0'];
+  const rows = [new ActionRowBuilder().addComponents(...versions.map(version => {
+    const implemented = version === '14.7';
+    const recommended = detectedVersion === version;
+    return new ButtonBuilder()
+      .setCustomId(`zigzag:lurp:${token}:${version.replace('.', '-')}`)
+      .setLabel(`Luraph v${version}${recommended ? ' · Recommended' : ''}`)
+      .setStyle(recommended ? ButtonStyle.Success : ButtonStyle.Secondary)
+      .setDisabled(!implemented || !recommended);
+  }))];
   return v2Payload({
     title: 'Luraph · version panel', tone: null,
-    lead: detectedVersion ? `Detected Luraph v${detectedVersion}; choose the matching version.` : 'Choose the Luraph version to run the matching experimental adapter.',
-    blocks: [block('Available adapters', 'Only v14.3 and v14.7 are currently routed. Results may be partial and are not guaranteed recovered source.')],
+    lead: detectedVersion ? `Detected Luraph v${detectedVersion}; the matching option is highlighted.` : 'No supported Luraph version banner was detected.',
+    blocks: [block('Versions', 'v14.7 uses the existing Arena Luraph engine. v14.8, v14.9, and v15.0 are unavailable on this bot build and remain disabled.')],
     rows,
   });
 }

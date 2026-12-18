@@ -422,8 +422,8 @@ function createBot(options = {}) {
       }));
       if (command.name === 'lurp') {
         const source = new TextDecoder('utf-8', { fatal: true }).decode(input.buffer);
-        const match = /^\s*--\s*This file was protected using Luraph Obfuscator v(14\.3|14\.7)(?:\s|\[|$)/im.exec(source.slice(0, 8192));
-        const detectedVersion = match?.[1] || null;
+        const match = /^\s*--\s*This file was protected using Luraph Obfuscator v(14\.7|14\.8|14\.9|15(?:\.0)?)(?:\s|\[|$)/im.exec(source.slice(0, 8192));
+        const detectedVersion = match?.[1]?.startsWith('15') ? '15.0' : match?.[1] || null;
         for (const [token, entry] of pendingLuraphSelections) {
           if (entry.userId === userId) pendingLuraphSelections.delete(token);
         }
@@ -535,7 +535,7 @@ function createBot(options = {}) {
       }
       return;
     }
-    const luraphSelection = /^zigzag:lurp:([a-f0-9]{20}):(14-3|14-7)$/.exec(String(interaction.customId || ''));
+    const luraphSelection = /^zigzag:lurp:([a-f0-9]{20}):(14-7|14-8|14-9|15-0)$/.exec(String(interaction.customId || ''));
     if (luraphSelection) {
       const [, token, encodedVersion] = luraphSelection;
       const version = encodedVersion.replace('-', '.');
@@ -547,6 +547,10 @@ function createBot(options = {}) {
       }
       if (!ownerId || String(interaction.user?.id) !== ownerId || entry.userId !== String(interaction.user?.id)) {
         await ephemeralError(interaction, 'Only the bot owner who opened this Luraph panel can use it.');
+        return;
+      }
+      if (version !== '14.7') {
+        await ephemeralError(interaction, `Luraph v${version} is not implemented on this bot build; only the existing v14.7 engine is available.`);
         return;
       }
       if (entry.detectedVersion && entry.detectedVersion !== version) {

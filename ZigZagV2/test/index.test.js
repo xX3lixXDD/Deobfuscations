@@ -213,16 +213,17 @@ test('`.lurp` opens the Luraph version panel for pasted source and URL input', a
     },
   });
   t.after(() => bot.stop());
-  const message = fakeMessage('.lurp print(1)');
+  const message = fakeMessage('.lurp -- This file was protected using Luraph Obfuscator v14.7\nprint(1)');
   await bot.handleMessage(message);
   assert.deepEqual(calls, [], 'command opens the version panel instead of running an engine immediately');
   assert.match(v2Text(message.status.payload), /Luraph · version panel/);
   const buttons = v2Nodes(message.status.payload).filter(component => component.type === 2);
-  assert.deepEqual(buttons.map(button => button.label), ['Luraph v14.3', 'Luraph v14.7']);
+  assert.deepEqual(buttons.map(button => button.label), ['Luraph v14.7 · Recommended', 'Luraph v14.8', 'Luraph v14.9', 'Luraph v15.0']);
+  assert.deepEqual(buttons.map(button => button.disabled), [false, true, true, true]);
   const selectedButton = buttons.find(button => button.custom_id.endsWith(':14-7'));
   const selection = fakeInteraction(selectedButton.custom_id);
   await bot.handleInteraction(selection);
-  assert.deepEqual(calls, [{ engineId: 'luraph', text: 'print(1)' }]);
+  assert.deepEqual(calls, [{ engineId: 'luraph', text: '-- This file was protected using Luraph Obfuscator v14.7\nprint(1)' }]);
   assert.equal(selection.payload.files[0].name, 'pasted-source.zigzag-luraph.luau');
 
   const urlCalls = [];
@@ -230,7 +231,7 @@ test('`.lurp` opens the Luraph version panel for pasted source and URL input', a
     client: new FakeClient(), config: testConfig(), ownerId: 'user-1',
     downloadFromUrl: async url => {
       urlCalls.push(url);
-      return { name: 'wrapped.lua', buffer: Buffer.from('return 42') };
+      return { name: 'wrapped.lua', buffer: Buffer.from('-- This file was protected using Luraph Obfuscator v14.7\\nreturn 42') };
     },
     runEngine: async (engineId, input) => {
       calls.push({ engineId, text: input.buffer.toString() });
@@ -245,7 +246,7 @@ test('`.lurp` opens the Luraph version panel for pasted source and URL input', a
   const urlButtons = v2Nodes(urlMessage.status.payload).filter(component => component.type === 2);
   const urlSelection = fakeInteraction(urlButtons.find(button => button.custom_id.endsWith(':14-7')).custom_id);
   await urlBot.handleInteraction(urlSelection);
-  assert.deepEqual(calls[1], { engineId: 'luraph', text: 'return 42' });
+  assert.deepEqual(calls[1], { engineId: 'luraph', text: '-- This file was protected using Luraph Obfuscator v14.7\\nreturn 42' });
   assert.equal(urlSelection.payload.files[0].name, 'wrapped.zigzag-luraph.luau');
 });
 
