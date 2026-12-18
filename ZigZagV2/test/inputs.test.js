@@ -30,9 +30,10 @@ test('uses a replied-to message as the source when no command input is supplied'
   assert.equal(result.source, 'pasted');
 });
 
-test('URL inputs are passed through the injected bounded downloader', async () => {
+test('URL inputs, including Discord markdown links, are passed through the injected bounded downloader', async () => {
   let requested;
-  const result = await obtainSource({ attachments: [] }, 'https://files.example/payload.lua', 4096, {
+  const target = 'https://files.example/payload.lua';
+  const result = await obtainSource({ attachments: [] }, `.lurp [${target}](${target})`, 4096, {
     downloadFromUrl: async (url, maxBytes) => {
       requested = { url, maxBytes };
       return { buffer: Buffer.from('return 42'), name: 'payload.lua' };

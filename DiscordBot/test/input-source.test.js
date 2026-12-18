@@ -31,6 +31,10 @@ test('fenced, inline and bare Lua are all recognised as code', () => {
 });
 
 test('one source is chosen and the surrounding text is reported as ignored', () => {
+  const markdown = 'https://raw.githubusercontent.com/terrorlua/obfuscator-samples/refs/heads/main/Luraph/v14.7/e4a2e31b70c699df.lua';
+  assert.equal(urlsIn(`[${markdown}](${markdown})`).length, 1);
+  assert.equal(sourceFromText(`.lurp [${markdown}](${markdown})`).url, markdown);
+
   const buried = sourceFromText('جرب هذا الكود https://example.org/a.lua ثم شغله');
   assert.equal(buried.kind, 'url');
   assert.equal(buried.url, 'https://example.org/a.lua');
