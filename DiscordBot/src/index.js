@@ -1002,14 +1002,19 @@ async function sendProcessing(message, engine, filename, lang, queued = false) {
  */
 async function sendResult(channelOrMessage, result, lang, attachment) {
   const channel = channelOrMessage.channel || channelOrMessage;
-  const attachments = attachment ? [attachment, ...(attachment.additional || [])] : [];
+  const requestedAttachments = attachment ? [attachment, ...(attachment.additional || [])] : [];
+  const attachments = requestedAttachments.filter(item => /\.(?:lua|luau)$/i.test(String(item?.name || '')));
+  if (attachments.length < requestedAttachments.length) {
+    result.note = [result.note, 'Only Lua/Luau files are attached; non-Lua artifacts were omitted.']
+      .filter(Boolean).join('\n\n');
+  }
   const containers = buildResultContainer(result, lang, t, attachments.map(item => item.name));
   const resultPayload = withComponentsV2Flag({
     components: containers.map((c) => c.toJSON()),
     allowedMentions: { parse: [] },
   });
 
-  if (attachment && channel?.send) {
+  if (attachments.length && channel?.send) {
     const files = attachments.map(item => ({ attachment: item.path, name: item.name }));
     const attachmentNames = attachments.map(item => item.name).join(', ');
     // A retry, if needed, keeps the same V2 file components and attachments.
@@ -3091,6 +3096,7 @@ module.exports = {
   f77FailureLog,
   exfuscatorFailureLog,
   handleMessage,
+  sendResult,
   handleSuggestion,
   handleObfuscatorSelection,
   handleLoaderSelection,

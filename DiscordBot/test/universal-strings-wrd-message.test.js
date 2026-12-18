@@ -54,10 +54,9 @@ for (const command of ['.wrd', '.deobf']) {
       reply: async () => ({ channel, delete: async () => {} }) };
     await runWithDeobfChoice(handleMessage, handleObfuscatorSelection, message);
     assert.equal(sends.length, 1);
-    assert.deepEqual(sends[0].files.map(f => f.name), ['input.deobfuscated.lua', 'input.strings-candidate.txt']);
+    assert.deepEqual(sends[0].files.map(f => f.name), ['input.deobfuscated.lua']);
     assert.doesNotMatch(sends[0].contents[0], /Synthetic recovered string/);
-    assert.match(sends[0].contents[1], /^-- HEURISTIC RECOVERY CANDIDATE/);
-    assert.match(sends[0].contents[1], /Synthetic recovered string/);
+    assert.doesNotMatch(JSON.stringify(sends[0].components), /input.strings-candidate.txt/);
     assert.match(JSON.stringify(sends[0].components), /Unverified/);
   });
 }
