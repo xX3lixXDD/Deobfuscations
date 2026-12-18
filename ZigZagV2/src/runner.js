@@ -413,7 +413,7 @@ async function runEngine(engineId, input, options = {}) {
     if (directFile.size < 1 || directFile.size > maxOutputBytes) {
       throw Object.assign(new Error('Engine output is empty or exceeds the configured size limit.'), { code: directFile.size > maxOutputBytes ? 'OUTPUT_LIMIT' : 'OUTPUT_EMPTY' });
     }
-    const outputBuffer = validateTextBuffer(await fs.readFile(candidatePath), maxOutputBytes);
+    let outputBuffer = validateTextBuffer(await fs.readFile(candidatePath), maxOutputBytes);
     const runtimeError = dumper?.id === 'arena-env-logger'
       && /-- Runtime error:|-- Runtime error\b|runtime_error/i.test(outputBuffer.toString('utf8'));
     const durationMs = Math.max(0, Math.round(performance.now() - startedAt));
@@ -440,18 +440,27 @@ async function runEngine(engineId, input, options = {}) {
         : toolResult?.partialKind === 'moonveil-machine' ? '.txt'
         : null
       : null;
+    const deliveryTool = toolResult?.luraphV15 === true
+      ? { ...selectedTool, extension: toolResult.luraphMode === 'vm_analysis_report' ? '.txt' : '.luau' }
+      : engine?.id === 'luraph' && toolResult?.luraphMode === 'behavior_trace'
+        ? { ...selectedTool, extension: '.luau' }
+        : inspectionReportOnly
+        ? { ...selectedTool, extension: '.txt' }
+        : toolResult?.capture === true
+          ? { ...selectedTool, extension: '.lua' }
+          : moonveilExtension
+            ? { ...selectedTool, extension: moonveilExtension }
+            : selectedTool;
+    const outputName = outputFilename(inputName, deliveryTool);
+    if (/\.(?:lua|luau)$/i.test(outputName)) {
+      const { brandSource } = require(path.join(config.discordBotSrc, 'output-branding'));
+      outputBuffer = Buffer.from(brandSource(outputBuffer.toString('utf8')), 'utf8');
+      if (outputBuffer.length > maxOutputBytes) throw Object.assign(new Error('Branded output exceeds the configured size limit.'), { code: 'OUTPUT_LIMIT' });
+    }
     return {
       engine: selectedTool,
       inputName,
-      outputName: outputFilename(inputName, toolResult?.luraphV15 === true
-        ? { ...selectedTool, extension: toolResult.luraphMode === 'vm_analysis_report' ? '.txt' : '.luau' }
-        : inspectionReportOnly
-          ? { ...selectedTool, extension: '.txt' }
-          : toolResult?.capture === true
-            ? { ...selectedTool, extension: '.lua' }
-            : moonveilExtension
-            ? { ...selectedTool, extension: moonveilExtension }
-            : selectedTool),
+      outputName,
       buffer: outputBuffer,
       additionalFiles,
       durationMs,

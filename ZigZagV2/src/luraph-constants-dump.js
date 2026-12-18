@@ -40,7 +40,7 @@
  *
  * The capture runs the protected loader inside the isolated archive147
  * harness; that is an execution of untrusted code and is gated at the call
- * site (`ZIGZAG_LURAPH_DUMP=1` + `SAFE_MODE=0`).
+ * site (`SAFE_MODE=0`) and applies the fail-closed OS sandbox.
  */
 
 const fs = require('node:fs/promises');
@@ -560,14 +560,13 @@ function renderConstantsDump({ model, wrapperValues = [] }) {
 const MAX_SNAPSHOT_BYTES = 16 * 1024 * 1024;
 
 /**
- * True only when the operator explicitly opted into the executing capture
- * (`ZIGZAG_LURAPH_DUMP=1`) AND process-wide SAFE_MODE is off. The static
- * inventory stays the default path in every other configuration.
+ * The real VM constants are only observable while running the protected
+ * wrapper. Allow the capture when the operator has explicitly disabled global
+ * safe mode; execution is still isolated by the OS sandbox in luraph-sandbox.py.
+ * Otherwise keep the non-executing wrapper inventory as a safe fallback.
  */
 function luraphCaptureEnabled() {
-  if (String(process.env.ZIGZAG_LURAPH_DUMP || '').trim() !== '1') return false;
-  if (String(process.env.SAFE_MODE || '1').trim() !== '0') return false;
-  return true;
+  return String(process.env.SAFE_MODE || '1').trim() === '0';
 }
 
 async function readSnapshot(filePath) {
@@ -622,7 +621,7 @@ async function captureLuraphConstants(source, options = {}) {
     await fs.writeFile(path.join(job, 'input.lua'), source, { mode: 0o600, flag: 'wx' });
 
     const timeoutMs = Math.max(1000, Math.min(options.timeoutMs || config.processTimeoutMs, 180000));
-    const result = await runProcess('/usr/bin/python3.11', [sandbox, job, '14.7', '--unconfined', '--debug'], {
+    const result = await (options.runProcess || runProcess)('/usr/bin/python3.11', [sandbox, job, '14.7', '--debug'], {
       cwd: job,
       timeoutMs,
       maxOutputBytes: 4 * 1024 * 1024,
@@ -630,7 +629,7 @@ async function captureLuraphConstants(source, options = {}) {
       env: { PATH: '/usr/bin:/bin', HOME: job, TMPDIR: path.join(job, 'tmp'), LANG: 'C.UTF-8' },
     });
     const stderr = String(result?.stderr || '');
-    if (!stderr.includes('LURAPH_ENGINE_READY\n') || !stderr.includes('LURAPH_RESULT_KIND=devirt\n')) throw fail('ENGINE_FAILED');
+    if (!stderr.includes('LURAPH_SANDBOX_READY\n') || !stderr.includes('LURAPH_RESULT_KIND=devirt\n')) throw fail('ENGINE_FAILED');
 
     const snapshot = await readSnapshot(path.join(job, 'result.protos.json'));
     const model = buildCaptureModel(snapshot);

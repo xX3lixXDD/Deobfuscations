@@ -34,6 +34,7 @@ const CARD_ACCENTS = Object.freeze({
 const ANALYSIS_STEPS = Object.freeze([
   Object.freeze({ id: 'reading-sample', label: 'Reading sample' }),
   Object.freeze({ id: 'detecting-obfuscator', label: 'Detecting obfuscator' }),
+  Object.freeze({ id: 'detecting-vm', label: 'Detecting VM structure' }),
   Object.freeze({ id: 'preparing-choices', label: 'Preparing choices' }),
 ]);
 
@@ -233,13 +234,19 @@ function buildLuraphVersionCard(token, detectedVersion) {
       .setLabel(`Luraph v${version}${recommended ? ' · Recommended' : ''}`)
       .setStyle(recommended ? ButtonStyle.Success : ButtonStyle.Secondary)
       .setDisabled(!supported || !recommended);
-  }))];
+  })), new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId(`zigzag:lurp:${token}:logger`)
+      .setLabel('Run Logger')
+      .setStyle(ButtonStyle.Secondary)
+      .setDisabled(false),
+  )];
   return v2Payload({
     title: 'Luraph · version analysis',
     tone: null,
     lead: detectedVersion ? `Detected Luraph v${detectedVersion}; the matching option is highlighted.` : 'No supported Luraph version banner was detected.',
     facts: [fact('Detected version', detectedVersion ? `Luraph v${detectedVersion}` : 'Unknown / unsupported')],
-    blocks: [block('Versions', 'v14.7 uses the existing Arena Bot deobfuscator. v15.0 is experimental and may contain errors. v14.8 and v14.9 are not implemented and remain disabled.')],
+    blocks: [block('Versions and Logger', 'Choose the detected supported Luraph version for deobfuscation, or run Logger separately to capture sandbox-observed behavior. Logger is not a deobfuscator and cannot recover unobserved branches. v14.7 uses the existing Arena Bot deobfuscator. v15.0 is experimental; v14.8 and v14.9 remain disabled.')],
     rows,
   });
 }
@@ -366,7 +373,7 @@ function buildProcessingCard(title = 'Analyzing sample', description = 'Working 
 }
 
 function buildAnalysisProgressCard(stage = 'reading-sample', elapsed = '0.0s elapsed', inputBytes, { prepareChoices = true } = {}) {
-  const steps = prepareChoices ? ANALYSIS_STEPS : ANALYSIS_STEPS.slice(0, 2);
+  const steps = prepareChoices ? ANALYSIS_STEPS : ANALYSIS_STEPS.slice(0, 3);
   const currentId = steps.some(step => step.id === stage) ? stage : 'reading-sample';
   const meta = inputBytes === undefined
     ? elapsed

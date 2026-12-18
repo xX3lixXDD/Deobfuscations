@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {runProcess} = require('./process-runner');
+const LURAPH_V147_MAX_TIMEOUT_MS = 130_000;
 const fail = code => Object.assign(new Error(code), {code});
 
 // StyLua's --verify checks its output AST. Also retain literal URL spellings
@@ -117,9 +118,49 @@ async function runLuraph(inputPath, outputPath, options = {}) {
       luraphMode:result.mode, luraphVersion:'15.0', luraphSandboxed:result.sandboxed === true,
       completeness:result.completeness, luraphFallback:result.fallback === true};
   }
+  if (options.luraphStatic !== true && options.luraphVersion === '14.8') {
+    const archiveWork = await fs.promises.mkdtemp(path.join(options.tmpDir || os.tmpdir(), 'luraph-v148-'));
+    try {
+      const tryArchive148 = options.tryArchive148 || require('./luraph-archive').tryArchive148;
+      const result = await tryArchive148(source, archiveWork, {
+        ...options,
+        archiveSandboxed:true,
+        archiveTimeoutMs:Math.min(Number(options.archiveTimeoutMs) || 90000, 100000),
+      });
+      if (!result?.bytes?.length || result.bytes.length > maxOutput) throw fail('LURAPH_FAILED');
+      const file = await fs.promises.open(outputPath, 'wx', 0o600);
+      try { await file.writeFile(result.bytes); } finally { await file.close(); }
+      return {outputPath, size:result.bytes.length, provider:'local', inspectionOnly:true, reviewWarning:true,
+        luraphMode:result.trace ? 'behavior_trace' : 'partial_candidate', luraphVersion:'14.8', luraphSandboxed:true,
+        completeness:'not-established', ...(result.runtimeIssue ? {luraphRuntimeIssue:result.runtimeIssue} : {})};
+    } finally { await fs.promises.rm(archiveWork, {recursive:true, force:true}).catch(()=>{}); }
+  }
   if (options.luraphStatic !== true && options.luraphVersion === '14.7') {
+    const started = Date.now();
+    const archiveWork = await fs.promises.mkdtemp(path.join(options.tmpDir || os.tmpdir(), 'luraph-v147-'));
+    let result = null;
+    try {
+      const tryArchive147 = options.tryArchive147 || require('./luraph-archive').tryArchive147;
+      result = await tryArchive147(source, archiveWork, {
+        ...options,
+        archiveSandboxed: true,
+        archiveTimeoutMs: Math.min(Number(options.archiveTimeoutMs) || 45000, LURAPH_V147_MAX_TIMEOUT_MS),
+      });
+    } catch { /* a failed or blocked full lift falls back to the isolated trace backend */ }
+    finally { await fs.promises.rm(archiveWork, {recursive:true, force:true}).catch(()=>{}); }
+    if (result?.bytes?.length && result.bytes.length <= maxOutput) {
+      const mode = result.vmAnalysis ? 'vm_analysis' : result.trace ? 'behavior_trace'
+        : result.partial ? 'partial_candidate' : 'candidate';
+      const file = await fs.promises.open(outputPath, 'wx', 0o600);
+      try { await file.writeFile(result.bytes); } finally { await file.close(); }
+      return {outputPath, size:result.bytes.length, provider:'local', inspectionOnly:true, reviewWarning:true,
+        luraphMode:mode, luraphVersion:'14.7', luraphSandboxed:true,
+        completeness:result.partial ? 'partial' : 'not-established'};
+    }
     const runAlternate = options.runLarpcorrupt147 || require('./luraph-larpcorrupt').runLarpcorrupt147;
-    const result = await runAlternate(data, options);
+    const remainingMs = Number.isFinite(Number(options.timeoutMs))
+      ? Math.max(1000, Number(options.timeoutMs) - (Date.now() - started)) : LURAPH_V147_MAX_TIMEOUT_MS;
+    result = await runAlternate(data, {...options, timeoutMs:Math.min(Number(options.timeoutMs) || LURAPH_V147_MAX_TIMEOUT_MS, remainingMs)});
     if (!result?.bytes || result.bytes.length > maxOutput) throw fail('OUTPUT_LIMIT');
     const file = await fs.promises.open(outputPath, 'wx', 0o600);
     try { await file.writeFile(result.bytes); } finally { await file.close(); }

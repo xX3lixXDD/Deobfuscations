@@ -7,6 +7,7 @@ const path = require('node:path');
 const {runLuraph, preserved, breakStatements} = require('../src/luraph');
 const {runLarpcorrupt147} = require('../src/luraph-larpcorrupt');
 const {parseCommand} = require('../src/commands');
+const {tryArchive148} = require('../src/luraph-archive');
 const header = '-- This file was protected using Luraph Obfuscator v14.7 [https://lura.ph/]\n';
 const fixture = header + 'local x=[=[LPH!abcde]=];local url="https://example.org/x";return function() return x,loadstring(game:HttpGet(url))() end\n';
 
@@ -16,6 +17,50 @@ test('.lurp panel command accepts a URL source', () => {
   assert.equal(parsed.tool.key, 'luraph');
   assert.equal(parsed.remainder, 'https://example.org/sample.lua');
 });
+test('v14.8 archive stages the complete engine and requires the sandbox result marker', async t => {
+  if (process.platform !== 'linux') return t.skip('Linux sandbox worker is required');
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'lph-v148-archive-'));
+  try {
+    const calls=[];
+    const runProcess=async (executable,args,options)=>{
+      calls.push({executable,args,options});
+      if (executable==='/usr/bin/python3.11') {
+        assert.equal(args[2],'14.8'); assert.ok(!args.includes('--unconfined'));
+        for (const file of ['engine/deob.py','engine/obfuscators/luraph_v14_8/driver.py','engine/bin/luau','engine/bin/luau-ast'])
+          assert.ok(await fs.stat(path.join(options.cwd,file)));
+        await fs.writeFile(path.join(options.cwd,'result.luau'),'-- 4 statements recorded\nprint("sample")\n');
+        return {stderr:'LURAPH_SANDBOX_READY\nLURAPH_RESULT_KIND=trace\n[*] run status: script error: Script:3: No key provided or invalid\n'};
+      }
+      assert.equal(executable,'/usr/bin/prlimit');
+      assert.ok(options.input.includes('return { mode = "behavior_trace", report = {'));
+      assert.ok(options.input.includes('-- 4 statements recorded'));
+      return {stdout:'OK\n'};
+    };
+    const result=await tryArchive148('-- v14.8 sample',dir,{archiveSandboxed:true,archiveRunProcess:runProcess});
+    assert.equal(result.partial,true); assert.equal(result.trace,true); assert.equal(result.runtimeIssue,'missing_or_invalid_key');
+    assert.match(result.bytes.toString(),/Behavior trace.*NOT recovered source/);
+    assert.equal(calls.length,2);
+  } finally {await fs.rm(dir,{recursive:true,force:true});}
+});
+
+test('selected Luraph v14.8 routes only through the isolated engine and stays explicitly partial', async () => {
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'lph-v148-test-'));
+  try {
+    const input=path.join(dir,'in.lua'), output=path.join(dir,'out.lua');
+    await fs.writeFile(input,'-- This file was protected using Luraph Obfuscator v14.8 [https://lura.ph/]\nreturn true');
+    let called=false;
+    const result=await runLuraph(input,output,{luraphVersion:'14.8',tryArchive148:async(source,work,options)=>{
+      called=true; assert.ok(source.includes('v14.8')); assert.equal(options.archiveSandboxed,true);
+      return {bytes:Buffer.from('-- Behavior trace from a simulated run; NOT recovered source.\nreturn true'),trace:true,partial:true};
+    }});
+    assert.equal(called,true); assert.equal(result.luraphVersion,'14.8');
+    assert.equal(result.luraphSandboxed,true); assert.equal(result.luraphMode,'behavior_trace');
+    assert.equal(result.completeness,'not-established');
+    assert.match(await fs.readFile(output,'utf8'),/NOT recovered source/);
+    await assert.rejects(runLuraph(input,path.join(dir,'failed.lua'),{luraphVersion:'14.8',tryArchive148:async()=>null}));
+  } finally {await fs.rm(dir,{recursive:true,force:true});}
+});
+
 test('selected Luraph v15.0 is routed to the existing sandbox runner', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'lph-v15-test-'));
   try {
@@ -105,7 +150,7 @@ test('14.7 is routed to the sandboxed larpcorrupt runner and labelled unverified
     const input=path.join(dir,'in'); await fs.writeFile(input,header+'-- LPH'+ 'x'.repeat(1100)+'\nreturn 1');
     const candidate=Buffer.from('return function() error("devirt: unresolved") end');
     let called = false;
-    const result=await runLuraph(input,path.join(dir,'out'),{luraphVersion:'14.7',runLarpcorrupt147:async bytes=>{
+    const result=await runLuraph(input,path.join(dir,'out'),{luraphVersion:'14.7',tryArchive147:async()=>null,runLarpcorrupt147:async bytes=>{
       called=true; assert.ok(bytes.toString().startsWith(header));
       return {bytes:candidate,mode:'partial_candidate',sandboxed:true,completeness:'partial'};
     }});
@@ -114,7 +159,7 @@ test('14.7 is routed to the sandboxed larpcorrupt runner and labelled unverified
     assert.equal(result.luraphSandboxed,true);
     assert.equal(result.completeness,'partial');
     assert.deepEqual(await fs.readFile(result.outputPath),candidate);
-    await assert.rejects(runLuraph(input,path.join(dir,'failed'),{luraphVersion:'14.7',runLarpcorrupt147:async()=>{throw Error('sandbox unavailable')}}));
+    await assert.rejects(runLuraph(input,path.join(dir,'failed'),{luraphVersion:'14.7',tryArchive147:async()=>null,runLarpcorrupt147:async()=>{throw Error('sandbox unavailable')}}));
     await fs.writeFile(input,(header+'-- LPH'+ 'x'.repeat(1100)+'\nreturn 1').replace('v14.7','v14.3'));
     let called143 = false;
     const older = await runLuraph(input,path.join(dir,'older'),{tryArchive143:async()=>{called143=true;return {bytes:candidate,partial:true}}});

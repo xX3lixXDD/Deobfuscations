@@ -371,6 +371,24 @@ function analyze(source) {
     }
   } catch { /* inconclusive */ }
 
+  // Surface otherwise-unclassified obfuscation instead of returning an empty
+  // result for common stripped-banner VM/loader wrappers. This is deliberately
+  // a low-confidence diagnostic only: it is never mapped to a deobfuscation
+  // engine and requires three independent structural signals.
+  if (findings.size === 0) {
+    const structuralSignals = [
+      /\bloadstring\s*\(/i.test(source) || /\bload\s*\(/i.test(source),
+      /\bstring\s*\.\s*(?:char|byte|sub)\s*\(/i.test(source),
+      /\b(?:bit32|bit)\s*\.\s*(?:bxor|band|bor|rshift|lshift)\s*\(/i.test(source),
+      /\bwhile\s+(?:true|1\s*==\s*1)\s+do\b/i.test(source),
+      /(?:^|[=,{(])\s*\{\s*(?:-?\d+\s*,\s*){32,}/m.test(source),
+      /\b(?:getfenv|setfenv)\s*\(/i.test(source),
+    ].filter(Boolean).length;
+    if (structuralSignals >= 3) {
+      add('Unclassified VM / loader structure', `structuralSignals:${structuralSignals}`, 'low');
+    }
+  }
+
   const candidates = [...findings.values()];
   // The precise loader AST check is presented to ZigZag V2 as a 94-point
   // structural match for a plain loader with no bundled payload. This is a

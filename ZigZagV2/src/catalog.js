@@ -36,7 +36,7 @@ const ENGINE_BY_ID = new Map(ENGINES.map(engine => [engine.id, engine]));
 const DUMPERS = Object.freeze([
   Object.freeze({
     id: 'luraph-constants', label: 'Luraph', toolKey: 'luraph-static', extension: '.json', staticOnly: true,
-    note: 'Luraph v14.7/v14.8 constants capture. Luraph v15 is temporarily unavailable in the Dump Panel; use the owner-only .lurp panel for its experimental route.',
+    note: 'Luraph v14.7 constants capture runs in the same fail-closed OS sandbox as .lurp when SAFE_MODE=0; SAFE_MODE=1 keeps the non-executing wrapper inventory. v14.8 capture is unsupported.',
   }),
   Object.freeze({
     id: 'wynfuscate-constants', label: 'wYnFuscate', toolKey: 'wynfuscate-constant-dumper', extension: '.lua', staticOnly: true,

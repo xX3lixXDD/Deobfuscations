@@ -368,17 +368,12 @@ function createBot(options = {}) {
     const analysisStartedAt = performance.now();
     const runsDetection = command.name === 'detect' || command.name === 'deobf';
     const prepareChoices = command.name === 'deobf';
-    const analysisCard = () => runsDetection
-      ? buildAnalysisProgressCard(analysisStage, elapsedText(analysisStartedAt), analysisInputBytes, { prepareChoices })
-      : command.name === 'dump'
-        ? buildProcessingCard('Preparing constants dumper', 'Reading sample; no dumper is selected automatically.', {
-          stage: 'Reading sample',
-          meta: elapsedText(analysisStartedAt),
-        })
-        : buildProcessingCard('Analyzing sample', 'Working on your sample.', {
-          stage: 'Reading sample',
-          meta: elapsedText(analysisStartedAt),
-        });
+    const analysisCard = () => ['detect', 'deobf', 'dump', 'lurp'].includes(command.name)
+      ? buildAnalysisProgressCard(analysisStage, elapsedText(analysisStartedAt), analysisInputBytes, { prepareChoices: true })
+      : buildProcessingCard('Analyzing sample', 'Working on your sample.', {
+        stage: 'Reading sample',
+        meta: elapsedText(analysisStartedAt),
+      });
     const setAnalysisStage = async (stage, inputBytes) => {
       analysisStage = stage;
       if (Number.isSafeInteger(inputBytes)) analysisInputBytes = inputBytes;
@@ -416,8 +411,11 @@ function createBot(options = {}) {
       const input = await queue.enqueue(() => sourceReader(message, command.args, botConfig.maxInputBytes));
       if (command.name === 'lurp') {
         const source = new TextDecoder('utf-8', {fatal:true}).decode(input.buffer);
+        await setAnalysisStage('detecting-obfuscator', input.buffer.length);
         const match = /^\s*--\s*This file was protected using Luraph Obfuscator v(14\.7|14\.8|14\.9|15(?:\.0)?)(?:\s|\[|$)/im.exec(source.slice(0, 8192));
         const detectedVersion = match?.[1]?.startsWith('15') ? '15.0' : match?.[1] || null;
+        await setAnalysisStage('detecting-vm', input.buffer.length);
+        try { await queue.enqueue(() => detect(source)); } catch { /* the Luraph version panel remains useful */ }
         for (const [oldToken, entry] of pendingLuraphSelections) {
           if (entry.userId === userId) pendingLuraphSelections.delete(oldToken);
         }
@@ -426,14 +424,16 @@ function createBot(options = {}) {
         }
         const token = randomBytes(10).toString('hex');
         const expiresAt = Date.now() + botConfig.selectionTtlMs;
+        await setAnalysisStage('preparing-choices', input.buffer.length);
+        stopAnalysisHeartbeat();
         pendingLuraphSelections.set(token, {userId, messageId:status.id, input, detectedVersion, expiresAt});
         await editStatus(status, buildLuraphVersionCard(token, detectedVersion));
-        stopAnalysisHeartbeat();
         return;
       }
       if (runsDetection) {
         const source = new TextDecoder('utf-8', { fatal: true }).decode(input.buffer);
         await setAnalysisStage('detecting-obfuscator', input.buffer.length);
+        await setAnalysisStage('detecting-vm', input.buffer.length);
         let report;
         try { report = await queue.enqueue(() => detect(source)); }
         catch (error) {
@@ -466,12 +466,14 @@ function createBot(options = {}) {
         return;
       }
 
-      stopAnalysisHeartbeat();
       if (command.name === 'dump') {
         const source = new TextDecoder('utf-8', { fatal: true }).decode(input.buffer);
         await setAnalysisStage('detecting-obfuscator', input.buffer.length);
+        await setAnalysisStage('detecting-vm', input.buffer.length);
         let dumpReport = null;
         try { dumpReport = await queue.enqueue(() => detect(source)); } catch { /* unknown defaults to Logger */ }
+        await setAnalysisStage('preparing-choices', input.buffer.length);
+        stopAnalysisHeartbeat();
         const recommendedId = recommendedDumperId(source, dumpReport);
         const allowedEngineIds = DUMPERS.map(dumper => dumper.id);
         const token = createPendingSelection({
@@ -529,10 +531,11 @@ function createBot(options = {}) {
       }
       return;
     }
-    const luraphSelection = /^zigzag:lurp:([a-f0-9]{20}):(14-7|14-8|14-9|15-0)$/.exec(String(interaction.customId || ''));
+    const luraphSelection = /^zigzag:lurp:([a-f0-9]{20}):(14-7|14-8|14-9|15-0|logger)$/.exec(String(interaction.customId || ''));
     if (luraphSelection) {
-      const [, token, encodedVersion] = luraphSelection;
-      const version = encodedVersion.replace('-', '.');
+      const [, token, selection] = luraphSelection;
+      const useLogger = selection === 'logger';
+      const version = useLogger ? null : selection.replace('-', '.');
       const entry = pendingLuraphSelections.get(token);
       if (!entry || entry.expiresAt <= Date.now() || entry.messageId !== interaction.message?.id ||
           !interaction.guildId || (botConfig.allowedGuildIds.size && !botConfig.allowedGuildIds.has(String(interaction.guildId)))) {
@@ -544,7 +547,7 @@ function createBot(options = {}) {
         await ephemeralError(interaction, 'Only the bot owner can use the Luraph panel.');
         return;
       }
-      if (entry.detectedVersion !== version || !['14.7', '15.0'].includes(version)) {
+      if (!useLogger && (entry.detectedVersion !== version || !['14.7', '15.0'].includes(version))) {
         await ephemeralError(interaction, 'That Luraph version is unavailable for this sample.');
         return;
       }
@@ -558,9 +561,10 @@ function createBot(options = {}) {
       try {
         await interaction.deferUpdate();
         acknowledged = true;
-        const result = await runWithProgress('luraph', entry.input, payload => interaction.editReply({
+        const selectedEngine = useLogger ? 'arena-env-logger' : 'luraph';
+        const result = await runWithProgress(selectedEngine, entry.input, payload => interaction.editReply({
           ...payload, allowedMentions: ALLOWED_MENTIONS,
-        }), {luraphVersion:version});
+        }), useLogger ? {} : {luraphVersion:version});
         const attachmentName = safeFilename(result.outputName, 'luraph-output.luau');
         await interaction.editReply(buildSuccessCard(result, {
           attachmentName,

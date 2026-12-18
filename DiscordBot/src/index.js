@@ -80,6 +80,8 @@ const resolvingUsers = new Set();
 const lastStarted = new Map();
 const pendingSelections = new Map();
 const SELECTION_INPUT = Symbol('selectionInput');
+const LURAPH_SELECTABLE_VERSIONS = Object.freeze(['14.7', '14.8', '15.0']);
+const isLuraphVersionSelectable = (detected, version) => detected === version && LURAPH_SELECTABLE_VERSIONS.includes(version);
 const MAX_PENDING_SELECTIONS = 8;
 const MAX_PENDING_BYTES = 16 * 1024 * 1024;
 const jobQueue = createJobQueue({ maxWaiting: config.maxQueuedJobs, timeoutMs: config.queueTimeoutMs });
@@ -1002,14 +1004,19 @@ async function sendProcessing(message, engine, filename, lang, queued = false) {
  */
 async function sendResult(channelOrMessage, result, lang, attachment) {
   const channel = channelOrMessage.channel || channelOrMessage;
-  const attachments = attachment ? [attachment, ...(attachment.additional || [])] : [];
+  const requestedAttachments = attachment ? [attachment, ...(attachment.additional || [])] : [];
+  const attachments = requestedAttachments.filter(item => /\.(?:lua|luau)$/i.test(String(item?.name || '')));
+  if (attachments.length < requestedAttachments.length) {
+    result.note = [result.note, 'Only Lua/Luau files are attached; non-Lua artifacts were omitted.']
+      .filter(Boolean).join('\n\n');
+  }
   const containers = buildResultContainer(result, lang, t, attachments.map(item => item.name));
   const resultPayload = withComponentsV2Flag({
     components: containers.map((c) => c.toJSON()),
     allowedMentions: { parse: [] },
   });
 
-  if (attachment && channel?.send) {
+  if (attachments.length && channel?.send) {
     const files = attachments.map(item => ({ attachment: item.path, name: item.name }));
     const attachmentNames = attachments.map(item => item.name).join(', ');
     // A retry, if needed, keeps the same V2 file components and attachments.
@@ -1230,7 +1237,7 @@ async function handleLuraphVersionSelection(interaction) {
   if (interaction.user?.id !== config.ownerId || interaction.user?.id !== pending.userId) {
     await interaction.reply(textMessage('Only the bot owner can use the Luraph panel.', {ephemeral:true})); return true;
   }
-  if (!['14.7', '15.0'].includes(version) || pending.detectedVersion !== version) {
+  if (!isLuraphVersionSelectable(pending.detectedVersion, version)) {
     await interaction.reply(textMessage('That Luraph version is unavailable for this sample.', {ephemeral:true})); return true;
   }
   pendingSelections.delete(token); clearTimeout(pending.timer);
@@ -1997,17 +2004,17 @@ async function handleMessage(message) {
       timer.unref?.();
       const versions = ['14.7', '14.8', '14.9', '15.0'];
       const rows = [new ActionRowBuilder().addComponents(...versions.map(version => {
-        const enabled = detected === version && (version === '14.7' || version === '15.0');
+        const enabled = isLuraphVersionSelectable(detected, version);
         const button = new ButtonBuilder().setCustomId(`lurp-version:${token}:${version.replace('.', '-')}`)
           .setLabel(`Luraph v${version}${detected === version ? ' · موصى به' : ''}`)
-          .setStyle(detected === version ? ButtonStyle.Success : ButtonStyle.Secondary)
+          .setStyle(enabled ? ButtonStyle.Success : ButtonStyle.Secondary)
           .setDisabled(!enabled);
         return button;
       }))];
       const panel = card({title:'Luraph · version analysis', tone:'scan',
         facts:[cardFact('Detected version', detected ? `Luraph v${detected}` : 'Unknown / unsupported'),
           cardFact('Recommendation', detected ? `Luraph v${detected} · موصى به` : 'No version could be reliably detected')],
-        blocks:[cardBlock('Version options', 'v14.7 uses the isolated larpcorrupt engine and remains experimental. v14.8 and v14.9 are not implemented. v15.0 is experimental; output may contain errors and is not verified.')], rows});
+        blocks:[cardBlock('Version options', 'v14.7 uses the isolated larpcorrupt engine and remains experimental. v14.8 now uses an isolated experimental engine; output is always marked partial and is not verified. v14.9 is not implemented. v15.0 is experimental; output may contain errors and is not verified.')], rows});
       const payload = withComponentsV2Flag({components:[panel.toJSON()], allowedMentions:{parse:[]}});
       const pendingBytes = [...pendingSelections.values()].reduce((sum, entry) => sum + (entry.input?.buffer?.length || 0), 0);
       if (pendingSelections.size >= MAX_PENDING_SELECTIONS || pendingBytes + input.buffer.length > MAX_PENDING_BYTES) {
@@ -2816,7 +2823,7 @@ async function handleMessage(message) {
       result.note = toolResult.luraphMode === 'static_inspection'
         ? 'Static anatomy only: the wrapper was read and counted, not executed. Encoded LPH payloads stay encoded, no opcode semantics were assigned, and no application source was recovered or invented. Do not execute the input.'
         : toolResult.luraphMode === 'behavior_trace'
-        ? `Behavior trace from an instrumented simulated run, not deobfuscated source. ${toolResult.luraphSandboxed ? 'The run used the Linux filesystem/network sandbox.' : 'This backend does not provide OS isolation.'} Unobserved branches and behavior are missing; equivalence is not established. Do not execute untrusted code.`
+        ? `Behavior trace from an instrumented simulated run, not deobfuscated source. ${toolResult.luraphSandboxed ? 'The run used the Linux filesystem/network sandbox.' : 'This backend does not provide OS isolation.'} Unobserved branches and behavior are missing; equivalence is not established.${toolResult.luraphRuntimeIssue === 'missing_or_invalid_key' ? ' The input stopped at a missing/invalid-key check; captured behavior is incomplete.' : ''} Do not execute untrusted code.`
         : toolResult.luraphMode === 'vm_analysis_report'
         ? 'Luraph v15.0 VM analysis report only: this is not recovered application source. The run used the restricted Linux filesystem/network sandbox; output is experimental and incomplete.'
         : toolResult.luraphMode === 'vm_analysis'
@@ -2891,7 +2898,7 @@ async function handleMessage(message) {
       ? [{path: resultPath, name: resultName}, ...extraFiles.filter(file => file.name?.endsWith('.runtime.names.json'))]
       : [{path: resultPath, name: resultName}, ...extraFiles];
     const outgoing = await Promise.all(outgoingItems.map((item, i) =>
-      i === 0 && (autoLuac || partialAnalysis || toolResult?.inspectionOnly === true) ? item : prepareSourceAttachment(item, toolKey, tempDir, i, config.maxOutputBytes)));
+      prepareSourceAttachment(item, toolKey, tempDir, i, config.maxOutputBytes)));
     const outputBytes = (await fs.promises.stat(outgoing[0].path)).size;
     const toolLabel = outputTool?.label || toolKey;
     // Read the result in a browser without downloading it. Opt-in through
@@ -3091,6 +3098,7 @@ module.exports = {
   f77FailureLog,
   exfuscatorFailureLog,
   handleMessage,
+  sendResult,
   handleSuggestion,
   handleObfuscatorSelection,
   handleLoaderSelection,
@@ -3102,4 +3110,6 @@ module.exports = {
   engineForFamily,
   IS_COMPONENTS_V2,
   isToolCommand,
+  LURAPH_SELECTABLE_VERSIONS,
+  isLuraphVersionSelectable,
 };
