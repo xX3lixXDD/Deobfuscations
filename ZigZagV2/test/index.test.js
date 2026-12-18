@@ -202,7 +202,7 @@ test('`.deobf` shows the picker and a valid click runs exactly the selected engi
   assert.equal(bot.pendingSelections.size, 0, 'selection is one-use');
 });
 
-test('`.lurp` runs direct Luraph engine with a pasted source argument', async t => {
+test('`.lurp` runs direct Luraph engine with pasted source and URL input', async t => {
   const calls = [];
   const bot = createBot({
     client: new FakeClient(), config: testConfig(),
@@ -217,6 +217,26 @@ test('`.lurp` runs direct Luraph engine with a pasted source argument', async t 
   await bot.handleMessage(message);
   assert.deepEqual(calls, [{ engineId: 'luraph', text: 'print(1)' }]);
   assert.equal(message.status.payload.files[0].name, 'pasted-source.zigzag-luraph.luau');
+
+  const urlCalls = [];
+  const urlBot = createBot({
+    client: new FakeClient(), config: testConfig(),
+    downloadFromUrl: async url => {
+      urlCalls.push(url);
+      return { name: 'wrapped.lua', buffer: Buffer.from('return 42') };
+    },
+    runEngine: async (engineId, input) => {
+      calls.push({ engineId, text: input.buffer.toString() });
+      return { engine: { id: engineId, label: 'Luraph' }, inputName: input.name,
+        outputName: 'wrapped.zigzag-luraph.luau', buffer: Buffer.from('-- partial trace\\n'), durationMs: 1 };
+    },
+  });
+  t.after(() => urlBot.stop());
+  const urlMessage = fakeMessage('.lurp https://files.example/wrapped.lua');
+  await urlBot.handleMessage(urlMessage);
+  assert.deepEqual(urlCalls, ['https://files.example/wrapped.lua']);
+  assert.deepEqual(calls[1], { engineId: 'luraph', text: 'return 42' });
+  assert.equal(urlMessage.status.payload.files[0].name, 'wrapped.zigzag-luraph.luau');
 });
 
 test('`.deobf` keeps all engine buttons visible but disables unsupported inputs', async t => {

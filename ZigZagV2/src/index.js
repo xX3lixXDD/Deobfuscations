@@ -348,9 +348,13 @@ function createBot(options = {}) {
     const analysisStartedAt = performance.now();
     const runsDetection = command.name === 'detect' || command.name === 'deobf';
     const prepareChoices = command.name === 'deobf';
-    const analysisCard = () => runsDetection
-      ? buildAnalysisProgressCard(analysisStage, elapsedText(analysisStartedAt), analysisInputBytes, { prepareChoices })
-      : command.name === 'dump'
+    const analysisCard = () => command.name === 'lurp'
+      ? buildProcessingCard('Running experimental Luraph analysis', 'The isolated engine may produce only a partial trace, not recovered source.', {
+        stage: 'Reading Luraph input', meta: elapsedText(analysisStartedAt),
+      })
+      : runsDetection
+        ? buildAnalysisProgressCard(analysisStage, elapsedText(analysisStartedAt), analysisInputBytes, { prepareChoices })
+        : command.name === 'dump'
         ? buildProcessingCard('Preparing constants dumper', 'Reading sample; no dumper is selected automatically.', {
           stage: 'Reading sample',
           meta: elapsedText(analysisStartedAt),
@@ -369,11 +373,6 @@ function createBot(options = {}) {
       analysisHeartbeat = null;
     };
     try {
-      if (command.name === 'lurp') {
-        await editStatus(status, buildProcessingCard('Running experimental Luraph analysis', 'The isolated engine may produce only a partial trace, not recovered source.', {
-          stage: 'Starting Luraph engine', meta: elapsedText(analysisStartedAt),
-        }));
-      }
       if (command.name === 'get') {
         // No intermediate "Fetching" card: reply once with the fetched
         // result. Errors fall through to sendError, which replies fresh.
