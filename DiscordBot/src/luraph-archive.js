@@ -1,7 +1,7 @@
 'use strict';
-// User-supplied version-specific engines. The capture engine executes uploaded
-// Luau without an OS sandbox. The 14.3 static engine never
-// runs Lua; its optional capture fallback is a trace, NOT recovered source.
+// Version-specific Luraph engines run behind the fail-closed Linux sandbox.
+// The 14.3 static engine does not run Lua; its optional fallback is a behavior
+// trace, NOT recovered source.
 const fs = require('node:fs');
 const path = require('node:path');
 const {runProcess} = require('./process-runner');
@@ -10,10 +10,19 @@ const sandbox = path.join(__dirname, 'luraph-sandbox.py');
 
 // Only fixed labels and bounded numeric counters may cross from the engine's
 // diagnostics into a delivered file; never echo stderr or user-controlled text.
-function captureStatus(stderr) {
+function runStatus(stderr) {
   const statuses = [...String(stderr || '').matchAll(/^\[\*\] run status:[ \t]*([^\r\n]*)/gim)];
-  return !statuses.length ? 'unknown' : statuses.length === 1 && /^finished[ \t]*$/i.test(statuses[0][1]) ? 'finished' : 'incomplete';
+  if (!statuses.length) return {capture:'unknown', detail:null};
+  if (statuses.length === 1 && /^finished[ \t]*$/i.test(statuses[0][1])) return {capture:'finished', detail:'finished'};
+  const raw = statuses.length === 1 ? statuses[0][1].trim() : '';
+  const detail = statuses.length !== 1 ? 'multiple run-status records'
+    : /^script error\s*:/i.test(raw) ? 'script error'
+    : /^timeout\b/i.test(raw) ? 'execution timeout'
+    : 'incomplete execution';
+  return {capture:'incomplete', detail};
 }
+
+function captureStatus(stderr) { return runStatus(stderr).capture; }
 
 function boundedSummary(stderr, checkpoint = false) {
   const log = String(stderr || '');
@@ -55,7 +64,7 @@ async function tryArchive(source, work, version, options = {}) {
   let result;
   let checkpoint = false;
   try {
-    result = await (options.archiveRunProcess || runProcess)('/usr/bin/python3.11', [sandbox, job, version, '--unconfined', ...(boundedLift ? ['--bounded-lift'] : [])], {
+    result = await (options.archiveRunProcess || runProcess)('/usr/bin/python3.11', [sandbox, job, version, ...(boundedLift ? ['--bounded-lift'] : [])], {
       cwd:job, timeoutMs, maxOutputBytes:2*1024*1024, cleanupProcessGroup:true,
       captureFailureStdout:boundedLift,
       env:{PATH:'/usr/bin:/bin', HOME:job, TMPDIR:path.join(job,'tmp'), LANG:'C.UTF-8'}
@@ -99,15 +108,18 @@ async function tryArchive(source, work, version, options = {}) {
     if (check.stdout !== 'OK\n') return null;
     // A failed capture can omit prototypes even when the captured ones lift
     // without errors. Never promote such an incomplete run to a full candidate.
-    const captureIncomplete = !staticMode && captureStatus(result.stderr) !== 'finished';
+    const status = runStatus(result.stderr);
+    const captureIncomplete = !staticMode && status.capture !== 'finished';
     const partial = boundedLift || staticMode || captureIncomplete || result.stderr.includes('LURAPH_CONSTANTS_INCOMPLETE\n') || /\berror\s*\(\s*["']devirt:|\b[1-9]\d* unlifted blocks?\b/i.test(text + '\n' + result.stderr);
     const warning = traceMode
       ? '-- Behavior trace from a simulated run; NOT recovered source. Unseen branches are missing.\n'
       : boundedLift ? '-- Bounded experimental VM analysis, NOT recovered application source. Incomplete and unverified; do not execute.\n'
       : partial ? '-- Partial, unverified recovery; capture, constants, or devirtualization may be incomplete.\n'
       : '-- Experimental recovery; completeness and behavior are not verified.\n';
+    const statusNote = status.detail && status.detail !== 'finished'
+      ? `-- Run stopped or incomplete: ${status.detail}. Output may omit branches and is not complete source.\n` : '';
     const body = boundedLift ? text.replace(/^-- deobfuscated by kfc\r?\n/i, '') : text;
-    return {bytes:Buffer.from(warning + (checkpoint ? '-- Worker timed out; the last complete checkpoint is shown.\n' : '') + (boundedLift ? boundedSummary(result.stderr, checkpoint) : '') + body, 'utf8'), partial, trace:traceMode, vmAnalysis:boundedLift};
+    return {bytes:Buffer.from(warning + statusNote + (checkpoint ? '-- Worker timed out; the last complete checkpoint is shown.\n' : '') + (boundedLift ? boundedSummary(result.stderr, checkpoint) : '') + body, 'utf8'), partial, trace:traceMode, vmAnalysis:boundedLift, executionStatus:status.capture, executionDetail:status.detail};
   } catch { return null; }
   finally { if (file) await file.close(); }
 }

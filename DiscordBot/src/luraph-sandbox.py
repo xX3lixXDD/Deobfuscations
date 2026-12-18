@@ -1,7 +1,7 @@
 #!/usr/bin/python3
-"""Launch Luraph capture engines, which may execute uploaded Lua.
+"""Launch Luraph engines with OS isolation by default; uploaded Lua may execute.
 
-The deobfuscation caller uses --unconfined; resource limits are not isolation.
+Unconfined mode exists only as an explicit opt-in for local research.
 """
 import importlib.util
 import os
@@ -50,7 +50,10 @@ try:
         # constants more quickly. It remains partial analysis and the caller
         # still enforces the overall worker timeout.
         os.environ.pop('DEOB_NO_SERVE', None)
-    sys.stderr.write('LURAPH_ENGINE_READY\n' if unconfined else 'LURAPH_SANDBOX_READY\n')
+    if unconfined:
+        sys.stderr.write('LURAPH_ENGINE_READY\n')
+    else:
+        sys.stderr.write('LURAPH_SANDBOX_READY\nLURAPH_ENGINE_READY\n')
     sys.stderr.flush()
     if version == '14.3':
         os.execv('/usr/bin/python3.11', ['/usr/bin/python3.11', os.path.join(work, 'engine', 'bot_adapter.py'),
