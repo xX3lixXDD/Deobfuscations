@@ -2007,7 +2007,7 @@ async function handleMessage(message) {
         const enabled = isLuraphVersionSelectable(detected, version);
         const button = new ButtonBuilder().setCustomId(`lurp-version:${token}:${version.replace('.', '-')}`)
           .setLabel(`Luraph v${version}${detected === version ? ' · موصى به' : ''}`)
-          .setStyle(detected === version ? ButtonStyle.Success : ButtonStyle.Secondary)
+          .setStyle(enabled ? ButtonStyle.Success : ButtonStyle.Secondary)
           .setDisabled(!enabled);
         return button;
       }))];
