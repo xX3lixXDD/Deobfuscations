@@ -182,6 +182,37 @@ test('`.dump` is never routed to the legacy Arena Env execution tool', async () 
   assert.deepEqual(stages, []);
 });
 
+test('Luraph v14.7 routes to the selected isolated engine even when safe mode is on', async () => {
+  const previous = process.env.SAFE_MODE;
+  process.env.SAFE_MODE = '1';
+  const observed = {};
+  try {
+    const result = await runEngine('luraph', {
+      name: 'sample.lua',
+      buffer: Buffer.from('-- This file was protected using Luraph Obfuscator v14.7\nreturn 1'),
+    }, {
+      luraphVersion: '14.7',
+      runTool: async (toolKey, inputPath, outputPath, options) => {
+        observed.toolKey = toolKey;
+        observed.safeMode = options.env?.SAFE_MODE;
+        observed.source = await fs.readFile(inputPath, 'utf8');
+        await fs.writeFile(outputPath, '-- Behavior trace only; not recovered source.\nreturn 1');
+        return { outputPath, size: 50, inspectionOnly: true, luraphMode: 'behavior_trace', luraphVersion: '14.7', luraphSandboxed: true };
+      },
+    });
+    assert.equal(observed.toolKey, 'luraph');
+    assert.equal(observed.safeMode, '0', 'tools.js gate is bypassed only for the fail-closed sandboxed adapter');
+    assert.match(observed.source, /Luraph Obfuscator v14\.7/);
+    assert.equal(result.metadata.luraphVersion, '14.7');
+    assert.equal(result.engine.label, 'Luraph v14.7 (experimental)');
+    assert.equal(result.metadata.luraphSandboxed, true);
+    assert.match(result.extraNote, /Partial Luraph v14\.7 behavior trace from the fail-closed sandbox/);
+  } finally {
+    if (previous === undefined) delete process.env.SAFE_MODE;
+    else process.env.SAFE_MODE = previous;
+  }
+});
+
 test('Luraph selection performs a static literal inventory in safe mode', { timeout: 30000 }, async () => {
   const previous = process.env.SAFE_MODE;
   process.env.SAFE_MODE = '1';

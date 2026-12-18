@@ -131,7 +131,9 @@ async function assertChaoticGood(inputPath, options = {}) {
 async function runEngine(engineId, input, options = {}) {
   const runTool = options.runTool || runSharedTool;
   const dumper = DUMPER_BY_ID.get(engineId);
-  const engine = engineId === 'rename' ? RENAME : ENGINE_BY_ID.get(engineId) || DIRECT_ENGINES.get(engineId);
+  const engine = engineId === 'rename' ? RENAME : engineId === 'luraph' && options.luraphVersion
+    ? { ...DIRECT_ENGINES.get('luraph'), label: `Luraph v${options.luraphVersion} (experimental)` }
+    : ENGINE_BY_ID.get(engineId) || DIRECT_ENGINES.get(engineId);
   const selectedTool = dumper || engine;
   if (!selectedTool) throw Object.assign(new Error('Unknown ZigZag engine.'), { code: 'UNKNOWN_ENGINE' });
   // Static dumpers have separate read-only paths. Never route Luraph through
@@ -146,7 +148,10 @@ async function runEngine(engineId, input, options = {}) {
   // that route available in SAFE_MODE, but only while the built-in runtime's
   // explicit opt-in is off. When enabled, the normal SAFE_MODE guard still
   // blocks it before any input is written to a job workspace.
-  if (!dumper && !moonveilRuntimeOff) require(path.join(config.discordBotSrc, 'safe-mode')).assertToolAllowed(engine.toolKey);
+  const isolatedLuraph147 = engine?.id === 'luraph' && options.luraphVersion === '14.7';
+  if (!dumper && !moonveilRuntimeOff && !isolatedLuraph147) {
+    require(path.join(config.discordBotSrc, 'safe-mode')).assertToolAllowed(engine.toolKey);
+  }
   const maxInputBytes = options.maxInputBytes || config.maxInputBytes;
   const maxOutputBytes = options.maxOutputBytes || config.maxOutputBytes;
   const sourceBuffer = validateTextBuffer(input?.buffer, maxInputBytes);
@@ -222,8 +227,14 @@ async function runEngine(engineId, input, options = {}) {
         timeoutMs: options.timeoutMs || config.processTimeoutMs,
         maxInputBytes,
         maxOutputBytes,
+        ...(engine?.id === 'luraph' ? { luraphVersion: options.luraphVersion } : {}),
         onProgress: stage => reportProgress(options, stage),
       };
+      if (engine?.id === 'luraph' && options.luraphVersion === '14.7') {
+        // This selector reaches only the v14.7 adapter, which fails closed unless
+        // the mandatory Linux Landlock/seccomp sandbox is available.
+        toolOptions.env = { ...process.env, SAFE_MODE: '0' };
+      }
       if (moonveilRuntimeOff) {
         // tools.js has its own safe-mode gate. Supply a call-scoped environment
         // only for the read-only MoonVeil path, and pin the runtime opt-in off so
@@ -360,7 +371,7 @@ async function runEngine(engineId, input, options = {}) {
       extraNote: [
         dumper?.note || moonveilResultNote(toolResult) || (selectedTool.id === 'luraph'
           ? toolResult?.luraphMode === 'behavior_trace'
-            ? 'Partial Luraph behavior trace only; it is not recovered source and unobserved branches are missing.'
+            ? 'Partial Luraph v14.7 behavior trace from the fail-closed sandbox; it is not recovered source and unobserved branches are missing.'
             : toolResult?.luraphMode === 'partial_candidate'
               ? 'Experimental partial Luraph candidate; completeness and behavior are unverified.'
               : toolResult?.luraphMode === 'candidate'
@@ -396,6 +407,7 @@ async function runEngine(engineId, input, options = {}) {
         staticOnly,
         luraphMode: toolResult?.luraphMode || null,
         luraphVersion: toolResult?.luraphVersion || null,
+        luraphSandboxed: toolResult?.luraphSandboxed === true,
         renameStage: toolResult?.renameStage || null,
         renameReport: toolResult?.renameReport || null,
         nameLogger: nameLoggerMetadata,

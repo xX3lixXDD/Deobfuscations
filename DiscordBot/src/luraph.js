@@ -108,6 +108,16 @@ async function runLuraph(inputPath, outputPath, options = {}) {
   try { source = new TextDecoder('utf-8', {fatal:true}).decode(data); }
   catch { throw fail('INVALID_UTF8'); }
   if (data.includes(0)) throw fail('INVALID_SOURCE');
+  if (options.luraphStatic !== true && options.luraphVersion === '14.7') {
+    const { runLarpcorrupt147 } = require('./luraph-larpcorrupt');
+    const result = await runLarpcorrupt147(data, options);
+    if (!result?.bytes || result.bytes.length > maxOutput) throw fail('OUTPUT_LIMIT');
+    const file = await fs.promises.open(outputPath, 'wx', 0o600);
+    try { await file.writeFile(result.bytes); } finally { await file.close(); }
+    return { outputPath, size: result.bytes.length, provider: 'local', inspectionOnly: true, reviewWarning: true,
+      luraphMode: result.mode, luraphVersion: '14.7', luraphSandboxed: result.sandboxed === true,
+      completeness: result.completeness };
+  }
   const work = await fs.promises.mkdtemp(path.join(options.tmpDir || os.tmpdir(), 'luraph-'));
   let created = false;
   try {
