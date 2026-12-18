@@ -96,6 +96,35 @@ function fakeInteraction(customId, userId = 'user-1', messageId = 'picker-messag
   };
 }
 
+test('.lurp shows the detected version to the configured bot owner only', async t => {
+  const ownerId = String(require(require('node:path').join(config.discordBotSrc, 'config')).ownerId);
+  let called = null;
+  const bot = createBot({
+    client: new FakeClient(), config: testConfig(), ownerId,
+    obtainSource: async () => ({buffer:Buffer.from('-- This file was protected using Luraph Obfuscator v14.7 [https://lura.ph/]\\nreturn 1'), name:'sample.lua'}),
+    runEngine: async (engineId, input, options) => {
+      called = {engineId, input, options};
+      return {engine:{id:'luraph',label:'Luraph v14.7'}, outputName:'sample.luau', buffer:Buffer.from('return 1'), durationMs:10};
+    },
+  });
+  t.after(() => bot.stop());
+  const owner = fakeMessage('.lurp', ownerId);
+  await bot.handleMessage(owner);
+  assert.match(v2Text(owner.status.payload), /Detected Luraph v14\.7/);
+  const buttons = v2Nodes(owner.status.payload).filter(node => node.type === 2);
+  assert.deepEqual(buttons.map(button => button.disabled), [false, true, true, true]);
+  const token = buttons[0].custom_id.match(/^zigzag:lurp:([a-f0-9]{20}):14-7$/)[1];
+  const click = fakeInteraction(`zigzag:lurp:${token}:14-7`, ownerId, owner.status.id);
+  click.guildId = owner.guildId;
+  await bot.handleInteraction(click);
+  assert.equal(called.engineId, 'luraph');
+  assert.equal(called.options.luraphVersion, '14.7');
+
+  const other = fakeMessage('.lurp', 'not-owner');
+  await bot.handleMessage(other);
+  assert.match(v2Text(other.status.payload), /restricted to the bot owner/i);
+});
+
 test('help and engine-list replies match the ZigZag V2 Components V2 layout', async t => {
   const bot = createBot({ client: new FakeClient(), config: testConfig() });
   t.after(() => bot.stop());
@@ -162,6 +191,7 @@ test('`.deobf` shows the picker and a valid click runs exactly the selected engi
         inputName: input.name,
         outputName: 'input.zigzag-prometheus.lua',
         buffer: Buffer.from('print(1)\n'),
+        additionalFiles: [{ name: 'sample-report.json', buffer: Buffer.from('{"report":true}') }],
         durationMs: 100,
       };
     },
@@ -193,7 +223,7 @@ test('`.deobf` shows the picker and a valid click runs exactly the selected engi
   assert.match(engineHistory, /8 bytes input/);
   const resultCard = assertV2Payload(interaction.payload);
   assertSuccessIcon(interaction.payload);
-  assert.equal(interaction.payload.files[0].name, 'input.zigzag-prometheus.lua');
+  assert.deepEqual(interaction.payload.files.map(file => file.name), ['input.zigzag-prometheus.lua']);
   assert.equal(resultCard.components.filter(component => component.type === 1).length, 0, 'completed card has no picker buttons');
   const pickerRows = picker.components.filter(component => component.type === 1);
   const pickerButtons = pickerRows.flatMap(row => row.components);
@@ -267,7 +297,7 @@ test('the default detector enables IronBrew 2 for the existing low-confidence Ir
   const picker = assertV2Payload(message.status.payload);
   const buttons = picker.components.filter(component => component.type === 1)
     .flatMap(row => row.components);
-  const ironbrewButton = buttons.find(button => button.label === 'IronBrew 2');
+  const ironbrewButton = buttons.find(button => button.custom_id.endsWith(':ironbrew2'));
   assert.ok(ironbrewButton);
   assert.equal(ironbrewButton.disabled, false);
   assert.match(v2Text(message.status.payload), /This Obfuscator Is Supported/);
@@ -306,7 +336,7 @@ test('`.deobf` offers an IronBrew-like match to IronBrew 2 and keeps v1/v3 disab
   const picker = assertV2Payload(message.status.payload);
   const buttons = picker.components.filter(component => component.type === 1)
     .flatMap(row => row.components);
-  const ironbrewButton = buttons.find(button => button.label === 'IronBrew 2');
+  const ironbrewButton = buttons.find(button => button.custom_id.endsWith(':ironbrew2'));
   assert.ok(ironbrewButton);
   assert.equal(ironbrewButton.disabled, false);
   assert.deepEqual(buttons.map(button => button.disabled), [true, true, true, true, false, true, true]);
@@ -348,7 +378,7 @@ test('MoonSec Engine picker selection routes to the real MoonSec engine key', as
   await bot.handleMessage(message);
   const picker = assertV2Payload(message.status.payload);
   const moonsecButton = picker.components.flatMap(row => row.components || [])
-    .find(button => button.label === 'MoonSec');
+    .find(button => button.custom_id.endsWith(':moonsec'));
   assert.ok(moonsecButton, 'MoonSec appears as a selectable button');
 
   const interaction = fakeInteraction(moonsecButton.custom_id);
@@ -390,7 +420,7 @@ test('MoonVeil 2.x detection enables the MoonVeil engine route', async t => {
   const picker = assertV2Payload(message.status.payload);
   const buttons = picker.components.filter(component => component.type === 1)
     .flatMap(row => row.components);
-  const moonveilButton = buttons.find(button => button.label === 'MoonVeil');
+  const moonveilButton = buttons.find(button => button.custom_id.endsWith(':moonveil'));
   assert.ok(moonveilButton);
   assert.equal(moonveilButton.disabled, false);
 
@@ -452,7 +482,7 @@ test('picker interactions reject engines outside the pending support allowlist',
   assert.equal(bot.pendingSelections.size, 1);
 });
 
-test('`.get` attaches the fetched source, previews it, detects loader-only files, and never executes or follows them', async t => {
+test('`.get` attaches and previews the fetched source without adding verbose detect or safety sections', async t => {
   const source = 'local url = "https://payload.example/script.lua"\nreturn loadstring(game:HttpGet(url))()';
   let detectedSource = null;
   let engineCalls = 0;
@@ -477,7 +507,7 @@ test('`.get` attaches the fetched source, previews it, detects loader-only files
 
   const message = fakeMessage('.get https://files.example/remote.lua');
   await bot.handleMessage(message);
-  assert.equal(detectedSource, source);
+  assert.equal(detectedSource, null, 'fetch output is not redundantly re-detected');
   assert.equal(engineCalls, 0);
   assertV2Payload(message.status.payload);
   assertSuccessIcon(message.status.payload);
@@ -485,12 +515,10 @@ test('`.get` attaches the fetched source, previews it, detects loader-only files
   const text = v2Text(message.status.payload);
   assert.match(text, /Script Fetched!/);
   assert.match(text, /Fetch successful/);
-  assert.match(text, /Source: https:\/\/files\.example\/remote\.lua/);
+  assert.doesNotMatch(text, /Source: https:\/\/files\.example/);
   assert.doesNotMatch(text, /not-shown/);
   assert.match(text, /Preview \(first 5 lines\)/);
-  assert.match(text, /94\.00% PlainLoader-no-payload/);
-  assert.match(text, /loader/i);
-  assert.match(text, /were not followed or executed/);
+  assert.doesNotMatch(text, /\*\*(?:Safety|Detect|Note|Report)\*\*/);
   assert.doesNotMatch(text, /Sponsored by Veltrix|discord\.gg\/r6siege/);
   assert.match(text, /Fetched unchanged in/);
   assert.ok(text.includes('ZigZag V2 · by `mrd.dev`'));
@@ -541,9 +569,9 @@ test('`.detect` shows support status and a one-click button for the matching deo
   assert.doesNotMatch(text, /Note|heuristic score only/);
   assert.equal(card.accent_color, 0x23a559);
   const button = card.components.find(component => component.type === 1).components[0];
-  assert.equal(button.label, 'Prometheus');
+  assert.equal(button.label, 'Prometheus (Recommend)');
   assert.equal(button.disabled, false);
-  assert.equal(button.style, ButtonStyle.Secondary);
+  assert.equal(button.style, ButtonStyle.Success);
 
   const interaction = fakeInteraction(button.custom_id);
   await bot.handleInteraction(interaction);
@@ -553,7 +581,7 @@ test('`.detect` shows support status and a one-click button for the matching deo
   assert.equal(bot.pendingSelections.size, 0);
 });
 
-test('`.dump` presents a manual two-button picker and runs only the chosen static dumper', async t => {
+test('`.dump` detects a recommendation but leaves all three dumper choices visible', async t => {
   let selectedDumper = null;
   let detectionCalls = 0;
   let legacyEngineCalls = 0;
@@ -562,7 +590,7 @@ test('`.dump` presents a manual two-button picker and runs only the chosen stati
     config: testConfig(),
     progressIntervalMs: 0,
     obtainSource: async () => ({ name: 'sample.lua', buffer: Buffer.from('-- sample\nreturn 1') }),
-    detectStatic: async () => { detectionCalls += 1; throw new Error('`.dump` must not auto-detect'); },
+    detectStatic: async () => { detectionCalls += 1; throw new Error('simulate detector unavailable; Logger should be recommended'); },
     runEngine: async () => { legacyEngineCalls += 1; throw new Error('`.dump` must not use the deobfuscator runner'); },
     runDumper: async (dumperId, input, runOptions) => {
       selectedDumper = dumperId;
@@ -581,25 +609,25 @@ test('`.dump` presents a manual two-button picker and runs only the chosen stati
 
   const message = fakeMessage('.dump');
   await bot.handleMessage(message);
-  assert.equal(detectionCalls, 0, 'dump selection does not guess the obfuscator');
+  assert.equal(detectionCalls, 1, 'dump checks for a known supported static dumper first');
   assert.equal(legacyEngineCalls, 0, 'input is not passed to the legacy engine');
   assert.equal(selectedDumper, null, 'no dumper is started before the user chooses');
   const picker = assertV2Payload(message.status.payload);
   const pickerText = v2Text(message.status.payload);
   assert.match(pickerText, /^## Choose constants dumper$/m);
-  assert.match(pickerText, /No dumper was selected automatically\. Choose only if you know the obfuscator\./);
+  assert.match(pickerText, /Recommended option is highlighted in green/);
   assert.doesNotMatch(pickerText, /Sponsored by Veltrix|discord\.gg\/r6siege|game cheats/i);
   const buttons = picker.components.filter(component => component.type === 1).flatMap(row => row.components);
-  assert.deepEqual(buttons.map(button => button.label), ['Luraph', 'wYnFuscate']);
-  assert.equal(buttons.length, 2);
+  assert.equal(buttons.length, 3);
   assert.ok(buttons.every(button => !button.disabled));
-  assert.ok(buttons.every(button => button.style === ButtonStyle.Secondary));
+  assert.deepEqual(buttons.map(button => button.style), [ButtonStyle.Secondary, ButtonStyle.Secondary, ButtonStyle.Success]);
+  assert.equal(buttons[2].label, 'Logger (Recommend)');
 
   const interaction = fakeInteraction(buttons[1].custom_id);
   await bot.handleInteraction(interaction);
   assert.equal(selectedDumper, 'wynfuscate-constants');
   assert.equal(legacyEngineCalls, 0);
-  assert.equal(detectionCalls, 0);
+  assert.equal(detectionCalls, 1);
   const history = interaction.edits.map(v2Text).join('\n');
   assert.match(history, /Running wYnFuscate Constant Dumper/);
   assert.match(history, /Parsing wYnFuscate wrapper/);
@@ -611,7 +639,7 @@ test('`.dump` presents a manual two-button picker and runs only the chosen stati
   assertSuccessIcon(interaction.payload);
   assert.equal(interaction.payload.files[0].name, 'sample.zigzag-wynfuscate-constants.lua');
   assert.match(v2Text(interaction.payload), /wYnFuscate Constant Pool Dump Ready/);
-  assert.match(v2Text(interaction.payload), /constant-pool reconstruction for matching layouts/i);
+  assert.doesNotMatch(v2Text(interaction.payload), /\*\*Note\*\*|constant-pool reconstruction for matching layouts/i);
   assert.equal(bot.pendingSelections.size, 0, 'selection is one-use');
 });
 
@@ -640,6 +668,32 @@ test('MoonVeil runtime refusals name the static analysis failure when there is o
   }));
   assert.match(timedOut, /EXT_TIMEOUT/);
   assert.doesNotMatch(timedOut, /requirements\.txt/);
+});
+
+test('Luraph v15 failures explain sandbox or deployment causes instead of using a generic error', () => {
+  const cases = [
+    ['LURAPH_V15_UNSUPPORTED_VERSION', /supports v15, v15\.0, and v15\.1/],
+    ['LURAPH_V15_UNAVAILABLE', /assets are missing from this deployment/],
+    ['LURAPH_V15_SANDBOX_FAILED', /isolated Luraph v15 sandbox/],
+    ['LURAPH_V15_TIMEOUT', /time limit/],
+    ['LURAPH_V15_NO_OUTPUT', /neither a candidate nor a behavior trace/],
+    ['LURAPH_V15_NO_TRACE', /could not record any source statements/],
+  ];
+  for (const [code, expected] of cases) {
+    const message = publicError(Object.assign(new Error('private sandbox details'), { code }));
+    assert.match(message, expected);
+    assert.doesNotMatch(message, /request could not be completed|private sandbox details/i);
+  }
+});
+
+test('Luraph empty-trace errors include a bounded sandbox diagnosis when available', () => {
+  const error = Object.assign(new Error('private detail'), {
+    code: 'LURAPH_V15_NO_TRACE',
+    analysisSummary: "script error: Script:3: attempt to call missing method pW of table; static VM scan: 4 dispatcher loop(s), 2 closure-entry point(s)",
+  });
+  const message = publicError(error);
+  assert.match(message, /missing method pW of table/);
+  assert.doesNotMatch(message, /private detail|request could not be completed/i);
 });
 
 test('Hercules failures explain why no output was attached instead of using the generic error', () => {

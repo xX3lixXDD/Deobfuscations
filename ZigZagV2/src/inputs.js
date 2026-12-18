@@ -3,7 +3,14 @@
 const path = require('node:path');
 const config = require('./config');
 const { sourceFromText, urlsIn } = require(path.join(config.discordBotSrc, 'input-source'));
-const { downloadFromUrl, validateFilename } = require(path.join(config.discordBotSrc, 'download'));
+const { downloadFromUrl, fetchRobloxUrl, validateFilename } = require(path.join(config.discordBotSrc, 'download'));
+
+function isObscuraScriptEndpoint(value){
+  try{
+    const url=new URL(value);
+    return url.protocol==='https:'&&url.hostname.toLowerCase()==='api.obscuravm.com'&&/^\/scripts\/\d{6,25}\/?$/.test(url.pathname);
+  }catch{return false;}
+}
 
 class InputError extends Error {
   constructor(message, code = 'INPUT_INVALID') {
@@ -43,28 +50,56 @@ function downloadError(error) {
     GET_DNS: 'The URL host could not be resolved.',
     GET_NETWORK: 'The URL host could not be reached.',
     GET_FAILED: 'The remote file could not be downloaded.',
+    ETIMEDOUT: 'The URL request timed out.'
   };
   return messages[error?.code] || 'The URL could not be fetched. Check that it is a public HTTPS link to a .lua, .luau, or .txt file.';
 }
 
 async function fetchText(url, maxBytes, options = {}) {
-  const fetcher = options.downloadFromUrl || downloadFromUrl;
+  const specialObscura=isObscuraScriptEndpoint(url);
   let result;
   try {
-    result = await fetcher(url, maxBytes, { timeoutMs: options.timeoutMs || 30000 });
+    if(specialObscura){
+      const fetchScriptHost=options.fetchScriptHost||require(path.join(config.discordBotSrc,'script-host')).fetchScriptHost;
+      try{
+        result=await fetchScriptHost(url,maxBytes,{headers:options.scriptHostHeaders,robloxId:options.scriptHostRobloxId});
+      }catch(error){
+        // Match Arena Bot's request ladder first. When it sees only the known
+        // blocker banner, preserve Arena's raw-response behavior as a fallback.
+        if(!['GET_DECOY','GET_NO_SCRIPT','GET_BLOCKED','GET_REFUSED'].includes(error?.code))throw error;
+        const fetchRaw=options.fetchRobloxUrl||fetchRobloxUrl;
+        result=await fetchRaw(url,maxBytes,{timeoutMs:options.timeoutMs||30000});
+      }
+
+    }else{
+      const fetcher=options.downloadFromUrl||downloadFromUrl;
+      result=await fetcher(url,maxBytes,{timeoutMs:options.timeoutMs||30000});
+    }
   } catch (error) {
     throw new InputError(downloadError(error), error?.code || 'FETCH_FAILED');
   }
   const buffer = validateTextBuffer(result?.buffer, maxBytes);
   let name;
-  try { name = validateFilename(result?.name || 'fetched.lua'); }
-  catch { name = 'fetched.lua'; }
-  return { buffer, name, source: 'url', sourceUrl: String(url) };
+  const endpointName=specialObscura
+    ? `obscura-${new URL(url).pathname.match(/\d{6,25}/)?.[0]||'response'}.lua`
+    : 'fetched.lua';
+  try { name = validateFilename(result?.name || endpointName); }
+  catch { name = endpointName; }
+  return { buffer, name, source: 'url', sourceUrl: String(url), ...(Number.isInteger(result?.status)?{status:result.status}:{}) };
 }
 
 async function obtainSource(message, rawText, maxBytes = config.maxInputBytes, options = {}) {
   let attachments = attachmentsOf(message);
   let text = String(rawText || '').trim();
+
+  if (!attachments.length && !text) {
+    const snapshots = typeof message?.messageSnapshots?.values === 'function'
+      ? [...message.messageSnapshots.values()] : [];
+    if (snapshots.length === 1) {
+      attachments = attachmentsOf(snapshots[0]);
+      text = String(snapshots[0]?.content || '').trim();
+    }
+  }
 
   if (!attachments.length && !text && message?.reference?.messageId) {
     if (typeof message.fetchReference !== 'function') throw new InputError('The referenced message could not be read.');

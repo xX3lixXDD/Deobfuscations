@@ -350,7 +350,7 @@ async function dumpEnvironmentInProcess(source, options = {}) {
     const legacyRuntimeError = /^-- Runtime: (.+)$/m.exec(output);
     const diagnosisModuleForRun = legacyRuntimeError ? loadDiagnosisModule() : null;
     if (diagnosisModuleForRun) {
-      stats.diagnosis = diagnosisModuleForRun.diagnoseRuntimeError({ message: legacyRuntimeError[1], runtime: 'lua54' });
+      stats.diagnosis = diagnosisModuleForRun.diagnoseRuntimeError({ message: legacyRuntimeError[1], runtime: 'lua54', source: originalSource });
     }
     // One place builds the public loop-guard record so legacy and Luau report
     // the same keys; a caller that only sees `stats.loopGuard` can tell whether

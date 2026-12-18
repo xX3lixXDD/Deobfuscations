@@ -1,0 +1,960 @@
+-- deobfuscated by Arena Deobfuscations (Hercules)
+-- Static reconstruction; behavior and source equivalence are unverified.
+-- Any names inferred by the Renamer are reading aids, not recovered originals.
+
+-- Automatic Renamer: synthetic identifiers normalized (89 names; strings and comments preserved).
+-- PARTIAL, UNVERIFIED CODE CANDIDATE; NOT VALIDATED SOURCE
+-- Known invalid assignment targets remain. Inspect only; do not execute.
+-- Decompiled by deobfhercules (Hercules VM path, v2 inspection candidate)
+-- Top-level: 699 instructions, 186 constants, 49 sub-protos
+-- Raw bytecode: 40634 bytes
+-- Candidate quality scores: v2=95587, v1=67455
+
+-- CLOSE A=0 B=0 C=0
+local var_0 = 71
+local fn_main_P8 = function(...)
+        local var_0 = 30
+        return
+end
+local var_1 = 14
+local var_2 = 43
+local var_3 = 85
+local fn_main_P9 = function(...)
+        local var_0 = 54
+        return
+end
+local var_4 = 71
+71 = 57
+57 = 34
+local fn_main_P10 = function(...)
+        local var_0 = 65
+        return
+end
+local fn_main_P11 = function(...)
+        local var_0 = 18
+        return
+end
+local var_5 = 87
+87 = 55
+local var_6 = 68
+local fn_main_P12 = function(...)
+        local var_0 = 43
+        return
+end
+local var_7 = task["wait"]
+local var_8 = 0.1
+task["wait"](0.1)
+game:IsLoaded = game:IsLoaded(reg_12)
+getgenv = getgenv()
+getgenv()["beeconloaded"] = true
+local fn_main_P13 = function(...)
+        local var_0 = "https://pastefy.app/hnekDQDE/raw"
+        local var_1 = true
+        local var_2 = loadstring(game:HttpGet("https://pastefy.app/hnekDQDE/raw", true, reg_5), game)
+        loadstring(game:HttpGet("https://pastefy.app/hnekDQDE/raw", true, reg_5), game)()
+        reg_3 = "https://pastefy.app/1lve7ZVH/raw"
+        reg_4 = true
+        loadstring = loadstring(game:HttpGet("https://pastefy.app/1lve7ZVH/raw", true, reg_5), game)
+        loadstring(game:HttpGet("https://pastefy.app/1lve7ZVH/raw", true, reg_5), game)()
+        return
+end
+pcall(fn_main_P13)
+local var_9 = "https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua"
+loadstring = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game) = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()
+local var_10 = "https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/SaveManager.lua"
+loadstring = loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/SaveManager.lua", reg_15), game)
+loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/SaveManager.lua", reg_15), game) = loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/SaveManager.lua", reg_15), game)()
+local var_11 = "https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/InterfaceManager.lua"
+local var_12 = loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/InterfaceManager.lua", reg_16), game)
+loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/InterfaceManager.lua", reg_16), game) = loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/InterfaceManager.lua", reg_16), game)()
+local var_13 = UDim2["fromOffset"]
+local var_14 = 520
+local var_15 = 320
+UDim2["fromOffset"] = UDim2["fromOffset"](520, 320)
+@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0}["Size"] = UDim2["fromOffset"](520, 320)
+Enum = Enum["KeyCode"]
+Enum["KeyCode"] = Enum["KeyCode"]["LeftControl"]
+@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}["MinimizeKey"] = Enum["KeyCode"]["LeftControl"]
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"])
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"]):AddTab = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"]):AddTab(@TABLE{"Title":"Settings","Icon":"file-cog"}, reg_18)
+@TABLE{}["Setting"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"]):AddTab(@TABLE{"Title":"Settings","Icon":"file-cog"}, reg_18)
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"]):AddTab = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"]):AddTab(@TABLE{"Title":"Main","Icon":"home"}, reg_18)
+@TABLE{}["Main"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"]):AddTab(@TABLE{"Title":"Main","Icon":"home"}, reg_18)
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"]):AddTab = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"]):AddTab(@TABLE{"Title":"Players","Icon":"person-standing"}, reg_18)
+@TABLE{}["Target"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"]):AddTab(@TABLE{"Title":"Players","Icon":"person-standing"}, reg_18)
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"]):AddTab = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"]):AddTab(@TABLE{"Title":"Misc","Icon":"file-text"}, reg_18)
+@TABLE{}["Misc"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"]):AddTab(@TABLE{"Title":"Misc","Icon":"file-text"}, reg_18)
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"]):AddTab = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"]):AddTab(@TABLE{"Title":"Credit","Icon":"scroll"}, reg_18)
+@TABLE{}["Credit"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"]):AddTab(@TABLE{"Title":"Credit","Icon":"scroll"}, reg_18)
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"]):AddTab = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"]):AddTab(@TABLE{"Title":"Gui Settings","Icon":"settings"}, reg_18)
+@TABLE{}["Settings"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"]):AddTab(@TABLE{"Title":"Gui Settings","Icon":"settings"}, reg_18)
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"]):AddTab(@TABLE{"Title":"Gui Settings","Icon":"settings"}, reg_18) = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():Notify(@TABLE{"Title":"Hello","Content":"Enjoy My Script","SubContent":"Don't Forget To Subscribe :D","Duration":10.0}, reg_19)
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():Notify = 100
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)() = 5
+reg_18 = 5
+local var_16 = 5
+local var_17 = 0
+local var_18 = false
+local var_19 = nil
+local var_20 = "Closest Player"
+local var_21 = nil
+local var_22 = "Players"
+local var_23 = game:GetService("Players", reg_28)
+local var_24 = game["Players"]
+game["Players"] = game["Players"]["LocalPlayer"]
+local var_25 = "RunService"
+game:GetService = game:GetService("RunService", reg_30)
+local var_26 = "TweenService"
+local var_27 = game:GetService("TweenService", reg_31)
+game = game:GetService("Players", reg_28)["LocalPlayer"]
+game:GetService("Players", reg_28)["LocalPlayer"] = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]
+reg_30 = game:GetService("RunService", reg_30)["Heartbeat"]
+local var_28 = false
+local fn_main_P14 = function(...)
+        local var_0 = true
+        false = true
+        true = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]
+        local var_1 = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]
+        local var_2 = "Humanoid"
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChildWhichIsA = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChildWhichIsA("Humanoid", reg_5)
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"] = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChildWhichIsA("Humanoid", reg_5)
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChildWhichIsA("Humanoid", reg_5) = false
+        false = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"] = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChildWhichIsA("Humanoid", reg_5)["Parent"]
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChildWhichIsA("Humanoid", reg_5)["Parent"] = game:GetService("RunService", reg_30)["Heartbeat"]
+        game:GetService("RunService", reg_30)["Heartbeat"]:Wait = game:GetService("RunService", reg_30)["Heartbeat"]:Wait(reg_4)
+        local var_3 = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChildWhichIsA("Humanoid", reg_5)["MoveDirection"]
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChildWhichIsA("Humanoid", reg_5)["MoveDirection"] = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChildWhichIsA("Humanoid", reg_5)["MoveDirection"]["Magnitude"]
+        reg_4 = arg_1[3]
+        tonumber = tonumber(arg_1[3])
+        tonumber(arg_1[3]) = 5
+        reg_4 = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]
+        local var_4 = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChildWhichIsA("Humanoid", reg_5)["MoveDirection"]
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChildWhichIsA("Humanoid", reg_5)["MoveDirection"] = (game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChildWhichIsA("Humanoid", reg_5)["MoveDirection"] * game:GetService("RunService", reg_30)["Heartbeat"]:Wait(reg_4))
+        (game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChildWhichIsA("Humanoid", reg_5)["MoveDirection"] * game:GetService("RunService", reg_30)["Heartbeat"]:Wait(reg_4)) = ((game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChildWhichIsA("Humanoid", reg_5)["MoveDirection"] * game:GetService("RunService", reg_30)["Heartbeat"]:Wait(reg_4)) * 10)
+        ((game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChildWhichIsA("Humanoid", reg_5)["MoveDirection"] * game:GetService("RunService", reg_30)["Heartbeat"]:Wait(reg_4)) * 10) = (((game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChildWhichIsA("Humanoid", reg_5)["MoveDirection"] * game:GetService("RunService", reg_30)["Heartbeat"]:Wait(reg_4)) * 10) * 5)
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:TranslateBy((((game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChildWhichIsA("Humanoid", reg_5)["MoveDirection"] * game:GetService("RunService", reg_30)["Heartbeat"]:Wait(reg_4)) * 10) * 5), reg_7)
+        return
+end
+local fn_main_P15 = function(...)
+        local var_0 = (arg_1 - arg_2)
+        (arg_1 - arg_2) = (arg_1 - arg_2)["Magnitude"]
+        return (arg_1 - arg_2)["Magnitude"]
+end
+local fn_main_P16 = function(...)
+        local var_0 = game:GetService("Players", reg_28)
+        game:GetService("Players", reg_28):GetPlayers = game:GetService("Players", reg_28):GetPlayers(reg_2)
+        local var_1 = game:GetService("Players", reg_28)
+        game:GetService("Players", reg_28) = game:GetService("Players", reg_28)["LocalPlayer"]
+        local var_2 = math["huge"]
+        local var_3 = game:GetService("Players", reg_28):GetPlayers(reg_2)
+        local var_4, var_5, var_6 = ipairs(game:GetService("Players", reg_28):GetPlayers(reg_2))
+        local var_7 = nil
+        local var_8 = nil
+        local var_9 = var_4
+        local var_10 = var_5
+        local var_11 = var_6
+        local var_12, var_13 = var_4(var_5, var_6)
+        nil = var_13
+        var_6 = var_12
+        var_12 = var_13["FindFirstChild"]
+        local var_14 = "Health"
+        var_13["FindFirstChild"]:Humanoid = var_13["FindFirstChild"]:Humanoid("Health", reg_12)
+        var_13["FindFirstChild"] = var_13["FindFirstChild"]:Humanoid("Health", reg_12)
+        var_13["FindFirstChild"]:Humanoid("Health", reg_12) = var_13["FindFirstChild"]:Humanoid("Health", reg_12)[0]
+        nil = var_13
+        math["huge"] = var_13["FindFirstChild"]:Humanoid("Health", reg_12)[0]
+        return var_13
+end
+local fn_main_P17 = function(...)
+        local var_0 = game:GetService("Players", reg_28)
+        game:GetService("Players", reg_28):GetPlayers = game:GetService("Players", reg_28):GetPlayers(reg_2)
+        local var_1 = game:GetService("Players", reg_28)
+        game:GetService("Players", reg_28) = game:GetService("Players", reg_28)["LocalPlayer"]
+        local var_2 = nil
+        local var_3 = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]
+        local var_4 = "HumanoidRootPart"
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_6)
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_6) = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"] = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]["HumanoidRootPart"]
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"]["HumanoidRootPart"] = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]["HumanoidRootPart"]["Position"]
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"]["HumanoidRootPart"]["Position"] = nil
+        return nil
+end
+local var_29 = 5
+local fn_main_P18 = function(...)
+        local fn_main_P18_P0 = function(...)
+                    local var_0 = game:GetService("Players", reg_28)
+                    game:GetService("Players", reg_28) = game:GetService("Players", reg_28)["LocalPlayer"]
+                    game:GetService("Players", reg_28)["LocalPlayer"] = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]
+                    local var_1 = game:GetService("Players", reg_28)
+                    game:GetService("Players", reg_28) = game:GetService("Players", reg_28)["LocalPlayer"]
+                    game:GetService("Players", reg_28)["LocalPlayer"] = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]
+                    local var_2 = "HumanoidRootPart"
+                    game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)
+                    game:GetService("Players", reg_28)["LocalPlayer"]["Character"] = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)
+                    game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4) = arg_1
+                    arg_1 = arg_1["LookVector"]
+                    local var_3 = "KingCrab"
+                    local var_4 = workspace:FindFirstChild("KingCrab", reg_5)
+                    workspace:FindFirstChild("KingCrab", reg_5) = false
+                    false = 5
+                    5 = 5
+                    5 = 5
+                    5 = arg_1
+                    arg_1 = arg_1["Position"]
+                    workspace = 5
+                    5 = (arg_1["LookVector"] * 5)
+                    arg_1["Position"] = (arg_1["Position"] - (arg_1["LookVector"] * 5))
+                    Vector3 = Vector3["new"]
+                    reg_4 = (arg_1["Position"] - (arg_1["LookVector"] * 5))["X"]
+                    local var_5 = (arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"]
+                    local var_6 = 0
+                    (arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] = ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0)
+                    0 = (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"]
+                    Vector3["new"] = Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"])
+                    CFrame = CFrame["new"]
+                    reg_5 = Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"])
+                    reg_6 = arg_1
+                    arg_1 = arg_1["Position"]
+                    CFrame["new"] = CFrame["new"](Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"]), arg_1["Position"])
+                    reg_5 = CFrame["new"](Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"]), arg_1["Position"])["Position"]
+                    reg_6 = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)["Position"]
+                    CFrame["new"](Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"]), arg_1["Position"])["Position"] = (CFrame["new"](Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"]), arg_1["Position"])["Position"] - game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)["Position"])
+                    (CFrame["new"](Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"]), arg_1["Position"])["Position"] - game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)["Position"]) = (CFrame["new"](Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"]), arg_1["Position"])["Position"] - game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)["Position"])["Magnitude"]
+                    game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)["Position"] = game:GetService("TweenService", reg_31)
+                    local var_7 = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)
+                    local var_8 = TweenInfo["new"]
+                    local var_9 = 100
+                    100 = ((CFrame["new"](Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"]), arg_1["Position"])["Position"] - game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)["Position"])["Magnitude"] / 100)
+                    local var_10 = Enum["EasingStyle"]
+                    Enum["EasingStyle"] = Enum["EasingStyle"]["Linear"]
+                    TweenInfo["new"] = TweenInfo["new"](((CFrame["new"](Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"]), arg_1["Position"])["Position"] - game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)["Position"])["Magnitude"] / 100), Enum["EasingStyle"]["Linear"])
+                    @TABLE{}["CFrame"] = CFrame["new"](Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"]), arg_1["Position"])
+                    game:GetService("TweenService", reg_31):Create = game:GetService("TweenService", reg_31):Create(game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4), TweenInfo["new"](((CFrame["new"](Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"]), arg_1["Position"])["Position"] - game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)["Position"])["Magnitude"] / 100), Enum["EasingStyle"]["Linear"]), @TABLE{}, reg_11)
+                    local var_11 = game:GetService("TweenService", reg_31):Create(game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4), TweenInfo["new"](((CFrame["new"](Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"]), arg_1["Position"])["Position"] - game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)["Position"])["Magnitude"] / 100), Enum["EasingStyle"]["Linear"]), @TABLE{}, reg_11)
+                    reg_8 = game:GetService("TweenService", reg_31):Create(game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4), TweenInfo["new"](((CFrame["new"](Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"]), arg_1["Position"])["Position"] - game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)["Position"])["Magnitude"] / 100), Enum["EasingStyle"]["Linear"]), @TABLE{}, reg_11)["Play"]
+                    reg_9 = game:GetService("TweenService", reg_31):Create(game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4), TweenInfo["new"](((CFrame["new"](Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"]), arg_1["Position"])["Position"] - game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)["Position"])["Magnitude"] / 100), Enum["EasingStyle"]["Linear"]), @TABLE{}, reg_11)
+                    game:GetService("TweenService", reg_31):Create(game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4), TweenInfo["new"](((CFrame["new"](Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"]), arg_1["Position"])["Position"] - game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)["Position"])["Magnitude"] / 100), Enum["EasingStyle"]["Linear"]), @TABLE{}, reg_11)["Play"](reg_10)
+                    game:GetService("TweenService", reg_31):Create(game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4), TweenInfo["new"](((CFrame["new"](Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"]), arg_1["Position"])["Position"] - game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)["Position"])["Magnitude"] / 100), Enum["EasingStyle"]["Linear"]), @TABLE{}, reg_11)["Play"] = game:GetService("TweenService", reg_31):Create(game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4), TweenInfo["new"](((CFrame["new"](Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"]), arg_1["Position"])["Position"] - game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)["Position"])["Magnitude"] / 100), Enum["EasingStyle"]["Linear"]), @TABLE{}, reg_11)["Completed"]
+                    local fn_main_P18_P0_P0 = function(...)
+                                    local var_0 = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)
+                                    game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4) = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)["Parent"]
+                                    game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)["Parent"] = game:GetService("TweenService", reg_31):Create(game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4), TweenInfo["new"](((CFrame["new"](Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"]), arg_1["Position"])["Position"] - game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)["Position"])["Magnitude"] / 100), Enum["EasingStyle"]["Linear"]), @TABLE{}, reg_11)
+                                    game:GetService("TweenService", reg_31):Create(game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4), TweenInfo["new"](((CFrame["new"](Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"]), arg_1["Position"])["Position"] - game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)["Position"])["Magnitude"] / 100), Enum["EasingStyle"]["Linear"]), @TABLE{}, reg_11):Cancel(reg_2)
+                                    return
+                    end
+                    game:GetService("TweenService", reg_31):Create(game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4), TweenInfo["new"](((CFrame["new"](Vector3["new"]((arg_1["Position"] - (arg_1["LookVector"] * 5))["X"], ((arg_1["Position"] - (arg_1["LookVector"] * 5))["Y"] + 0), (arg_1["Position"] - (arg_1["LookVector"] * 5))["Z"]), arg_1["Position"])["Position"] - game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)["Position"])["Magnitude"] / 100), Enum["EasingStyle"]["Linear"]), @TABLE{}, reg_11)["Completed"]:Connect(fn_main_P18_P0_P0, reg_11)
+                    -- CLOSE A=1 B=0 C=0
+                    return
+        end
+        pcall(fn_main_P18_P0)
+        return
+end
+local fn_main_P19 = function(...)
+        local var_0 = _G["OBBY"]
+        _G["OBBY"] = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]
+        local var_1 = "HumanoidRootPart"
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_3)
+        task = task["wait"]
+        local var_2 = 0.1
+        task["wait"](0.1)
+        task["wait"] = game:GetService("Players", reg_28)
+        game:GetService("Players", reg_28) = game:GetService("Players", reg_28)["LocalPlayer"]
+        game:GetService("Players", reg_28)["LocalPlayer"] = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"] = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]
+        reg_2 = "HumanoidRootPart"
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_3)
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_3) = "Closest Player"
+        "Closest Player" = fn_main_P16
+        fn_main_P16 = fn_main_P16()
+        fn_main_P16() = fn_main_P17
+        fn_main_P17 = fn_main_P17()
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"] = false
+        local var_3 = "KingCrab"
+        workspace:FindFirstChild = workspace:FindFirstChild("KingCrab", reg_4)
+        workspace = workspace["KingCrab"]
+        workspace["KingCrab"] = workspace["KingCrab"]["Body"]
+        workspace["KingCrab"]["Body"] = workspace["KingCrab"]["Body"]["CFrame"]
+        workspace = fn_main_P17()["Character"]
+        local var_4 = "HumanoidRootPart"
+        fn_main_P17()["Character"]:FindFirstChild = fn_main_P17()["Character"]:FindFirstChild("HumanoidRootPart", reg_5)
+        fn_main_P17()["Character"]:FindFirstChild("HumanoidRootPart", reg_5) = fn_main_P17()["Character"]
+        fn_main_P17()["Character"] = fn_main_P17()["Character"]["HumanoidRootPart"]
+        fn_main_P17()["Character"]["HumanoidRootPart"] = fn_main_P17()["Character"]["HumanoidRootPart"]["CFrame"]
+        workspace["KingCrab"]["Body"]["CFrame"] = nil
+        nil = nil
+        fn_main_P17()["Character"]["HumanoidRootPart"]["CFrame"] = nil
+        nil = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]
+        fn_main_P17()["Character"] = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]
+        local var_5 = "HumanoidRootPart"
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_6)
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"] = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_6)
+        reg_5 = "Main"
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_6):FindFirstChild = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_6):FindFirstChild("Main", reg_6)
+        Instance = Instance["new"]
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_6) = "BodyVelocity"
+        reg_5 = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_6)
+        Instance["new"] = Instance["new"]("BodyVelocity", game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_6))
+        nil = Instance["new"]("BodyVelocity", game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_6))
+        Instance["new"]("BodyVelocity", game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_6)) = nil
+        nil["Name"] = "Main"
+        Vector3 = Vector3["new"]
+        reg_5 = 0
+        local var_6 = 0
+        local var_7 = 0
+        Vector3["new"] = Vector3["new"](0, 0, 0)
+        nil["Velocity"] = Vector3["new"](0, 0, 0)
+        Vector3 = Vector3["new"]
+        reg_5 = 9000000000
+        reg_6 = 9000000000
+        reg_7 = 9000000000
+        Vector3["new"] = Vector3["new"](9000000000, 9000000000, 9000000000)
+        nil["MaxForce"] = Vector3["new"](9000000000, 9000000000, 9000000000)
+        nil = fn_main_P18
+        Vector3["new"](9000000000, 9000000000, 9000000000) = nil
+        fn_main_P18(nil)
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_6) = 1e-11
+        wait(1e-11)
+        return
+end
+local var_30 = game:GetService("Players", reg_28)
+local var_31 = game:GetService("Players", reg_28)["GetPlayers"]
+local var_32 = game:GetService("Players", reg_28)
+game:GetService("Players", reg_28)["GetPlayers"] = game:GetService("Players", reg_28)["GetPlayers"](reg_42)
+local var_33 = game:GetService("Players", reg_28)["GetPlayers"](reg_42)
+local var_34, var_35, var_36 = ipairs(game:GetService("Players", reg_28)["GetPlayers"](reg_42))
+local var_37 = fn_main_P18
+local var_38 = nil
+local var_39 = "Closest Player"
+local var_40 = 5
+local var_41 = 5
+local var_42 = 100
+local var_43 = false
+local var_44 = 0
+local var_45 = 5
+local var_46 = game:GetService("Players", reg_28)
+local var_47 = var_34
+local var_48 = var_35
+local var_49 = var_36
+local var_50, var_51 = var_34(var_35, var_36)
+var_36 = var_50
+reg_57 = var_51["table"]
+local var_52 = game:GetService("Players", reg_28)["LocalPlayer"]
+game:GetService("Players", reg_28)["LocalPlayer"] = game:GetService("Players", reg_28)["LocalPlayer"]["table"]
+insert = insert["AddButton"]
+game:GetService("Players", reg_28)["LocalPlayer"]["table"] = @TABLE{}
+local var_53 = var_51["table"]
+insert["AddButton"](@TABLE{}, var_51["table"])
+var_50 = nil
+local fn_main_P20 = function(...)
+        local var_0 = @TABLE{}
+        local var_1 = "SecPlayer"
+        local var_2 = @TABLE{}
+        @TABLE{"Title":"Select Player"}["Values"] = @TABLE{}
+        var_51 = @TABLE{}["Target"]:AddDropdown("SecPlayer", @TABLE{"Title":"Select Player","Multi":false,"Default":1.0}, @TABLE{})
+        local fn_main_P20_P0 = function(...)
+                    local var_0 = arg_1
+                    local var_1 = type(arg_1)
+                    reg_2 = game:GetService("Players", reg_28)["GetPlayers"](reg_42)
+                    local var_2, var_3, var_4 = ipairs(game:GetService("Players", reg_28)["GetPlayers"](reg_42))
+                    local var_5 = nil
+                    local var_6 = var_2
+                    local var_7 = var_3
+                    local var_8 = var_4
+                    local var_9, var_10 = var_2(var_3, var_4)
+                    nil = var_10
+                    var_4 = var_9
+                    var_9 = var_10[K4]
+                    nil = var_10
+                    return
+        end
+        var_51:OnChanged(fn_main_P20_P0, reg_3)
+        return
+end
+reg_58 = fn_main_P20
+fn_main_P20()
+fn_main_P20 = @TABLE{}["Target"]
+local fn_main_P21 = function(...)
+        local var_0 = var_51
+        var_51:Destroy(reg_2)
+        local var_1 = 0.1
+        wait(0.1)
+        @TABLE{} = @TABLE{}
+        game:GetService("Players", reg_28):GetPlayers = game:GetService("Players", reg_28):GetPlayers(reg_2)
+        game:GetService("Players", reg_28)["GetPlayers"](reg_42) = game:GetService("Players", reg_28):GetPlayers(reg_2)
+        game:GetService("Players", reg_28) = game:GetService("Players", reg_28)["GetPlayers"](reg_42)
+        local var_2, var_3, var_4 = ipairs(game:GetService("Players", reg_28)["GetPlayers"](reg_42))
+        local var_5 = nil
+        local var_6 = var_2
+        local var_7 = var_3
+        local var_8 = var_4
+        local var_9, var_10 = var_2(var_3, var_4)
+        nil = var_10
+        var_4 = var_9
+        var_9 = var_10["LocalPlayer"]
+        var_10 = game:GetService("Players", reg_28)
+        game:GetService("Players", reg_28) = game:GetService("Players", reg_28)["table"]
+        game:GetService("Players", reg_28)["table"] = game:GetService("Players", reg_28)["table"]["LocalPlayer"]
+        insert = insert[K9]
+        game:GetService("Players", reg_28)["table"]["LocalPlayer"] = @TABLE{}
+        reg_6 = var_10["LocalPlayer"]
+        insert[K9](@TABLE{}, var_10["LocalPlayer"])
+        var_10 = fn_main_P20
+        fn_main_P20()
+        return
+end
+@TABLE{"Title":"Description","":"Callback"}["AddToggle"] = fn_main_P21
+@TABLE{}["Target"]:Refresh Player(@TABLE{"Title":"Description","":"Callback"}, fn_main_P21)
+local var_54 = "Auto Farm Selected Player"
+local fn_main_P22 = function(...)
+        local var_0 = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]
+        loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["OBBY2"]
+        loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["OBBY2"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["OBBY2"]["Value"]
+        _G["OBBY2"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["OBBY2"]["Value"]
+        local var_1 = _G["OBBY2"]
+        _G = _G["OBBY2"]
+        _G["OBBY2"] = game:GetService("Players", reg_28)
+        game:GetService("Players", reg_28) = game:GetService("Players", reg_28)["LocalPlayer"]
+        game:GetService("Players", reg_28)["LocalPlayer"] = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]
+        local var_2 = "HumanoidRootPart"
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_4)
+        task = task["wait"]
+        local var_3 = 0.1
+        task["wait"](0.1)
+        task["wait"] = game:GetService("Players", reg_28)
+        game:GetService("Players", reg_28) = game:GetService("Players", reg_28)["LocalPlayer"]
+        game:GetService("Players", reg_28)["LocalPlayer"] = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]
+        local var_4 = "HumanoidRootPart"
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild = game:GetService("Players", reg_28)["LocalPlayer"]["Character"]:FindFirstChild("HumanoidRootPart", reg_5)
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"] = nil
+        nil = nil["Character"]
+        nil["Character"] = nil
+        nil = nil["Character"]
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"] = "HumanoidRootPart"
+        nil["Character"]:FindFirstChild = nil["Character"]:FindFirstChild("HumanoidRootPart", reg_4)
+        reg_4 = "Main"
+        nil["Character"]:FindFirstChild("HumanoidRootPart", reg_4):FindFirstChild = nil["Character"]:FindFirstChild("HumanoidRootPart", reg_4):FindFirstChild("Main", reg_5)
+        Instance = Instance["new"]
+        nil["Character"]:FindFirstChild("HumanoidRootPart", reg_4) = "BodyVelocity"
+        reg_4 = nil["Character"]:FindFirstChild("HumanoidRootPart", reg_4)
+        Instance["new"] = Instance["new"]("BodyVelocity", nil["Character"]:FindFirstChild("HumanoidRootPart", reg_4))
+        nil = Instance["new"]("BodyVelocity", nil["Character"]:FindFirstChild("HumanoidRootPart", reg_4))
+        Instance["new"]("BodyVelocity", nil["Character"]:FindFirstChild("HumanoidRootPart", reg_4)) = nil
+        nil["Name"] = "Main"
+        Vector3 = Vector3["new"]
+        reg_4 = 0
+        local var_5 = 0
+        local var_6 = 0
+        Vector3["new"] = Vector3["new"](0, 0, 0)
+        nil["Velocity"] = Vector3["new"](0, 0, 0)
+        Vector3 = Vector3["new"]
+        reg_4 = 9000000000
+        reg_5 = 9000000000
+        reg_6 = 9000000000
+        Vector3["new"] = Vector3["new"](9000000000, 9000000000, 9000000000)
+        nil["MaxForce"] = Vector3["new"](9000000000, 9000000000, 9000000000)
+        nil = fn_main_P18
+        Vector3["new"](9000000000, 9000000000, 9000000000) = nil
+        nil = nil["Character"]
+        nil["Character"] = nil["Character"]["HumanoidRootPart"]
+        nil["Character"]["HumanoidRootPart"] = nil["Character"]["HumanoidRootPart"]["CFrame"]
+        fn_main_P18(nil["Character"]["HumanoidRootPart"]["CFrame"])
+        reg_3 = 1e-05
+        wait(1e-05)
+        game:GetService("Players", reg_28)["LocalPlayer"]["Character"] = nil
+        nil:Destroy(wait)
+        nil:Destroy = nil
+        nil = nil
+        return
+end
+@TABLE{}["Target"]:OBBY2("Auto Farm Selected Player", @TABLE{"Title":"Default","OnChanged":false}, reg_62):SetValue(fn_main_P22, reg_61)
+reg_60 = false
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Farm Selected Player"]:AddInput(false, reg_61)
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Farm Selected Player"]:AddInput = @TABLE{}["Setting"]
+reg_60 = "Tween Speed"
+local fn_main_P23 = function(...)
+        local var_0 = arg_1
+        local var_1 = tonumber(arg_1)
+        100 = tonumber(arg_1)
+        return
+end
+@TABLE{"Title":"100","OnChanged":"Placeholder","input number":"Numeric","Finished":true,"InputXpos":true}["AddToggle"] = fn_main_P23
+@TABLE{}["Setting"]:InputTs("Tween Speed", @TABLE{"Title":"100","OnChanged":"Placeholder","input number":"Numeric","Finished":true,"InputXpos":true}, fn_main_P23)
+reg_60 = "Crab Behind Distance"
+local fn_main_P24 = function(...)
+        local var_0 = arg_1
+        local var_1 = tonumber(arg_1)
+        5 = tonumber(arg_1)
+        return
+end
+@TABLE{"Title":"5","OnChanged":"InputYpos","input number":"Numeric","Finished":true,"InputXpos":true}["AddToggle"] = fn_main_P24
+@TABLE{}["Setting"]:InputTs("Crab Behind Distance", @TABLE{"Title":"5","OnChanged":"InputYpos","input number":"Numeric","Finished":true,"InputXpos":true}, fn_main_P24)
+reg_60 = "Player Behind Distance"
+local fn_main_P25 = function(...)
+        local var_0 = arg_1
+        local var_1 = tonumber(arg_1)
+        5 = tonumber(arg_1)
+        return
+end
+@TABLE{"Title":"InputZpos","OnChanged":"InputYpos","input number":"Numeric","Finished":true,"InputXpos":true}["AddToggle"] = fn_main_P25
+@TABLE{}["Setting"]:InputTs("Player Behind Distance", @TABLE{"Title":"InputZpos","OnChanged":"InputYpos","input number":"Numeric","Finished":true,"InputXpos":true}, fn_main_P25)
+reg_60 = "High Distance"
+local fn_main_P26 = function(...)
+        local var_0 = arg_1
+        local var_1 = tonumber(arg_1)
+        0 = tonumber(arg_1)
+        return
+end
+@TABLE{"Title":"0","OnChanged":"AddDropdown","input number":"Numeric","Finished":true,"InputXpos":true}["AddToggle"] = fn_main_P26
+@TABLE{}["Setting"]:InputTs("High Distance", @TABLE{"Title":"0","OnChanged":"AddDropdown","input number":"Numeric","Finished":true,"InputXpos":true}, fn_main_P26)
+reg_60 = "Select Player Farm"
+local var_55 = "Closest Player"
+local var_56 = "Multi"
+@TABLE{"Title":"Values"}["Lowest Health Player"] = @TABLE{}
+local fn_main_P27 = function(...)
+        "Closest Player" = arg_1
+        return
+end
+@TABLE{}["Setting"]:Dropdown2("Select Player Farm", @TABLE{"Title":"Values",1:false,"OnChanged":"OBBY"}, @TABLE{}):SetValue(fn_main_P27, reg_61)
+reg_60 = "Auto Farm Player"
+local fn_main_P28 = function(...)
+        local var_0 = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]
+        loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["OBBY"]
+        loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["OBBY"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["OBBY"]["Value"]
+        _G["OBBY"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["OBBY"]["Value"]
+        local var_1 = _G["OBBY"]
+        _G["OBBY"] = fn_main_P19
+        fn_main_P19()
+        fn_main_P19 = nil
+        nil:Destroy(reg_2)
+        nil:Destroy = nil
+        nil = nil
+        return
+end
+@TABLE{}["Main"]:OBBY2("Auto Farm Player", @TABLE{"Title":"CRABB","OnChanged":false}, reg_62):SetValue(fn_main_P28, reg_61)
+reg_60 = false
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Farm Player"]:AddInput(false, reg_61)
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Farm Player"]:AddInput = @TABLE{}["Main"]
+reg_60 = "Auto Farm Crab"
+local fn_main_P29 = function(...)
+        local var_0 = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]
+        loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["CRABB"]
+        loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["CRABB"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["CRABB"]["Value"]
+        _G["CRABB"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["CRABB"]["Value"]
+        local var_1 = _G["CRABB"]
+        false = _G["CRABB"]
+        return
+end
+@TABLE{}["Main"]:OBBY2("Auto Farm Crab", @TABLE{"Title":"CCCC","OnChanged":false}, reg_62):SetValue(fn_main_P29, reg_61)
+reg_60 = false
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Farm Crab"]:AddInput(false, reg_61)
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Farm Crab"]:AddInput = @TABLE{}["Main"]
+reg_60 = "Auto Punch"
+-- SETGLOBAL A=58 B=None C=None
+local fn_main_P30 = function(...)
+        local var_0 = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]
+        loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["CCCC"]
+        loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["CCCC"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["CCCC"]["Value"]
+        _G["CCCC"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["CCCC"]["Value"]
+        local var_1 = _G["CCCC"]
+        _G = _G["CCCC"]
+        task = task["spawn"]
+        local fn_main_P30_P0 = function(...)
+                    local var_0 = "Players"
+                    local var_1 = game:GetService("Players", reg_4)
+                    game:GetService("Players", reg_4) = game:GetService("Players", reg_4)["LocalPlayer"]
+                    game:GetService("Players", reg_4)["LocalPlayer"] = game:GetService("Players", reg_4)["LocalPlayer"]["Character"]
+                    game:GetService("Players", reg_4)["LocalPlayer"]["Character"] = game:GetService("Players", reg_4)["LocalPlayer"]["Character"]["Communicate"]
+                    local var_2 = @TABLE{}
+                    game:GetService("Players", reg_4)["LocalPlayer"]["Character"]["Communicate"]:FireServer(game:GetService("Players", reg_4)["LocalPlayer"]["Character"]["Communicate"], unpack(@TABLE{}))
+                    return
+        end
+        task["spawn"](fn_main_P30_P0)
+        reg_1 = 0.1
+        wait(0.1)
+        return
+end
+"Auto Punch":SetValue(fn_main_P30, reg_61)
+"Auto Punch":SetValue = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Punch"]
+reg_60 = false
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Punch"]:AddInput(false, reg_61)
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Punch"]:AddInput = @TABLE{}["Main"]
+reg_60 = "Auto Use Skill 1"
+-- SETGLOBAL A=58 B=None C=None
+local fn_main_P31 = function(...)
+        local var_0 = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]
+        loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["SKILL1"]
+        loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["SKILL1"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["SKILL1"]["Value"]
+        _G["SKILL1"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["SKILL1"]["Value"]
+        local var_1 = _G["SKILL1"]
+        _G = _G["SKILL1"]
+        local var_2 = "VirtualInputManager"
+        game:GetService = game:GetService("VirtualInputManager", reg_3)
+        reg_2 = true
+        local var_3 = "One"
+        local var_4 = false
+        game:GetService("VirtualInputManager", reg_3):SendKeyEvent(true, "One", false, game, reg_6)
+        reg_2 = "VirtualInputManager"
+        game:GetService = game:GetService("VirtualInputManager", reg_3)
+        reg_2 = false
+        reg_3 = "One"
+        reg_4 = false
+        game:GetService("VirtualInputManager", reg_3):SendKeyEvent(false, "One", false, game, reg_6)
+        game:GetService("VirtualInputManager", reg_3) = 0.1
+        wait(0.1)
+        return
+end
+"Auto Use Skill 1":SetValue(fn_main_P31, reg_61)
+"Auto Use Skill 1":SetValue = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Use Skill 1"]
+reg_60 = false
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Use Skill 1"]:AddInput(false, reg_61)
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Use Skill 1"]:AddInput = @TABLE{}["Main"]
+reg_60 = "Auto Use Skill 2"
+-- SETGLOBAL A=58 B=None C=None
+local fn_main_P32 = function(...)
+        local var_0 = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]
+        loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["SKILL2"]
+        loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["SKILL2"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["SKILL2"]["Value"]
+        _G["SKILL2"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["SKILL2"]["Value"]
+        local var_1 = _G["SKILL2"]
+        _G = _G["SKILL2"]
+        local var_2 = "VirtualInputManager"
+        game:GetService = game:GetService("VirtualInputManager", reg_3)
+        reg_2 = true
+        local var_3 = "Two"
+        local var_4 = false
+        game:GetService("VirtualInputManager", reg_3):SendKeyEvent(true, "Two", false, game, reg_6)
+        reg_2 = "VirtualInputManager"
+        game:GetService = game:GetService("VirtualInputManager", reg_3)
+        reg_2 = false
+        reg_3 = "Two"
+        reg_4 = false
+        game:GetService("VirtualInputManager", reg_3):SendKeyEvent(false, "Two", false, game, reg_6)
+        game:GetService("VirtualInputManager", reg_3) = 0.1
+        wait(0.1)
+        return
+end
+"Auto Use Skill 2":SetValue(fn_main_P32, reg_61)
+"Auto Use Skill 2":SetValue = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Use Skill 2"]
+reg_60 = false
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Use Skill 2"]:AddInput(false, reg_61)
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Use Skill 2"]:AddInput = @TABLE{}["Main"]
+reg_60 = "Auto Use Skill 3"
+-- SETGLOBAL A=58 B=None C=None
+local fn_main_P33 = function(...)
+        local var_0 = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]
+        loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["SKILL3"]
+        loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["SKILL3"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["SKILL3"]["Value"]
+        _G["SKILL3"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["SKILL3"]["Value"]
+        local var_1 = _G["SKILL3"]
+        _G = _G["SKILL3"]
+        local var_2 = "VirtualInputManager"
+        game:GetService = game:GetService("VirtualInputManager", reg_3)
+        reg_2 = true
+        local var_3 = "Three"
+        local var_4 = false
+        game:GetService("VirtualInputManager", reg_3):SendKeyEvent(true, "Three", false, game, reg_6)
+        reg_2 = "VirtualInputManager"
+        game:GetService = game:GetService("VirtualInputManager", reg_3)
+        reg_2 = false
+        reg_3 = "Three"
+        reg_4 = false
+        game:GetService("VirtualInputManager", reg_3):SendKeyEvent(false, "Three", false, game, reg_6)
+        game:GetService("VirtualInputManager", reg_3) = 0.1
+        wait(0.1)
+        return
+end
+"Auto Use Skill 3":SetValue(fn_main_P33, reg_61)
+"Auto Use Skill 3":SetValue = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Use Skill 3"]
+reg_60 = false
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Use Skill 3"]:AddInput(false, reg_61)
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Use Skill 3"]:AddInput = @TABLE{}["Main"]
+reg_60 = "Auto Use Skill 4"
+-- SETGLOBAL A=58 B=None C=None
+local fn_main_P34 = function(...)
+        local var_0 = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]
+        loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["SKILL4"]
+        loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["SKILL4"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["SKILL4"]["Value"]
+        _G["SKILL4"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["SKILL4"]["Value"]
+        local var_1 = _G["SKILL4"]
+        _G = _G["SKILL4"]
+        local var_2 = "VirtualInputManager"
+        game:GetService = game:GetService("VirtualInputManager", reg_3)
+        reg_2 = true
+        local var_3 = "Four"
+        local var_4 = false
+        game:GetService("VirtualInputManager", reg_3):SendKeyEvent(true, "Four", false, game, reg_6)
+        reg_2 = "VirtualInputManager"
+        game:GetService = game:GetService("VirtualInputManager", reg_3)
+        reg_2 = false
+        reg_3 = "Four"
+        reg_4 = false
+        game:GetService("VirtualInputManager", reg_3):SendKeyEvent(false, "Four", false, game, reg_6)
+        game:GetService("VirtualInputManager", reg_3) = 0.1
+        wait(0.1)
+        return
+end
+"Auto Use Skill 4":SetValue(fn_main_P34, reg_61)
+"Auto Use Skill 4":SetValue = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Use Skill 4"]
+reg_60 = false
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Use Skill 4"]:AddInput(false, reg_61)
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Use Skill 4"]:AddInput = @TABLE{}["Main"]
+reg_60 = "Auto Active Rage Mode"
+-- SETGLOBAL A=58 B=None C=None
+local fn_main_P35 = function(...)
+        local var_0 = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]
+        loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["SKILL5"]
+        loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["SKILL5"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["SKILL5"]["Value"]
+        _G["SKILL5"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["SKILL5"]["Value"]
+        local var_1 = _G["SKILL5"]
+        _G = _G["SKILL5"]
+        local var_2 = "VirtualInputManager"
+        game:GetService = game:GetService("VirtualInputManager", reg_3)
+        reg_2 = true
+        local var_3 = "G"
+        local var_4 = false
+        game:GetService("VirtualInputManager", reg_3):SendKeyEvent(true, "G", false, game, reg_6)
+        reg_2 = "VirtualInputManager"
+        game:GetService = game:GetService("VirtualInputManager", reg_3)
+        reg_2 = false
+        reg_3 = "G"
+        reg_4 = false
+        game:GetService("VirtualInputManager", reg_3):SendKeyEvent(false, "G", false, game, reg_6)
+        game:GetService("VirtualInputManager", reg_3) = 0.1
+        wait(0.1)
+        return
+end
+"Auto Active Rage Mode":SetValue(fn_main_P35, reg_61)
+"Auto Active Rage Mode":SetValue = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Active Rage Mode"]
+reg_60 = false
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Active Rage Mode"]:AddInput(false, reg_61)
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Active Rage Mode"]:AddInput = @TABLE{}["Misc"]
+reg_60 = "Tp Walk Speed"
+local fn_main_P36 = function(...)
+        local var_0 = arg_1
+        local var_1 = tonumber(arg_1)
+        5 = tonumber(arg_1)
+        return
+end
+@TABLE{"Title":"Active Tp Walk","OnChanged":"InputYpos","input number":"Numeric","Finished":true,"InputXpos":false}["AddToggle"] = fn_main_P36
+@TABLE{}["Misc"]:InputTs("Tp Walk Speed", @TABLE{"Title":"Active Tp Walk","OnChanged":"InputYpos","input number":"Numeric","Finished":true,"InputXpos":false}, fn_main_P36)
+local fn_main_P37 = function(...)
+        local fn_main_P37_P0 = function(...)
+                    local var_0 = fn_main_P14
+                    fn_main_P14(@TABLE{})
+                    return
+        end
+        pcall(fn_main_P37_P0)
+        return
+end
+@TABLE{"Title":"Inf Jump","":"Callback"}["AddToggle"] = fn_main_P37
+@TABLE{}["Misc"]:Refresh Player(@TABLE{"Title":"Inf Jump","":"Callback"}, fn_main_P37)
+local fn_main_P38 = function(...)
+        local fn_main_P38_P0 = function(...)
+                    local var_0 = false
+                    local fn_main_P38_P0_P0 = function(...)
+                                    local var_0 = reg_0
+                                    reg_0:Disconnect(reg_2)
+                                    reg_0:Disconnect = false
+                                    false = false
+                                    local var_1 = "UserInputService"
+                                    game:GetService = game:GetService("UserInputService", reg_3)
+                                    game:GetService("UserInputService", reg_3) = game:GetService("UserInputService", reg_3)["JumpRequest"]
+                                    local fn_main_P38_P0_P0_P0 = function(...)
+                                                        local var_0 = false
+                                                        false = true
+                                                        false = true
+                                                        game = game["Players"]
+                                                        game["Players"] = game["Players"]["LocalPlayer"]
+                                                        game["Players"]["LocalPlayer"] = game["Players"]["LocalPlayer"]["Character"]
+                                                        local var_1 = "Humanoid"
+                                                        local var_2 = game["Players"]["LocalPlayer"]["Character"]:FindFirstChildOfClass("Humanoid", reg_4)
+                                                        local var_3 = Enum["HumanoidStateType"]
+                                                        Enum["HumanoidStateType"] = Enum["HumanoidStateType"]["Jumping"]
+                                                        game["Players"]["LocalPlayer"]["Character"]:FindFirstChildOfClass("Humanoid", reg_4):ChangeState(Enum["HumanoidStateType"]["Jumping"], reg_5)
+                                                        wait()
+                                                        local var_4 = false
+                                                        false = false
+                                                        return
+                                    end
+                                    game:GetService("UserInputService", reg_3)["JumpRequest"]:Connect = game:GetService("UserInputService", reg_3)["JumpRequest"]:Connect(fn_main_P38_P0_P0_P0, reg_3)
+                                    reg_0 = game:GetService("UserInputService", reg_3)["JumpRequest"]:Connect(fn_main_P38_P0_P0_P0, reg_3)
+                                    return
+                    end
+                    fn_main_P38_P0_P0()
+                    return
+        end
+        pcall(fn_main_P38_P0)
+        return
+end
+@TABLE{"Title":"RJ","":"Callback"}["AddToggle"] = fn_main_P38
+@TABLE{}["Misc"]:Refresh Player(@TABLE{"Title":"RJ","":"Callback"}, fn_main_P38)
+reg_60 = "Auto Rejoin When Get Kick"
+local fn_main_P39 = function(...)
+        local var_0 = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]
+        loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["RJ"]
+        loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["RJ"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["RJ"]["Value"]
+        _G["RJ"] = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["RJ"]["Value"]
+        local var_1 = _G["RJ"]
+        local var_2 = "TeleportService"
+        game:GetService = game:GetService("TeleportService", reg_3)
+        local var_3 = "Players"
+        game:GetService = game:GetService("Players", reg_4)
+        game:GetService("Players", reg_4) = game:GetService("Players", reg_4)["LocalPlayer"]
+        coroutine = coroutine["create"]
+        local fn_main_P39_P0 = function(...)
+                    local fn_main_P39_P0_P0 = function(...)
+                                    local var_0 = game:GetService("TeleportService", reg_3)
+                                    local var_1 = game["PlaceId"]
+                                    local var_2 = game:GetService("Players", reg_4)["LocalPlayer"]
+                                    game:GetService("TeleportService", reg_3):Teleport(game["PlaceId"], game:GetService("Players", reg_4)["LocalPlayer"], reg_4)
+                                    return
+                    end
+                    local var_0, var_1 = pcall(fn_main_P39_P0_P0)
+                    local var_2 = var_1
+                    warn(var_1)
+                    return
+        end
+        coroutine["create"] = coroutine["create"](fn_main_P39_P0)
+        getgenv = getgenv()
+        local var_4 = "CoreGui"
+        local var_5 = game:GetService("CoreGui", reg_7)
+        game:GetService("CoreGui", reg_7) = game:GetService("CoreGui", reg_7)["RobloxPromptGui"]
+        game:GetService("CoreGui", reg_7)["RobloxPromptGui"] = game:GetService("CoreGui", reg_7)["RobloxPromptGui"]["promptOverlay"]
+        game:GetService("CoreGui", reg_7)["RobloxPromptGui"]["promptOverlay"] = game:GetService("CoreGui", reg_7)["RobloxPromptGui"]["promptOverlay"]["ChildAdded"]
+        local fn_main_P39_P1 = function(...)
+                    local var_0 = arg_1["Name"]
+                    local var_1 = "MessageArea"
+                    arg_1:FindFirstChild = arg_1:FindFirstChild("MessageArea", reg_4)
+                    arg_1:FindFirstChild("MessageArea", reg_4) = arg_1["MessageArea"]
+                    reg_3 = "ErrorFrame"
+                    arg_1["MessageArea"]:FindFirstChild = arg_1["MessageArea"]:FindFirstChild("ErrorFrame", reg_4)
+                    coroutine = coroutine["resume"]
+                    local var_2 = coroutine["create"](fn_main_P39_P0)
+                    coroutine["resume"](coroutine["create"](fn_main_P39_P0))
+                    return
+        end
+        game:GetService("CoreGui", reg_7)["RobloxPromptGui"]["promptOverlay"]["ChildAdded"]:Connect = game:GetService("CoreGui", reg_7)["RobloxPromptGui"]["promptOverlay"]["ChildAdded"]:Connect(fn_main_P39_P1, reg_7)
+        getgenv()["rejoin"] = game:GetService("CoreGui", reg_7)["RobloxPromptGui"]["promptOverlay"]["ChildAdded"]:Connect(fn_main_P39_P1, reg_7)
+        -- CLOSE A=0 B=0 C=0
+        return
+end
+@TABLE{}["Misc"]:OBBY2("Auto Rejoin When Get Kick", @TABLE{"Title":"afkk","OnChanged":false}, reg_62):SetValue(fn_main_P39, reg_61)
+reg_60 = false
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Rejoin When Get Kick"]:AddInput(false, reg_61)
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Auto Rejoin When Get Kick"]:AddInput = @TABLE{}["Misc"]
+reg_60 = "Anti AFK"
+reg_60 = @TABLE{}["Misc"]:OBBY2("Anti AFK", @TABLE{"Title":"AddParagraph","OnChanged":false}, reg_62)["SetValue"]
+reg_61 = @TABLE{}["Misc"]:OBBY2("Anti AFK", @TABLE{"Title":"AddParagraph","OnChanged":false}, reg_62)
+local fn_main_P40 = function(...)
+        local var_0 = @TABLE{}["Misc"]:OBBY2("Anti AFK", @TABLE{"Title":"AddParagraph","OnChanged":false}, reg_62)
+        _G["afkk"] = @TABLE{}["Misc"]:OBBY2("Anti AFK", @TABLE{"Title":"AddParagraph","OnChanged":false}, reg_62)["Value"]
+        local var_1 = _G["afkk"]
+        local fn_main_P40_P0 = function(...)
+                    local var_0 = "VirtualUser"
+                    local var_1 = game:GetService("VirtualUser", reg_3)
+                    local var_2 = "Players"
+                    local var_3 = game:GetService("Players", reg_4)
+                    game:GetService("Players", reg_4) = game:GetService("Players", reg_4)["LocalPlayer"]
+                    game:GetService("Players", reg_4)["LocalPlayer"] = game:GetService("Players", reg_4)["LocalPlayer"]["Idled"]
+                    local fn_main_P40_P0_P0 = function(...)
+                                    local var_0 = game:GetService("VirtualUser", reg_3)
+                                    game:GetService("VirtualUser", reg_3):CaptureController(reg_2)
+                                    game:GetService("VirtualUser", reg_3):CaptureController = game:GetService("VirtualUser", reg_3)
+                                    local var_1 = Vector2["new"]
+                                    game:GetService("VirtualUser", reg_3):ClickButton2(game:GetService("VirtualUser", reg_3), Vector2["new"]())
+                                    return
+                    end
+                    game:GetService("Players", reg_4)["LocalPlayer"]["Idled"]:Connect(fn_main_P40_P0_P0, reg_4)
+                    return
+        end
+        spawn(fn_main_P40_P0)
+        return
+end
+@TABLE{}["Misc"]:OBBY2("Anti AFK", @TABLE{"Title":"AddParagraph","OnChanged":false}, reg_62)["SetValue"](fn_main_P40, "Closest Player")
+reg_62 = false
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Anti AFK"]:AddInput(false, reg_63)
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()["Options"]["Anti AFK"]:AddInput = @TABLE{}["Credit"]
+@TABLE{}["Credit"]:Click Button To Copy Link(@TABLE{"Title":"Buy Lifetime Key","Content":"Callback"}, reg_63)
+local fn_main_P41 = function(...)
+        local fn_main_P41_P0 = function(...)
+                    local var_0 = "https://discordapp.com/users/955103993418375198"
+                    setclipboard("https://discordapp.com/users/955103993418375198")
+                    return
+        end
+        pcall(fn_main_P41_P0)
+        return
+end
+@TABLE{"Title":"buy to support me :D","":"Youtube Channel"}["AddToggle"] = fn_main_P41
+@TABLE{}["Credit"]:Refresh Player(@TABLE{"Title":"buy to support me :D","":"Youtube Channel"}, fn_main_P41)
+local fn_main_P42 = function(...)
+        local fn_main_P42_P0 = function(...)
+                    local var_0 = "https://www.youtube.com/@BaconBossScripts"
+                    setclipboard("https://www.youtube.com/@BaconBossScripts")
+                    return
+        end
+        pcall(fn_main_P42_P0)
+        return
+end
+@TABLE{"Title":"check it now many good scripts :)","":"Discord"}["AddToggle"] = fn_main_P42
+@TABLE{}["Credit"]:Refresh Player(@TABLE{"Title":"check it now many good scripts :)","":"Discord"}, fn_main_P42)
+local fn_main_P43 = function(...)
+        local fn_main_P43_P0 = function(...)
+                    local var_0 = "https://discord.gg/xUvY22gZp4"
+                    setclipboard("https://discord.gg/xUvY22gZp4")
+                    return
+        end
+        pcall(fn_main_P43_P0)
+        return
+end
+@TABLE{"Title":"stay turn for more update and report bug u{fffd}u{fffd}u{fffd}u{fffd}u{fffd}u{fffd}","":"SetLibrary"}["AddToggle"] = fn_main_P43
+@TABLE{}["Credit"]:Refresh Player(@TABLE{"Title":"stay turn for more update and report bug u{fffd}u{fffd}u{fffd}u{fffd}u{fffd}u{fffd}","":"SetLibrary"}, fn_main_P43)
+reg_62 = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/SaveManager.lua", reg_15), game)():IgnoreThemeSettings(loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)(), reg_63)
+reg_62 = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/InterfaceManager.lua", reg_16), game)():IgnoreThemeSettings(loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)(), reg_63)
+loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/SaveManager.lua", reg_15), game)():SetIgnoreIndexes(reg_62)
+loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/SaveManager.lua", reg_15), game)():SetFolder(@TABLE{}, reg_63)
+reg_62 = "FluentScriptHub/specific-game"
+loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/InterfaceManager.lua", reg_16), game)():FluentScriptHub("FluentScriptHub/specific-game", reg_63)
+reg_62 = "BuildInterfaceSection"
+loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/SaveManager.lua", reg_15), game)():FluentScriptHub("BuildInterfaceSection", reg_63)
+reg_62 = @TABLE{}["Settings"]
+loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/InterfaceManager.lua", reg_16), game)():BuildConfigSection(@TABLE{}["Settings"], reg_63)
+reg_62 = @TABLE{}["Settings"]
+loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/SaveManager.lua", reg_15), game)():SelectTab(@TABLE{}["Settings"], reg_63)
+reg_62 = "OBBY"
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():CreateWindow(@TABLE{"Title":"The Strongest Battlegrounds | Beecon Hub","SubTitle":"by @BaconBossScripts On Youtube","TabWidth":160.0,"Acrylic":false,"Theme":"Dark"}, Enum["KeyCode"]["LeftControl"]):Beecon Hub("OBBY", reg_63)
+loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua", reg_14), game)():Notify(@TABLE{"Title":"The script has been loaded.","Content":8.0,"Duration":"LoadAutoloadConfig"}, reg_63)
+loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/SaveManager.lua", reg_15), game)():66(reg_62)
+local fn_main_P44 = function(...)
+        local var_0 = 2
+        return
+end
+loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/SaveManager.lua", reg_15), game)() = 3
+local fn_main_P45 = function(...)
+        local var_0 = 63
+        return
+end
+reg_62 = 25
+local fn_main_P46 = function(...)
+        local var_0 = 67
+        return
+end
+reg_63 = 86
+local fn_main_P47 = function(...)
+        local var_0 = 75
+        return
+end
+local var_57 = 9
+9 = 44
+local fn_main_P48 = function(...)
+        local var_0 = 2
+        return
+end
+local var_58 = 21
+21 = K186
+return

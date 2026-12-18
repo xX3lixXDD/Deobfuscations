@@ -108,6 +108,25 @@ async function runLuraph(inputPath, outputPath, options = {}) {
   try { source = new TextDecoder('utf-8', {fatal:true}).decode(data); }
   catch { throw fail('INVALID_UTF8'); }
   if (data.includes(0)) throw fail('INVALID_SOURCE');
+  if (options.luraphVersion === '15.0') {
+    const runV15 = options.runLuraphV15 || require('./luraph-v15').runLuraphV15;
+    const result = await runV15(data, options);
+    const file = await fs.promises.open(outputPath, 'wx', 0o600);
+    try { await file.writeFile(result.bytes); } finally { await file.close(); }
+    return {outputPath, size:result.bytes.length, provider:'local', inspectionOnly:true, reviewWarning:true,
+      luraphMode:result.mode, luraphVersion:'15.0', luraphSandboxed:result.sandboxed === true,
+      completeness:result.completeness, luraphFallback:result.fallback === true};
+  }
+  if (options.luraphStatic !== true && options.luraphVersion === '14.7') {
+    const runAlternate = options.runLarpcorrupt147 || require('./luraph-larpcorrupt').runLarpcorrupt147;
+    const result = await runAlternate(data, options);
+    if (!result?.bytes || result.bytes.length > maxOutput) throw fail('OUTPUT_LIMIT');
+    const file = await fs.promises.open(outputPath, 'wx', 0o600);
+    try { await file.writeFile(result.bytes); } finally { await file.close(); }
+    return {outputPath, size:result.bytes.length, provider:'local', inspectionOnly:true, reviewWarning:true,
+      luraphMode:result.mode, luraphVersion:'14.7', luraphSandboxed:result.sandboxed === true,
+      completeness:result.completeness};
+  }
   const work = await fs.promises.mkdtemp(path.join(options.tmpDir || os.tmpdir(), 'luraph-'));
   let created = false;
   try {

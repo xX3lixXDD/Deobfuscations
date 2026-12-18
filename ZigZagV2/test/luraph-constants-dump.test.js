@@ -4,7 +4,13 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const path = require('node:path');
 
-const { buildCaptureModel, renderConstantsDump, extractWrapperValues, luraphCaptureEnabled } = require('../src/luraph-constants-dump');
+const { buildCaptureModel, renderConstantsDump, extractWrapperValues, luraphCaptureEnabled, captureLuraphConstants } = require('../src/luraph-constants-dump');
+
+test('capture backend fails closed for v14.8 until its format has verified capture coverage', async () => {
+  await assert.rejects(captureLuraphConstants(
+    '-- This file was protected using Luraph Obfuscator v14.8',
+  ), error => error.code === 'UNSUPPORTED_VERSION');
+});
 
 function fixtureCapture() {
   // Two payload protos plus the VM root; only the registry member and the

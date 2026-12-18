@@ -23,7 +23,7 @@ test('workspace controls use actual HTTP analysis, show reports, compare, copy a
     observer.observe(doc.getElementById('output-status'),{childList:true,subtree:true,characterData:true});
   });
   doc.getElementById('clean').click();await done;
-  assert.match(doc.getElementById('output').value,/local players=game\.Players/);
+  assert.match(doc.getElementById('output').value,/local players = game\.Players/);
   assert.match(doc.getElementById('ast-view').textContent,/CallExpression|MemberExpression/);
   assert.match(doc.getElementById('mapping-view').textContent,/players/);
   assert.match(doc.getElementById('table-view').textContent,/tables/);

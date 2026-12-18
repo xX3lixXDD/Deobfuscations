@@ -12,7 +12,7 @@ const {
 const config = require('./config');
 const { parseCommand, parseSelectionId } = require('./commands');
 const { DUMPERS, DUMPER_BY_ID, ENGINE_BY_ID, RENAME } = require('./catalog');
-const { supportedEngineIds } = require('./detection');
+const { supportedEngineIds, recommendedDumperId } = require('./detection');
 const { detectForZigZag } = require('./detector');
 const { InputError, obtainFetch, obtainSource } = require('./inputs');
 const { createJobQueue } = require('./queue');
@@ -27,6 +27,7 @@ const {
   buildFetchedCard,
   buildHelpActionCard,
   buildHelpCard,
+  buildLuraphVersionCard,
   buildPickerCard,
   buildProcessingCard,
   buildSuccessCard,
@@ -114,7 +115,7 @@ function publicError(error) {
   const known = {
     SAFE_MODE: 'SAFE_MODE is on. This command executes submitted code; set SAFE_MODE=0 only in an isolated deployment.',
     MNV_RUNTIME_DISABLED: 'MoonVeil’s interpreter-backed runtime is disabled. Set MOONVEIL_EXTERNAL_ANALYSIS=1 for static inspection; execution also requires SAFE_MODE=0 and ZIGZAG_MOONVEIL_CS_ENABLED=1.',
-    DUMPER_UNAVAILABLE: 'The selected static constants dumper is not available.',
+    DUMPER_UNAVAILABLE: 'The selected dumper is not available.',
     WYN_UNSUPPORTED_LAYOUT: 'This sample does not match a supported wYnFuscate constant-pool layout.',
     WYN_INVALID_POOL: 'The wYnFuscate constant-pool data is malformed or inconsistent.',
     WYN_KEY_NOT_FOUND: 'The static key search could not validate a wYnFuscate constant-pool key.',
@@ -123,6 +124,15 @@ function publicError(error) {
     WYN_INPUT_INVALID: 'The static wYnFuscate dumper could not read this sample.',
     WYN_DUMPER_FAILED: 'The static wYnFuscate constant dumper could not process this sample.',
     LURAPH_VERSION_UNSUPPORTED: 'The static Luraph inventory only accepts wrappers marked v14.7 or v14.8.',
+    LURAPH_V15_UNSUPPORTED_VERSION: 'The Luraph sandbox supports v15, v15.0, and v15.1 banners only.',
+    LURAPH_V15_PLATFORM_UNSUPPORTED: 'The Luraph v15 sandbox requires Linux; no unsafe execution fallback was attempted.',
+    LURAPH_V15_UNAVAILABLE: 'The Luraph v15 sandbox assets are missing from this deployment. Redeploy with the current tools and DiscordBot source.',
+    LURAPH_V15_SANDBOX_FAILED: 'The host could not start the isolated Luraph v15 sandbox. No unconfined retry was attempted.',
+    LURAPH_V15_TIMEOUT: 'Luraph v15 analysis exceeded its sandbox time limit and did not produce a trace.',
+    LURAPH_V15_NO_OUTPUT: 'Luraph v15 analysis produced neither a candidate nor a behavior trace for this sample.',
+    LURAPH_V15_NO_TRACE: 'Luraph v15 could not record any source statements in the sandbox; this sample produced no usable trace or recovered source.',
+    LURAPH_V15_INVALID_OUTPUT: 'The Luraph v15 sandbox output was not valid UTF-8; no file was attached.',
+    LURAPH_ALT_NO_OUTPUT: 'Luraph v14.7 did not produce a devirtualized candidate or behavior trace for this input. Confirm it is the original v14.7 protected wrapper; no output was attached.',
     LURAPH_STATIC_PARSE_FAILED: 'The Luraph wrapper could not be parsed statically. No interpreter fallback was used.',
     LURAPH_STATIC_LIMIT: 'The Luraph wrapper exceeds the static analysis complexity limit.',
     SYNTAX_INVALID: 'The input could not be parsed by the available Lua/Luau runtime.',
@@ -170,6 +180,9 @@ function publicError(error) {
         ? ' Install axom\'s pinned packages with `pip install -r MoonVeil/external/axom-moonveil-deobfuscator/moonveil-deobfuscator/requirements.txt`, or point MOONVEIL_AXOM_PYTHONPATH at an interpreter that has them.'
         : '';
       return `Static MoonVeil inspection could not run (${cause}).${hint} The interpreter-backed runtime is also disabled; it requires SAFE_MODE=0 and ZIGZAG_MOONVEIL_CS_ENABLED=1.`;
+    }
+    if (code === 'LURAPH_V15_NO_TRACE' && typeof error?.analysisSummary === 'string' && error.analysisSummary) {
+      return `${known[code]} Sandbox status: ${error.analysisSummary}`;
     }
     return known[code];
   }
@@ -222,7 +235,9 @@ function createBot(options = {}) {
   const runDumper = options.runDumper || run;
   const sourceReader = options.obtainSource || obtainSource;
   const fetchReader = options.obtainFetch || obtainFetch;
+  const ownerId = String(options.ownerId || process.env.BOT_OWNER_ID || require(path.join(botConfig.discordBotSrc, 'config')).ownerId || '').trim();
   const pendingSelections = new Map();
+  const pendingLuraphSelections = new Map();
   const activeUsers = new Set();
   let botReady = false;
   let healthServer = null;
@@ -282,9 +297,11 @@ function createBot(options = {}) {
     });
   }
 
-  async function runWithProgress(engineId, input, edit) {
+  async function runWithProgress(engineId, input, edit, jobOptions = {}) {
     const dumper = DUMPER_BY_ID.get(engineId);
-    const engine = dumper || (engineId === 'rename' ? RENAME : ENGINE_BY_ID.get(engineId));
+    const engine = dumper || (engineId === 'rename' ? RENAME : engineId === 'luraph'
+      ? {id:'luraph', label:`Luraph v${jobOptions.luraphVersion}`, toolKey:'luraph', extension:'.luau'}
+      : ENGINE_BY_ID.get(engineId));
     if (!engine) throw Object.assign(new Error('Unknown ZigZag engine.'), { code: 'UNKNOWN_ENGINE' });
     const execute = dumper ? runDumper : run;
     const startedAt = performance.now();
@@ -309,6 +326,7 @@ function createBot(options = {}) {
             currentStage = stage;
             void progress.report(stage);
           },
+          ...(engineId === 'luraph' ? {luraphVersion:jobOptions.luraphVersion} : {}),
         });
       });
     } finally {
@@ -322,6 +340,10 @@ function createBot(options = {}) {
     const command = parseCommand(message.content, botConfig.prefix);
     if (!command) return;
     if (!permitted(message)) return;
+    if (command.name === 'lurp' && (!ownerId || String(message.author.id) !== ownerId)) {
+      await message.reply(buildErrorCard('The Luraph panel is currently restricted to the bot owner.', {title:'Owner only'}));
+      return;
+    }
 
     if (command.name === 'help') {
       await message.reply(buildHelpCard(botConfig.prefix));
@@ -375,13 +397,6 @@ function createBot(options = {}) {
         const durationMs = Math.max(0, Math.round(performance.now() - startedAt));
         const attachmentName = safeFilename(fetched.name);
         const file = { attachment: fetched.buffer, name: attachmentName };
-        let detectionReport;
-        try {
-          const fetchedSource = new TextDecoder('utf-8', { fatal: true }).decode(fetched.buffer);
-          detectionReport = await queue.enqueue(() => detect(fetchedSource));
-        } catch {
-          detectionReport = { status: 'unavailable', candidates: [] };
-        }
         status = await message.reply(buildFetchedCard({
           name: fetched.name,
           size: fetched.buffer.length,
@@ -389,8 +404,6 @@ function createBot(options = {}) {
           buffer: fetched.buffer,
           attachmentName,
           file,
-          sourceUrl: fetched.sourceUrl || command.args,
-          detectionReport,
         }));
         return;
       }
@@ -401,6 +414,23 @@ function createBot(options = {}) {
       }, 8000);
       analysisHeartbeat.unref?.();
       const input = await queue.enqueue(() => sourceReader(message, command.args, botConfig.maxInputBytes));
+      if (command.name === 'lurp') {
+        const source = new TextDecoder('utf-8', {fatal:true}).decode(input.buffer);
+        const match = /^\s*--\s*This file was protected using Luraph Obfuscator v(14\.7|14\.8|14\.9|15(?:\.0)?)(?:\s|\[|$)/im.exec(source.slice(0, 8192));
+        const detectedVersion = match?.[1]?.startsWith('15') ? '15.0' : match?.[1] || null;
+        for (const [oldToken, entry] of pendingLuraphSelections) {
+          if (entry.userId === userId) pendingLuraphSelections.delete(oldToken);
+        }
+        if (pendingLuraphSelections.size >= botConfig.maxPendingSelections) {
+          throw new InputError('Too many pending Luraph panels. Try again after an earlier panel expires.', 'SELECTION_BUSY');
+        }
+        const token = randomBytes(10).toString('hex');
+        const expiresAt = Date.now() + botConfig.selectionTtlMs;
+        pendingLuraphSelections.set(token, {userId, messageId:status.id, input, detectedVersion, expiresAt});
+        await editStatus(status, buildLuraphVersionCard(token, detectedVersion));
+        stopAnalysisHeartbeat();
+        return;
+      }
       if (runsDetection) {
         const source = new TextDecoder('utf-8', { fatal: true }).decode(input.buffer);
         await setAnalysisStage('detecting-obfuscator', input.buffer.length);
@@ -438,6 +468,11 @@ function createBot(options = {}) {
 
       stopAnalysisHeartbeat();
       if (command.name === 'dump') {
+        const source = new TextDecoder('utf-8', { fatal: true }).decode(input.buffer);
+        await setAnalysisStage('detecting-obfuscator', input.buffer.length);
+        let dumpReport = null;
+        try { dumpReport = await queue.enqueue(() => detect(source)); } catch { /* unknown defaults to Logger */ }
+        const recommendedId = recommendedDumperId(source, dumpReport);
         const allowedEngineIds = DUMPERS.map(dumper => dumper.id);
         const token = createPendingSelection({
           userId,
@@ -447,7 +482,7 @@ function createBot(options = {}) {
           selectionKind: 'dumper',
         });
         try {
-          await editStatus(status, buildDumperPickerCard(token));
+          await editStatus(status, buildDumperPickerCard(token, recommendedId));
         } catch (error) {
           pendingSelections.delete(token);
           throw error;
@@ -494,6 +529,57 @@ function createBot(options = {}) {
       }
       return;
     }
+    const luraphSelection = /^zigzag:lurp:([a-f0-9]{20}):(14-7|14-8|14-9|15-0)$/.exec(String(interaction.customId || ''));
+    if (luraphSelection) {
+      const [, token, encodedVersion] = luraphSelection;
+      const version = encodedVersion.replace('-', '.');
+      const entry = pendingLuraphSelections.get(token);
+      if (!entry || entry.expiresAt <= Date.now() || entry.messageId !== interaction.message?.id ||
+          !interaction.guildId || (botConfig.allowedGuildIds.size && !botConfig.allowedGuildIds.has(String(interaction.guildId)))) {
+        pendingLuraphSelections.delete(token);
+        await ephemeralError(interaction, 'This Luraph selection has expired. Run .lurp again.');
+        return;
+      }
+      if (String(interaction.user?.id) !== ownerId || String(interaction.user?.id) !== entry.userId) {
+        await ephemeralError(interaction, 'Only the bot owner can use the Luraph panel.');
+        return;
+      }
+      if (entry.detectedVersion !== version || !['14.7', '15.0'].includes(version)) {
+        await ephemeralError(interaction, 'That Luraph version is unavailable for this sample.');
+        return;
+      }
+      if (activeUsers.has(entry.userId)) {
+        await ephemeralError(interaction, 'You already have a ZigZag job in progress.');
+        return;
+      }
+      pendingLuraphSelections.delete(token);
+      activeUsers.add(entry.userId);
+      let acknowledged = false;
+      try {
+        await interaction.deferUpdate();
+        acknowledged = true;
+        const result = await runWithProgress('luraph', entry.input, payload => interaction.editReply({
+          ...payload, allowedMentions: ALLOWED_MENTIONS,
+        }), {luraphVersion:version});
+        const attachmentName = safeFilename(result.outputName, 'luraph-output.luau');
+        await interaction.editReply(buildSuccessCard(result, {
+          attachmentName,
+          file: {attachment:result.buffer, name:attachmentName},
+        }));
+      } catch (error) {
+        const payload = buildErrorCard(publicError(error));
+        if (acknowledged) await interaction.editReply(payload).catch(() => {});
+        else await ephemeralError(interaction, publicError(error));
+        console.error(`[ZigZag v2] engine job failed (${cleanErrorCode(error)})`);
+      } finally {
+        activeUsers.delete(entry.userId);
+      }
+      return;
+    }
+    if (String(interaction.customId || '').startsWith('zigzag:lurp:')) {
+      await ephemeralError(interaction, 'That Luraph button is invalid or disabled.');
+      return;
+    }
     const selected = parseSelectionId(interaction.customId);
     if (!selected) return;
     pruneSelections();
@@ -538,15 +624,9 @@ function createBot(options = {}) {
         allowedMentions: ALLOWED_MENTIONS,
       }));
       const attachmentName = safeFilename(result.outputName, dumper ? 'constants.json' : 'deobfuscated.lua');
-      const additionalAttachments = (Array.isArray(result.additionalFiles) ? result.additionalFiles : [])
-        .map(item => ({
-          attachment: item.buffer,
-          name: safeFilename(item.name, 'additional-output.json'),
-        }));
       await interaction.editReply(buildSuccessCard(result, {
         attachmentName,
         file: { attachment: result.buffer, name: attachmentName },
-        additionalAttachments,
       }));
     } catch (error) {
       const payload = buildErrorCard(publicError(error));

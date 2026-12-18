@@ -53,11 +53,16 @@ limit (not a hard total-memory limit). The worker is not a security sandbox.
   constructs such as `goto` can be rejected. Scope/data-flow/CFG analyses for
   the CST paths are unavailable, not silently represented as successful. This
   is **not full Lua 5.4 or Luau support**.
-- The CST path inserts linebreaks at statement boundaries without changing
-  tokens, compares both CSTs including all token text and field names, and
-  fails closed when they differ. This is syntax/format validation, not proof of
-  behavior. Unsupported syntax is rejected. The original strings, comments,
-  operators, table entries, calls and statements remain in the output.
+- Luau output is pretty-printed with StyLua by default (`{format:false}` opts
+  out). The formatter result must reparse, and its tree-sitter CST must match
+  the input except for semicolon separators and empty-statement nodes StyLua
+  removes. This produces readable indentation and line breaks, but is not proof
+  of runtime behavior. Unsupported syntax or a changed CST is rejected.
+- If a Hercules-branded decompiler result contains writes such as
+  `{}["Title"] = ...`, ArenaCleaner rejects it as
+  `INCOMPLETE_DECOMPILATION` and reports the invalid assignments and unresolved
+  placeholder counts. Formatting cannot restore missing VM register/callback
+  bindings, and the cleaner does not invent them.
 - Lexical scope analysis records declarations, reads, writes, captures and
   upvalues, including `repeat` condition scope, for-loop iterators, initializers,
   closures and implicit method `self`. Renaming requires a supported explicit
@@ -68,11 +73,46 @@ limit (not a hard total-memory limit). The worker is not a security sandbox.
   the register retains its intermediate values. An unknown `WaitForChild`
   argument is never guessed. Tables and explicit window calls can get generic
   `values`, `options`, or `window` labels; repeatedly assigned function or
-  option-table registers can be labeled `callbackRegister` or `optionsRegister`. Reused registers without supported
-  evidence remain unchanged. Inferred labels are not original names. Lua
-  debug/introspection may observe renaming.
-- AST edits preserve source comments and formatting outside edited spans. A
-  narrowly bounded initial-chunk pass compacts a table with positive integer
+  option-table registers can be labeled `callbackRegister` or `optionsRegister`.
+  A direct `Instance.new("Class")` binding can use the class role, and one
+  unique literal assignment to that same binding's `.Name` can refine it
+  (for example `TextLabel` + `Name = "Title"` → `titleLabel`, or `TextButton`
+  + `"CheckKeyBtn"` → `checkKeyButton`). Changed/ambiguous names, reassigned
+  bindings and unknown classes fall back conservatively. Generated locals with
+  no reads can be pruned when uninitialized or initialized only by primitive
+  literals; effectful or multi-result initializers, writes, captures, comments
+  and parameters are preserved. Reused registers without supported evidence
+  remain unchanged. Inferred labels are reading aids, not recovered originals.
+  Lua debug/introspection may observe renaming or local removal.
+- Roblox GUI analysis now follows AST bindings across unique `Instance.new`
+  definitions, literal `.Name` assignments, constructor `Parent` arguments,
+  and a unique `.Parent` assignment. It reports class/name roles, local
+  hierarchy links, `Connect` event names, callback form, and captured locals.
+  A local function passed exactly once to a named event's `Connect` can receive
+  an event-derived label (for example `onActivated`) only when its binding has
+  one function definition and no reuse, reassignment, or capture. Ambiguous
+  instance values, multiple/dynamic names, dynamic parents, and reused handlers
+  are recorded as rejected candidates; the analyzer does not inline callbacks,
+  reorder event setup, invent missing code, or remove captured values.
+- Every successful and failed `clean` response includes a Quality Report.
+  It counts remaining generated identifiers (including unbound global register
+  names), explicitly SAFE transformations, AST-validated but unverified
+  transformations, rejected GUI reconstruction candidates, AST parse/validation
+  errors, stale Hercules capture annotations, and reconstruction failures.
+  Unbound generated globals are reported but never pruned because they may be
+  observable global writes.
+  `safeTransformations` remains zero unless a rule is explicitly proven safe;
+  AST validation and passing tests are not behavioral-equivalence proof.
+  Each report says `v2GuiFixture.status: UNAVAILABLE`. The checked-in
+  `DiscordBot/test/fixtures/hercules-0348a2b633398b80.lua` is labeled and tested
+  only as a Hercules V1.6.2 GUI compatibility sample; it is not represented as
+  a Hercules V2 sample. Hercules V2 calculator tests and synthetic GUI unit
+  tests likewise do not establish Hercules V2 GUI support.
+- AST edits preserve source comments and formatting outside edited spans by
+  default. Callers may explicitly request `stripDecompilerComments`; only
+  parsed comments with exact known Hercules/Renamer diagnostic prefixes are
+  removed, and ordinary source-authored comments are kept.
+- A narrowly bounded initial-chunk pass compacts a table with positive integer
   literal keys whose values are all proven nil in the **supplied source**,
   with no preceding calls or effects; comments and unresolved markers prevent
   compaction. A further pass can eliminate a fresh non-escaping empty table

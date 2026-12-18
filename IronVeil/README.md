@@ -1,6 +1,5 @@
 # Arena Deobfuscations — IronVeil V1 Deobfuscator
-# Made By Leakd, Fixed by arena 
-https://leakd.fr
+
 **Copyright © 2026 Arena Deobfuscations.**
 
 Developed and maintained by Arena Deobfuscations. This project statically deobfuscates supported IronVeil V1 Lua scripts and beautifies the recovered source. It does not execute the submitted or recovered script.

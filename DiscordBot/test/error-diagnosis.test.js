@@ -97,6 +97,22 @@ test('the reported error is diagnosed on the backend that produced it', async ()
   assert.match(luau.stats.diagnostics.error, /attempt to call a nil value/);
 });
 
+test('runtime locations expose reported line and best-effort source context without guessing remaps', () => {
+  const source = 'local ready = true\nlocal value = nil\nprint(value())';
+  const luau = diagnoseRuntimeError({
+    message: 'target:3:7: attempt to call a nil value', runtime: 'luau', source,
+  });
+  assert.deepEqual(luau.location, { line: 3, column: 7, columnBasis: 'runtime-reported', lineBasis: 'runtime-reported', sourceMapping: 'best-effort' });
+  assert.equal(luau.sourceLine, 'print(value())');
+
+  const legacy = diagnoseRuntimeError({
+    message: '[string "Obfuscated_Script"]:2: attempt to call a nil value (local \'_f\')',
+    runtime: 'lua54', source,
+  });
+  assert.equal(legacy.location.line, 2);
+  assert.equal(legacy.sourceLine, 'local value = nil');
+});
+
 test('arithmetic on a table is diagnosed from a real run', async () => {
   const result = await dumpEnvironment('local t = {} local x = t + 1', { runtime: 'luau' });
   const diagnosis = result.stats.diagnostics.diagnosis;

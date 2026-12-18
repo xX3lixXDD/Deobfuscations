@@ -12,6 +12,7 @@ test('recognizes the independent ZigZag command set and aliases', () => {
   assert.equal(parseCommand('.deobfuscate').name, 'deobf');
   assert.equal(parseCommand('.detect sample.lua').name, 'detect');
   assert.equal(parseCommand('.dump').name, 'dump');
+  assert.equal(parseCommand('.lurp https://files.example/luraph.lua').name, 'lurp');
   assert.equal(parseCommand('.wYnFuscate sample.lua'), null);
   assert.equal(parseCommand('ordinary chat'), null);
   assert.equal(parseCommand('.deobf', '!'), null);

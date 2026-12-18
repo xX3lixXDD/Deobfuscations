@@ -25,6 +25,7 @@ const { renameSourceFile, MAX_SOURCE_BYTES: MAX_RENAME_SOURCE_BYTES } = require(
 const { inlineRegisterArguments } = require('./f77-inline-arguments');
 const { simplifyDeadReturns } = require('./f77-dead-returns');
 const { needsF77Cleanup, tryF77Cleanup } = require('./f77-external-cleaner');
+const { cleanLuaSource } = require('./arena-cleaner');
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const TOOLS_ROOT = path.resolve(process.env.TOOLS_ROOT || REPO_ROOT);
@@ -953,6 +954,37 @@ function parseEngineReview(stdout, engine) {
   return [...new Set(codes)];
 }
 
+function inspectHerculesAst(source,syntax) {
+  const luaVersion={lua51:'5.1',lua52:'5.2',lua53:'5.3'}[syntax];
+  if(!luaVersion)return null;
+  let ast;try {ast=luaparse.parse(source,{luaVersion,scope:true});} catch {return null;}
+  const facts={astNodes:0,topLevelStatements:ast.body?.length??0,functionNodes:0,calls:0,returnStatements:0,
+    indexExpressions:0,syntheticIdentifierNames:0,syntheticIdentifierOccurrences:0,instanceConstructors:0,connectCalls:0};
+  const synthetic=new Set(),seen=new WeakSet(),stack=[ast];
+  const property=node=>node?.type==='MemberExpression'?node.identifier?.name:
+    node?.type==='IndexExpression'&&node.index?.type==='StringLiteral'?node.index.raw?.slice(1,-1):null;
+  while(stack.length) {
+    const node=stack.pop();if(!node||typeof node!=='object'||seen.has(node))continue;seen.add(node);
+    if(Array.isArray(node)){for(const child of node)stack.push(child);continue;}
+    if(typeof node.type==='string') {
+      facts.astNodes++;
+      if(node.type==='FunctionDeclaration')facts.functionNodes++;
+      if(node.type==='CallExpression') {
+        facts.calls++;
+        if(property(node.base)==='Connect')facts.connectCalls++;
+        if(property(node.base)==='new'&&node.base?.base?.type==='Identifier'&&node.base.base.name==='Instance')facts.instanceConstructors++;
+      }
+      if(node.type==='ReturnStatement')facts.returnStatements++;
+      if(node.type==='IndexExpression')facts.indexExpressions++;
+      if(node.type==='Identifier'&&/^(?:reg_|var_|v\d+$|[A-Z]\d+_\d+$)/.test(node.name)) {
+        synthetic.add(node.name);facts.syntheticIdentifierOccurrences++;
+      }
+    }
+    for(const [key,value] of Object.entries(node))if(!['loc','range','comments','tokens','globals','scope'].includes(key)&&value&&typeof value==='object')stack.push(value);
+  }
+  facts.syntheticIdentifierNames=synthetic.size;return facts;
+}
+
 async function validateHerculesSource(source, outputPath, options = {}) {
   const luaparse = require('luaparse');
   for (const version of ['5.1', '5.3']) {
@@ -1208,8 +1240,12 @@ async function runToolRaw(toolKey, inputPath, outputPath, options = {}) {
           throw Object.assign(new Error('Hercules source did not pass Luau syntax validation.'), { code: 'HERCULES_LUAU_SYNTAX', cause: error });
         }
       }
-      return { ...result, size: stat.size, validator: validation.validator, syntax: validation.syntax,
-        luauValidation, formattingWarning: false };
+      return { ...result, outputPath, size: stat.size, validator: validation.validator, syntax: validation.syntax,
+        luauValidation, formattingWarning: false,
+        deobfuscation:{status:'source-recovered',mode,sourceKind:mode==='source'?'embedded-source':'decompiled-source',
+          sourceSyntax:'valid',syntax:validation.syntax,validator:validation.validator,completeness:'not-proven',
+          semanticEquivalence:'not-verified',content:inspectHerculesAst(source,validation.syntax),
+          evidence:['Hercules adapter returned source/decompiled mode','source parser accepted the output','content inventory counted AST nodes, not comments']}};
     } catch (error) {
       // The primary static Hercules decompiler can recover useful code while
       // still emitting unresolved VM artifacts. Keep that file as an
@@ -1221,7 +1257,10 @@ async function runToolRaw(toolKey, inputPath, outputPath, options = {}) {
       if (error.code === 'HERCULES_INVALID_OUTPUT' && adapterCandidate) {
         return { ...result, outputPath, size: stat.size, partialAnalysis: true,
           partialKind: 'candidate', analysisStatus: 'syntax-invalid-candidate',
-          formattingWarning: true };
+          formattingWarning: true,
+          deobfuscation:{status:'source-candidate',mode,sourceKind:'decompiled-candidate',sourceSyntax:'invalid',
+            syntax:null,validator:'rejected',completeness:'not-assessed',semanticEquivalence:'not-verified',content:null,
+            reason:'The output content was rejected by available Lua/Luau syntax parsers; this is based on source validation, not output comments.'}};
       }
       await fs.promises.rm(outputPath, { force: true }).catch(() => {});
       throw error;
@@ -1380,6 +1419,67 @@ async function renameEngineOutput(toolKey, inputPath, outputPath, result, option
   };
 }
 
+async function observeHerculesNames(result, options, startedAt) {
+  const configured=options.herculesNameLogger===true||/^(?:1|true|yes|on)$/i.test(String((options.env||process.env).HERCULES_NAME_LOGGER||''));
+  if(!configured)return result;
+  const safeMode=require('./safe-mode');
+  if(safeMode.safeModeOn(options.env||process.env))return {...result,nameLoggerObservation:{status:'safe-mode-blocked'}};
+  if(result?.partialAnalysis===true||result?.inspectionOnly===true)return {...result,nameLoggerObservation:{status:'skipped-candidate'}};
+  const candidatePath=path.resolve(result.outputPath||'');
+  if(!candidatePath||!/[.]lua$/i.test(candidatePath))return {...result,nameLoggerObservation:{status:'skipped-no-source'}};
+  const reportPath=path.join(options.tmpDir||path.dirname(candidatePath),`${path.basename(candidatePath)}.runtime.names.json`);
+  try {
+    await fs.promises.rm(reportPath,{force:true});
+    const remaining=(options.timeoutMs||90000)-(Date.now()-startedAt);
+    if(remaining<=0)throw Object.assign(new Error('time budget exhausted'),{code:'ETIMEDOUT'});
+    const observation=await runTool('namelogger',candidatePath,reportPath,{...options,
+      timeoutMs:Math.min(remaining,options.nameLoggerTimeoutMs||45000),maxInputBytes:options.maxOutputBytes||1024*1024,
+      maxOutputBytes:Math.min(options.maxOutputBytes||8*1024*1024,8*1024*1024)});
+    const stat=await fs.promises.lstat(observation?.outputPath||reportPath).catch(()=>null);
+    if(!stat?.isFile()||stat.isSymbolicLink()||stat.size<1||stat.size>8*1024*1024||observation?.logger!=='runtime-names')
+      throw Object.assign(new Error('invalid name observation file'),{code:'NAME_LOGGER_FAILED'});
+    const report=JSON.parse(await fs.promises.readFile(observation.outputPath||reportPath,'utf8'));
+    if(report?.kind!=='arena-runtime-luau-names-observation'||report.partial!==true||!Array.isArray(report.names)||!Array.isArray(report.calls))
+      throw Object.assign(new Error('invalid name observation schema'),{code:'NAME_LOGGER_FAILED'});
+    const existing=Array.isArray(result.additionalFiles)?result.additionalFiles:[];
+    return {...result,additionalFiles:[...existing,{path:observation.outputPath||reportPath,
+      name:`${path.basename(candidatePath,path.extname(candidatePath))}.runtime.names.json`}],
+      nameLoggerObservation:{status:'observed',names:report.names.length,calls:report.calls.length,
+        disclaimer:'Partial runtime evidence from exercised paths; names are labels, not recovered original identifiers.'}};
+  } catch(error) {
+    await fs.promises.rm(reportPath,{force:true}).catch(()=>{});
+    const code=typeof error?.code==='string'&&/^[A-Z_]+$/.test(error.code)?error.code:'NAME_LOGGER_FAILED';
+    return {...result,nameLoggerObservation:{status:'unavailable',code}};
+  }
+}
+
+async function cleanPostDeobfuscationOutput(toolKey, result, options, startedAt) {
+  if (!result || result.partialAnalysis === true || result.inspectionOnly === true) return result;
+  const candidatePath = path.resolve(result.outputPath || '');
+  if (!candidatePath || !/\.lua$/i.test(candidatePath)) return result;
+  const maxBytes = toolKey === 'hercules'
+    ? Math.min(options.herculesMaxOutputBytes || 1024 * 1024, 1024 * 1024)
+    : (options.maxOutputBytes || 8 * 1024 * 1024);
+  const source = await fs.promises.readFile(candidatePath, 'utf8');
+  if (Buffer.byteLength(source, 'utf8') > maxBytes) {
+    throw Object.assign(new Error('Hercules source exceeds the single-file limit.'), { code: 'OUTPUT_LIMIT' });
+  }
+  const remaining = (options.timeoutMs || 90000) - (Date.now() - startedAt);
+  if (remaining <= 0) return result;
+  const cleaned = await cleanLuaSource(source, TOOLS_ROOT, Math.min(remaining, 15000), result.syntax === 'luau' ? 'luau' : 'lua51',
+    { stripComments: toolKey === 'hercules' });
+  if (!cleaned?.ok || typeof cleaned.code !== 'string' || !cleaned.code.trim() || cleaned.code === source) return result;
+  if (Buffer.byteLength(cleaned.code, 'utf8') > maxBytes) {
+    throw Object.assign(new Error('Cleaned Hercules source exceeds the single-file limit.'), { code: 'OUTPUT_LIMIT' });
+  }
+  const validation = await validateHerculesSource(cleaned.code, candidatePath, options);
+  const temporary = `${candidatePath}.cleaned.tmp`;
+  await fs.promises.writeFile(temporary, cleaned.code, { encoding: 'utf8', mode: 0o600 });
+  await fs.promises.rename(temporary, candidatePath);
+  return { ...result, size: Buffer.byteLength(cleaned.code, 'utf8'), validator: validation.validator, syntax: validation.syntax,
+    cleaner: { status: 'applied', outputPath: candidatePath } };
+}
+
 // One bounded final static scan for source output of the eight independent engines.
 async function runTool(toolKey, inputPath, outputPath, options = {}) {
   // Safe mode stops anything that would execute the submission before the file is
@@ -1478,8 +1578,14 @@ async function runTool(toolKey, inputPath, outputPath, options = {}) {
       }
     }
   }
+  const postProcessable = !['format', 'rename', 'hook', 'dump', 'goofyenv', 'namelogger', 'luac',
+    'luau-bytecode', 'eat', 'xhider', 'obscura'].includes(toolKey);
+  if (postProcessable && options.skipPostDeobfuscationClean !== true) {
+    result = await cleanPostDeobfuscationOutput(toolKey, result, options, startedAt);
+  }
   const renameOptions = toolKey === 'wearedevs' ? { ...options, renameOutput: false } : options;
   result = await renameEngineOutput(toolKey, inputPath, outputPath, result, renameOptions, startedAt);
+  if(toolKey==='hercules')result=await observeHerculesNames(result,options,startedAt);
   return result;
 }
 

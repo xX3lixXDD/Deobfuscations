@@ -8,6 +8,7 @@ const config = require('./config');
 const { ENGINE_BY_ID, DUMPER_BY_ID, RENAME } = require('./catalog');
 const { validateTextBuffer } = require('./inputs');
 const { runWynFuscateConstantDumper } = require('./wynfuscate-constant-dumper');
+const { cleanSourceFile } = require('./post-deobfuscation-cleaner');
 
 const { runTool: runSharedTool } = require(path.join(config.discordBotSrc, 'tools'));
 
@@ -128,16 +129,37 @@ async function assertChaoticGood(inputPath, options = {}) {
   }
 }
 
+function deobfuscationReport(toolResult) {
+  if(toolResult?.deobfuscation)return toolResult.deobfuscation;
+  if(toolResult?.analysisStatus==='syntax-invalid-candidate'||toolResult?.partialAnalysis===true)
+    return {status:'source-candidate',sourceSyntax:'invalid-or-unvalidated',completeness:'not-assessed',semanticEquivalence:'not-verified',
+      reason:'The engine marked the actual output as an inspection candidate; no comment text is used for this status.'};
+  if(typeof toolResult?.syntax==='string')
+    return {status:'source-recovered',sourceSyntax:'valid',syntax:toolResult.syntax,completeness:'not-proven',semanticEquivalence:'not-verified',
+      evidence:['Engine provided source syntax metadata; no output comments were inspected.']};
+  return {status:'not-assessed',sourceSyntax:'not-validated',completeness:'not-assessed',semanticEquivalence:'not-verified'};
+}
+function codeCleanupReport(cleaner) {
+  if(!cleaner)return {status:'not-run',transformations:0,formatting:'not-run',semanticEquivalence:'not-verified'};
+  return {status:cleaner.status??'unknown',transformations:cleaner.transformations??0,
+    transformationKinds:cleaner.transformationKinds??{},formatting:cleaner.formatting??'not-run',dialect:cleaner.dialect??null,
+    inputBytes:cleaner.inputBytes??null,outputBytes:cleaner.outputBytes??null,contentInventory:cleaner.contentInventory??null,
+    remainingSyntheticVariables:cleaner.remainingSyntheticVariables??null,unresolvedReferences:cleaner.unresolvedReferences??null,
+    reason:cleaner.reason??null,semanticEquivalence:'not-verified'};
+}
+
 async function runEngine(engineId, input, options = {}) {
   const runTool = options.runTool || runSharedTool;
   const dumper = DUMPER_BY_ID.get(engineId);
-  const engine = engineId === 'rename' ? RENAME : ENGINE_BY_ID.get(engineId);
+  const engine = engineId === 'rename' ? RENAME : engineId === 'luraph'
+    ? {id:'luraph', label:`Luraph v${options.luraphVersion}`, toolKey:'luraph', extension:'.luau'}
+    : ENGINE_BY_ID.get(engineId);
   const selectedTool = dumper || engine;
   if (!selectedTool) throw Object.assign(new Error('Unknown ZigZag engine.'), { code: 'UNKNOWN_ENGINE' });
   // Static dumpers have separate read-only paths. Never route Luraph through
   // runTool('luraph') or wYnFuscate through the legacy report-only analyzer.
-  if (dumper && dumper.staticOnly !== true) {
-    throw Object.assign(new Error('The selected dumper is not a static-only implementation.'), { code: 'DUMPER_UNAVAILABLE' });
+  if (dumper && dumper.staticOnly !== true && dumper.remote !== true && dumper.runtime !== true) {
+    throw Object.assign(new Error('The selected dumper is not an approved dumper implementation.'), { code: 'DUMPER_UNAVAILABLE' });
   }
   reportProgress(options, 'engine-preflight');
   const moonveilRuntimeEnabled = String(process.env.MOONVEIL_CS_ENABLED || '').trim() === '1';
@@ -146,7 +168,8 @@ async function runEngine(engineId, input, options = {}) {
   // that route available in SAFE_MODE, but only while the built-in runtime's
   // explicit opt-in is off. When enabled, the normal SAFE_MODE guard still
   // blocks it before any input is written to a job workspace.
-  if (!dumper && !moonveilRuntimeOff) require(path.join(config.discordBotSrc, 'safe-mode')).assertToolAllowed(engine.toolKey);
+  if (dumper?.runtime) require(path.join(config.discordBotSrc, 'safe-mode')).assertToolAllowed(dumper.toolKey);
+  else if (!dumper && !moonveilRuntimeOff) require(path.join(config.discordBotSrc, 'safe-mode')).assertToolAllowed(engine.toolKey);
   const maxInputBytes = options.maxInputBytes || config.maxInputBytes;
   const maxOutputBytes = options.maxOutputBytes || config.maxOutputBytes;
   const sourceBuffer = validateTextBuffer(input?.buffer, maxInputBytes);
@@ -165,40 +188,45 @@ async function runEngine(engineId, input, options = {}) {
     const additionalFiles = [];
     const integrationNotes = [];
     let nameLoggerMetadata = null;
+    let sourceCleanerMetadata = null;
     if (dumper) {
       reportProgress(options, 'dump-static-analysis');
       if (dumper.id === 'luraph-constants') {
         const source = await fs.readFile(inputPath, 'utf8');
-        const { luraphCaptureEnabled, captureLuraphConstants } = require('./luraph-constants-dump');
-        let captureError = null;
-        if (luraphCaptureEnabled()) {
-          try {
-            reportProgress(options, 'luraph-capture');
-            const lua = await captureLuraphConstants(source, {
-              timeoutMs: options.timeoutMs || config.processTimeoutMs,
-              tempRoot: options.tempRoot,
-            });
-            const capturePath = path.join(workDir, 'output-capture.lua');
-            await fs.writeFile(capturePath, lua, { mode: 0o600, flag: 'wx' });
-            toolResult = { outputPath: capturePath, size: Buffer.byteLength(lua, 'utf8'), staticOnly: true, capture: true };
-          } catch (error) {
-            captureError = typeof error?.code === 'string' && /^[A-Z_]+$/.test(error.code) ? error.code : 'CAPTURE_FAILED';
+        const isV15 = /^\s*--\s*This file was protected using Luraph Obfuscator v15(?:\.0|\.1(?:\.\d+)?)?(?:\s|\[|$)/im.test(source.slice(0, 8192));
+        if (isV15) throw Object.assign(new Error('Luraph v15 is temporarily unavailable in the Dump Panel.'), { code: 'LURAPH_VERSION_NOT_IN_DUMP_PANEL' }); else {
+          const { luraphCaptureEnabled, captureLuraphConstants } = require('./luraph-constants-dump');
+          let captureError = null;
+          const captureEnabled = luraphCaptureEnabled();
+          if (captureEnabled) {
+            try {
+              reportProgress(options, 'luraph-capture');
+              const lua = await captureLuraphConstants(source, {
+                timeoutMs: options.timeoutMs || config.processTimeoutMs,
+                tempRoot: options.tempRoot,
+              });
+              const capturePath = path.join(workDir, 'output-capture.lua');
+              await fs.writeFile(capturePath, lua, { mode: 0o600, flag: 'wx' });
+              toolResult = { outputPath: capturePath, size: Buffer.byteLength(lua, 'utf8'), staticOnly: true, capture: true };
+            } catch (error) {
+              captureError = typeof error?.code === 'string' && /^[A-Z_]+$/.test(error.code) ? error.code : 'CAPTURE_FAILED';
+            }
           }
-        }
-        if (!toolResult) {
-          const { inventoryLuraphWrapperConstants } = require('./constant-dumpers');
-          let bytes = inventoryLuraphWrapperConstants(source, { maxInputBytes });
-          if (captureError) {
-            // Record the failed capture attempt inside the static report so a
-            // fallback file never pretends the capture succeeded.
+          if (!toolResult) {
+            const { inventoryLuraphWrapperConstants } = require('./constant-dumpers');
+            let bytes = inventoryLuraphWrapperConstants(source, { maxInputBytes });
+            // Always explain why this path returned a JSON wrapper inventory
+            // instead of captured VM constants. v14.8 capture is not verified.
             try {
               const report = JSON.parse(bytes.toString('utf8'));
-              report.capture = { attempted: true, ok: false, code: captureError };
+              report.capture = captureEnabled
+                ? { attempted: true, ok: false, code: captureError || 'CAPTURE_FAILED' }
+                : { attempted: false, ok: null, code: 'CAPTURE_DISABLED' };
               bytes = Buffer.from(`${JSON.stringify(report, null, 2)}\n`, 'utf8');
             } catch { /* keep the original static report */ }
+            await fs.writeFile(outputPath, bytes, { mode: 0o600, flag: 'wx' });
+            toolResult = { outputPath, size: bytes.length, staticOnly: true };
           }
-          await fs.writeFile(outputPath, bytes, { mode: 0o600, flag: 'wx' });
-          toolResult = { outputPath, size: bytes.length, staticOnly: true };
         }
       } else if (dumper.id === 'wynfuscate-constants') {
         toolResult = await runWynFuscateConstantDumper(inputPath, outputPath, {
@@ -207,6 +235,16 @@ async function runEngine(engineId, input, options = {}) {
           maxInputBytes,
           maxOutputBytes,
           onProgress: stage => reportProgress(options, stage),
+        });
+      } else if (dumper.runtime === true) {
+        if (engine?.id === 'hercules') reportProgress(options, 'hercules-v2-decompile');
+        toolResult = await runTool(engine?.toolKey || dumper.toolKey, inputPath, outputPath, {
+          tmpDir: workDir,
+          timeoutMs: options.timeoutMs || config.processTimeoutMs,
+          maxInputBytes,
+          maxOutputBytes,
+          onProgress: stage => reportProgress(options, stage),
+          skipPostDeobfuscationClean: true,
         });
       } else {
         throw Object.assign(new Error('Unknown static dumper.'), { code: 'DUMPER_UNAVAILABLE' });
@@ -222,7 +260,12 @@ async function runEngine(engineId, input, options = {}) {
         timeoutMs: options.timeoutMs || config.processTimeoutMs,
         maxInputBytes,
         maxOutputBytes,
+        ...(engine?.id === 'luraph' ? {luraphVersion:options.luraphVersion} : {}),
         onProgress: stage => reportProgress(options, stage),
+        // Every engine result is cleaned by ZigZag's shared, UI-visible AST
+        // phase (except explicitly raw 25ms output); don't duplicate DiscordBot's
+        // generic cleaner pass.
+        skipPostDeobfuscationClean: true,
       };
       if (moonveilRuntimeOff) {
         // tools.js has its own safe-mode gate. Supply a call-scoped environment
@@ -253,9 +296,54 @@ async function runEngine(engineId, input, options = {}) {
     }
 
     if (engine?.id === 'hercules') {
-      // The adapter applies its uploaded synthetic-name Renamer automatically;
-      // DiscordBot's existing semantic Renamer then supplies its validated map.
+      // Hercules' adapter and automatic Renamer stage are complete before the
+      // shared AST cleanup. These are reading aids, not recovered originals.
       reportProgress(options, 'hercules-auto-rename');
+    }
+
+    const runSourceCleanup = engine && !['25ms', 'rename'].includes(engine.id);
+    if (runSourceCleanup) {
+      const cleanCandidate = path.resolve(toolResult?.outputPath || outputPath);
+      const extension = path.extname(cleanCandidate).toLowerCase();
+      const syntaxRejectedCandidate = engine.id === 'hercules'
+        && toolResult?.analysisStatus === 'syntax-invalid-candidate'
+        && toolResult?.partialAnalysis === true;
+      if (syntaxRejectedCandidate) {
+        sourceCleanerMetadata = { status: 'skipped', reason: 'SYNTAX_INVALID_CANDIDATE' };
+      } else if (!['.lua', '.luau'].includes(extension)) {
+        sourceCleanerMetadata = { status: 'skipped', reason: 'NON_SOURCE_OUTPUT' };
+      } else if (toolResult?.partialAnalysis === true || toolResult?.inspectionOnly === true) {
+        sourceCleanerMetadata = { status: 'skipped', reason: 'PARTIAL_OR_INSPECTION_OUTPUT' };
+      } else {
+        reportProgress(options, 'source-ast-cleanup');
+        const cleanWorkDir = await fs.realpath(workDir);
+        const cleanRealPath = await fs.realpath(cleanCandidate).catch(() => null);
+        const cleanRelative = cleanRealPath ? path.relative(cleanWorkDir, cleanRealPath) : '';
+        if (!cleanRelative || cleanRelative.startsWith(`..${path.sep}`) || cleanRelative === '..'
+          || path.isAbsolute(cleanRelative)) {
+          throw Object.assign(new Error('Deobfuscator output escaped its temporary workspace.'), { code: 'OUTPUT_PATH_INVALID' });
+        }
+        const remainingMs = (options.timeoutMs || config.processTimeoutMs)
+          - Math.max(0, Math.round(performance.now() - startedAt));
+        const dialect = ['lua51', 'lua52', 'lua53', 'luau', 'lua54'].includes(toolResult?.syntax)
+          ? toolResult.syntax
+          : extension === '.luau' ? 'luau' : 'lua51';
+        sourceCleanerMetadata = await cleanSourceFile(cleanCandidate, {
+          toolsRoot: config.toolsRoot,
+          timeoutMs: Math.max(1, Math.min(remainingMs, 15000)),
+          maxOutputBytes,
+          dialect,
+          stripDecompilerComments: engine.id === 'hercules',
+          stripComments: engine.id === 'hercules',
+        });
+        toolResult = { ...toolResult, cleaner: sourceCleanerMetadata };
+        if (sourceCleanerMetadata.status === 'applied') toolResult.size = sourceCleanerMetadata.size;
+      }
+    }
+
+    if (engine?.id === 'hercules') {
+      // Name Logger remains optional and SAFE_MODE-gated; only its counts stay
+      // internal, never an extra attachment.
       if (options.nameLogger === false) {
         nameLoggerMetadata = { status: 'disabled' };
         integrationNotes.push('Name Logger was explicitly disabled for this run.');
@@ -263,12 +351,15 @@ async function runEngine(engineId, input, options = {}) {
         const safeMode = require(path.join(config.discordBotSrc, 'safe-mode'));
         if (safeMode.safeModeOn()) {
           nameLoggerMetadata = { status: 'safe-mode-blocked' };
-          integrationNotes.push('Name Logger was skipped because SAFE_MODE is on: it executes the input in the isolated Logger Sandbox. Set SAFE_MODE=0 to attach its partial names/calls observation.');
+          integrationNotes.push('Name Logger was skipped because SAFE_MODE is on; the deobfuscated source is delivered without running it.');
         } else {
           reportProgress(options, 'hercules-name-logger');
           const namesPath = path.join(workDir, 'hercules-name-observations.json');
           try {
-            const namesResult = await runTool('namelogger', inputPath, namesPath, {
+            // Observe the final Hercules source, not the encrypted wrapper. This
+            // keeps line/name evidence aligned with the file the user receives.
+            const namesInputPath = path.resolve(toolResult?.outputPath || outputPath);
+            const namesResult = await runTool('namelogger', namesInputPath, namesPath, {
               tmpDir: workDir,
               timeoutMs: Math.min(options.nameLoggerTimeoutMs || 45000, 45000),
               maxInputBytes,
@@ -294,13 +385,10 @@ async function runEngine(engineId, input, options = {}) {
               || !Array.isArray(report.names) || !Array.isArray(report.calls)) {
               throw Object.assign(new Error('Name Logger did not return a validated observation.'), { code: 'NAME_LOGGER_FAILED' });
             }
-            const attachment = {
-              name: outputFilename(inputName, { id: 'hercules-names', extension: '.json' }),
-              buffer: namesBuffer,
-            };
-            additionalFiles.push(attachment);
-            nameLoggerMetadata = { status: 'attached', names: report.names.length, calls: report.calls.length };
-            integrationNotes.push(`Name Logger attached a partial sandbox observation: ${report.names.length} function-name entry label(s), ${report.calls.length} call type(s). Only executed paths were observed; completeness and original-name correctness are not guaranteed.`);
+            const reportName=`${path.basename(inputName,path.extname(inputName))}.runtime.names.json`;
+            additionalFiles.push({name:reportName,buffer:namesBuffer});
+            nameLoggerMetadata = { status: 'observed-attached', names: report.names.length, calls: report.calls.length, outputName:reportName };
+            integrationNotes.push(`Name Logger observed ${report.names.length} runtime function name(s) and ${report.calls.length} call shape(s) in the reconstructed source. The JSON is partial runtime evidence, not original-name recovery or proof of completeness.`);
           } catch (error) {
             const code = typeof error?.code === 'string' && /^[A-Z_]+$/.test(error.code) ? error.code : 'LOGGER_FAILED';
             nameLoggerMetadata = { status: 'unavailable', code };
@@ -326,12 +414,21 @@ async function runEngine(engineId, input, options = {}) {
       throw Object.assign(new Error('Engine output is empty or exceeds the configured size limit.'), { code: directFile.size > maxOutputBytes ? 'OUTPUT_LIMIT' : 'OUTPUT_EMPTY' });
     }
     const outputBuffer = validateTextBuffer(await fs.readFile(candidatePath), maxOutputBytes);
+    const runtimeError = dumper?.id === 'arena-env-logger'
+      && /-- Runtime error:|-- Runtime error\b|runtime_error/i.test(outputBuffer.toString('utf8'));
     const durationMs = Math.max(0, Math.round(performance.now() - startedAt));
-    const inspectionOnly = toolResult?.inspectionOnly === true;
+    const deobfuscationMetadata=engine?.id==='hercules'?deobfuscationReport(toolResult):null;
+    const codeCleanupMetadata=engine?.id==='hercules'?codeCleanupReport(sourceCleanerMetadata):null;
+    const herculesCandidateOnly = engine?.id === 'hercules'
+      && toolResult?.analysisStatus === 'syntax-invalid-candidate'
+      && toolResult?.partialAnalysis === true;
+    const inspectionOnly = toolResult?.inspectionOnly === true || herculesCandidateOnly;
     const inspectionAnalysis = toolResult?.externalAnalysis || null;
     const inspectionReportOnly = inspectionOnly && !inspectionAnalysis?.candidate;
     const behaviorCheckRan = ['same', 'differs', 'failed'].includes(inspectionAnalysis?.verification?.status);
-    const staticOnly = dumper?.staticOnly === true || toolResult?.staticOnly === true || (inspectionOnly && !behaviorCheckRan);
+    const staticOnly = toolResult?.luraphV15 === true
+      ? false
+      : dumper?.staticOnly === true || toolResult?.staticOnly === true || (inspectionOnly && !behaviorCheckRan);
     reportProgress(options, 'preparing-download');
 
     // Arena parity for MoonVeil deliveries: a delivered static candidate is a
@@ -346,21 +443,52 @@ async function runEngine(engineId, input, options = {}) {
     return {
       engine: selectedTool,
       inputName,
-      outputName: outputFilename(inputName, inspectionReportOnly
-        ? { ...selectedTool, extension: '.txt' }
-        : toolResult?.capture === true
-          ? { ...selectedTool, extension: '.lua' }
-          : moonveilExtension
+      outputName: outputFilename(inputName, toolResult?.luraphV15 === true
+        ? { ...selectedTool, extension: toolResult.luraphMode === 'vm_analysis_report' ? '.txt' : '.luau' }
+        : inspectionReportOnly
+          ? { ...selectedTool, extension: '.txt' }
+          : toolResult?.capture === true
+            ? { ...selectedTool, extension: '.lua' }
+            : moonveilExtension
             ? { ...selectedTool, extension: moonveilExtension }
             : selectedTool),
       buffer: outputBuffer,
       additionalFiles,
       durationMs,
       inspectionOnly,
+      staticOnly,
+      runtimeError,
+      luraphV15: toolResult?.luraphV15 === true ? {
+        mode: toolResult.luraphMode || 'unknown',
+        sandboxed: toolResult.luraphSandboxed === true,
+        fallback: toolResult.luraphFallback === true,
+        fallbackReason: toolResult.luraphFallbackReason || null,
+        completeness: toolResult.completeness || 'not-established',
+      } : null,
       extraNote: [
-        dumper?.note || moonveilResultNote(toolResult) || (inspectionOnly
-          ? moonveilInspectionNote(inspectionAnalysis)
-          : toolResult?.partialAnalysis ? 'The engine marked this result as a partial analysis.' : null),
+        runtimeError
+          ? 'The isolated logger encountered a runtime error before completing observation. This output is an incomplete trace, not recovered source; check the reported error and do not treat the dump as a successful deobfuscation.'
+          : null,
+        herculesCandidateOnly
+          ? 'This is a Hercules candidate, not validated Lua: the output parser rejected its syntax. It is attached as .txt for inspection only; do not run it as-is.'
+          : engine?.id==='hercules'&&deobfuscationMetadata?.status==='source-recovered'
+            ? `Hercules returned syntax-valid source (${deobfuscationMetadata.syntax||toolResult?.syntax||'validated'}). Completeness is not established and behavioral equivalence remains unverified.`
+            : toolResult?.luraphV15
+              ? toolResult.luraphMode === 'behavior_trace'
+                ? `Luraph v15 sandbox produced a behavior trace only${toolResult.luraphFallback ? toolResult.luraphFallbackReason === 'full-lift-no-output' ? ' because the full lift produced no output' : toolResult.luraphFallbackReason === 'full-lift-no-statements' ? ' because the full lift recorded no statements' : ' after the full lift timed out' : ''}. It is not recovered source; unobserved code and behavior are missing. Do not execute it as the original.`
+                : toolResult.luraphMode === 'vm_analysis_report'
+                  ? 'Luraph v15 sandbox and static VM scan produced an analysis report only. The sample stopped before any source statements were traced; no deobfuscated source was recovered.'
+                  : 'Luraph v15 sandbox produced an unverified reading candidate. Completeness and behavioral equivalence are not established; do not execute it.'
+              : engine?.id === 'luraph'
+                ? toolResult?.luraphMode === 'behavior_trace'
+                  ? 'Luraph v14.7 produced a sandboxed behavior trace, not recovered source; unseen branches are missing.'
+                  : `Luraph v${options.luraphVersion} output is experimental and unverified. ${toolResult?.luraphSandboxed ? 'The fail-closed Linux sandbox was used.' : options.luraphVersion === '15.0' ? 'The restricted v15 sandbox was used.' : 'The v14.7 result is experimental.'} Do not treat this as complete source.`
+              : dumper?.note || moonveilResultNote(toolResult) || (inspectionOnly
+            ? moonveilInspectionNote(inspectionAnalysis)
+            : toolResult?.partialAnalysis ? 'The engine marked this result as a partial analysis.' : null),
+        sourceCleanerMetadata?.status === 'applied'
+          ? `ArenaCleaner applied ${sourceCleanerMetadata.transformations} AST-checked source cleanup transformation(s). This improves readability but does not prove equivalent behavior or recovered names.`
+          : null,
         selectedTool.id === '25ms'
           ? `Raw Prometheus25 engine output; ${toolResult.prometheus25.vmFunctionsLifted} VM function(s) lifted, ${toolResult.prometheus25.missingEntries} missing entry block(s), syntax ${toolResult.prometheus25.syntax.valid ? 'valid' : 'invalid'}. No renaming or output rewriting was applied; source recovery is not established.`
           : null,
@@ -389,8 +517,20 @@ async function runEngine(engineId, input, options = {}) {
         renameStage: toolResult?.renameStage || null,
         renameReport: toolResult?.renameReport || null,
         nameLogger: nameLoggerMetadata,
+        sourceCleaner: sourceCleanerMetadata,
+        herculesCleaner: engine?.id === 'hercules' ? sourceCleanerMetadata : null,
+        analysisStatus: toolResult?.analysisStatus || null,
+        deobfuscation: deobfuscationMetadata,
+        codeCleanup: codeCleanupMetadata,
         additionalFiles: additionalFiles.map(file => ({ name: file.name, size: file.buffer.length })),
         prometheus25: toolResult?.prometheus25 || null,
+        luraphV15: toolResult?.luraphV15 === true ? {
+          mode: toolResult.luraphMode || 'unknown',
+          sandboxed: toolResult.luraphSandboxed === true,
+          fallback: toolResult.luraphFallback === true,
+          fallbackReason: toolResult.luraphFallbackReason || null,
+          completeness: toolResult.completeness || 'not-established',
+        } : null,
       },
     };
   } finally {

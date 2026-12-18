@@ -16,7 +16,7 @@ function parseCommand(content, prefix = '.') {
   const args = String(match[2] || '').trim();
   const aliases = { deobfuscate: 'deobf', fetch: 'get' };
   const name = aliases[rawName] || rawName;
-  if (!['deobf', 'dump', 'detect', 'rename', 'get', 'help', 'engines'].includes(name)) return null;
+  if (!['deobf', 'dump', 'detect', 'rename', 'get', 'help', 'engines', 'lurp'].includes(name)) return null;
   return { name, rawName, args };
 }
 

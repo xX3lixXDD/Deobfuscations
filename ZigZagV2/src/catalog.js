@@ -2,8 +2,8 @@
 
 const ENGINES = Object.freeze([
   Object.freeze({
-    id: 'hercules', label: 'Hercules V2 · Primary', toolKey: 'hercules',
-    extension: '.lua', note: 'Primary static engine. Uses Hercules VM Decompiler v2 by default, automatically normalizes synthetic names, and attaches a sandboxed Name Logger observation when SAFE_MODE=0.',
+    id: 'hercules', label: 'Hercules', toolKey: 'hercules',
+    extension: '.lua', note: 'Primary static engine. Uses Hercules VM Decompiler v2 by default and automatically normalizes synthetic names; optional Name Logger observations are never attached.',
   }),
   Object.freeze({
     id: 'prometheus', label: 'Prometheus', toolKey: 'wearedevs',
@@ -36,11 +36,15 @@ const ENGINE_BY_ID = new Map(ENGINES.map(engine => [engine.id, engine]));
 const DUMPERS = Object.freeze([
   Object.freeze({
     id: 'luraph-constants', label: 'Luraph', toolKey: 'luraph-static', extension: '.json', staticOnly: true,
-    note: 'Wrapper-literal inventory for v14.7/v14.8; with ZIGZAG_LURAPH_DUMP=1 and SAFE_MODE=0 it renders the capture-based protos/wrapper_values constants dump instead.',
+    note: 'Luraph v14.7/v14.8 constants capture. Luraph v15 is temporarily unavailable in the Dump Panel; use the owner-only .lurp panel for its experimental route.',
   }),
   Object.freeze({
     id: 'wynfuscate-constants', label: 'wYnFuscate', toolKey: 'wynfuscate-constant-dumper', extension: '.lua', staticOnly: true,
     note: 'Static wYnFuscate constant-pool reconstruction for matching layouts; the sample is never executed.',
+  }),
+  Object.freeze({
+    id: 'arena-env-logger', label: 'Logger', toolKey: 'dump', extension: '.luau', runtime: true,
+    note: 'Runs Logger in its isolated runtime. It records observed behavior, not recovered original source; SAFE_MODE=0 is required.',
   }),
 ]);
 const DUMPER_BY_ID = new Map(DUMPERS.map(dumper => [dumper.id, dumper]));

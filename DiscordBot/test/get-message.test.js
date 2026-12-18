@@ -15,6 +15,8 @@ const { handleMessage } = require('../src/index');
 test('get parsing finds the link inside text and inside a loader call', () => {
   assert.equal(parseCommand('.GET https://example.org/a').kind, 'get');
   assert.equal(parseCommand('.get').url, null);
+  assert.equal(parseCommand('.get 6445818981071594971').url, 'https://api.obscuravm.com/scripts/6445818981071594971');
+  assert.equal(parseCommand('.get --key abc123 6445818981071594971').scriptKey,'abc123');
   assert.equal(parseCommand('.get fetch https://example.org/a please').url, 'https://example.org/a');
   assert.equal(parseCommand('.get loadstring(game:HttpGet("https://example.org/a"))()').url, 'https://example.org/a');
   assert.equal(parseCommand('.get https://example.org/a https://example.org/b').url, 'https://example.org/a');
@@ -91,6 +93,24 @@ test('a known script host goes through the request ladder, an ordinary host does
   } finally {
     scriptHost.fetchScriptHost = original;
   }
+});
+
+test('Obscura script IDs in .get invoke the full Fetcher and attach its payload', async () => {
+  const fetcher=require('../src/obscura-fetcher');
+  const original=fetcher.fetchLoader;let received;
+  const payload=Buffer.from('local recovered_payload = true\\nreturn recovered_payload\\n');
+  fetcher.fetchLoader=async (url,options)=>{received={url,options};return {buffer:payload,status:200,manifest:{files:{'payload.lua':{bytes:payload.length}}}};};
+  try{
+    const sent=[];const channel={send:async p=>{sent.push(p);return {attachments:{size:1}};}};
+    const status={channel,edit:async p=>{sent.push(p);return status;},delete:async()=>{}};
+    await handleMessage({content:'.get --key abc123 6445818981071594971',attachments:{values:()=>[]},author:{id:'obscura-fetcher-get',bot:false},
+      guildId:'1562196937506295928',channelId:'c',channel,reply:async()=>status});
+    assert.equal(received.url,'https://api.obscuravm.com/scripts/6445818981071594971');
+    assert.equal(received.options.scriptKey,'abc123');
+    assert.deepEqual(sent.at(-1).files[0].attachment,payload);
+    assert.equal(sent.at(-1).files[0].name,'payload.lua');
+    assert.doesNotMatch(JSON.stringify(sent),/abc123/,'the script key never leaks into bot responses');
+  }finally{fetcher.fetchLoader=original;}
 });
 
 test('a refused script host reports the failure instead of attaching nothing', async () => {

@@ -1,7 +1,8 @@
 #!/usr/bin/python3
-"""Launch Luraph capture engines, which may execute uploaded Lua.
+"""Launch Luraph analysis engines, some of which execute uploaded Lua.
 
-The deobfuscation caller uses --unconfined; resource limits are not isolation.
+The selected larpcorrupt v14.7 path requires Landlock/seccomp and fails
+closed; the legacy v14 archive path has a separate unconfined caller.
 """
 import importlib.util
 import os
@@ -17,7 +18,7 @@ try:
     flags = sys.argv[3:]
     # --debug keeps the capture intermediates (result.protos.json) in the work
     # directory for the ZigZag constants renderer; it adds no privileges.
-    if len(sys.argv) < 3 or sys.argv[2] not in ('14.3', '14.3-trace', '14.7') or len(flags) != len(set(flags)) or any(flag not in ('--unconfined', '--bounded-lift', '--debug') for flag in flags) or ('--bounded-lift' in flags and sys.argv[2] != '14.7'):
+    if len(sys.argv) < 3 or sys.argv[2] not in ('14.3', '14.3-trace', '14.7', '14.7-larpcorrupt') or len(flags) != len(set(flags)) or any(flag not in ('--unconfined', '--bounded-lift', '--debug') for flag in flags) or ('--bounded-lift' in flags and sys.argv[2] != '14.7'):
         raise RuntimeError('invalid arguments')
     work, version = os.path.realpath(sys.argv[1]), sys.argv[2]
     if not os.path.isabs(work) or not os.path.isdir(work):
@@ -50,6 +51,12 @@ try:
         # constants more quickly. It remains partial analysis and the caller
         # still enforces the overall worker timeout.
         os.environ.pop('DEOB_NO_SERVE', None)
+    if version == '14.7-larpcorrupt':
+        sys.stderr.write('LURAPH_ALT_SANDBOX_READY\n')
+        sys.stderr.flush()
+        os.execv('/usr/bin/python3.11', ['/usr/bin/python3.11', os.path.join(work, 'engine', 'cli.py'),
+                                        os.path.join(work, 'input.lua'), '-o', os.path.join(work, 'result.luau'),
+                                        '--engine', '14.7', '--timeout', '120', '--budget', '20', '--trace-fallback'])
     sys.stderr.write('LURAPH_ENGINE_READY\n' if unconfined else 'LURAPH_SANDBOX_READY\n')
     sys.stderr.flush()
     if version == '14.3':
